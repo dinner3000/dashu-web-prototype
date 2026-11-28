@@ -238,14 +238,13 @@
 
   // 非登录页挂载导航与切换器
   if (!authPages.includes(currentPage)) {
-    // 注入顶栏切换器
+    // 注入顶栏切换器与移动端菜单按钮
     const topActions = document.querySelector(".top-actions");
     const topbar = document.querySelector(".topbar");
     if (topbar && !document.querySelector(".instance-switcher")) {
       const switcher = document.createElement("div");
       switcher.className = "instance-switcher";
       switcher.innerHTML = `
-        <span style="color:var(--muted);font-size:10px;">当前实盘:</span>
         <select data-global-instance-select aria-label="切换当前实盘实例">
           ${state.instances.map(i => `<option value="${i.id}" ${i.id === currentInstance.id ? "selected" : ""}>${i.name} (${i.strategy})</option>`).join("")}
         </select>
@@ -266,10 +265,10 @@
 
     // 活跃导航点亮
     const navLinks = [
-      { href: "home.html", title: "今日工作台" },
-      { href: "scans.html", title: "扫描与持仓" },
-      { href: "association.html", title: "账单与关联" },
-      { href: "instances.html", title: "实例与策略" }
+      { href: "home.html", title: "今日工作台", icon: '<svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>' },
+      { href: "scans.html", title: "扫描与持仓", icon: '<svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>' },
+      { href: "association.html", title: "账单与关联", icon: '<svg viewBox="0 0 24 24"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg>' },
+      { href: "instances.html", title: "实例与策略", icon: '<svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>' }
     ];
 
     document.querySelectorAll(".desktop-nav a").forEach(a => {
@@ -278,18 +277,70 @@
       else a.classList.remove("active");
     });
 
-    // 注入手机端底部固定导航
+    // 注入手机端底部固定导航（SVG清晰图标 + 高度响应式）
     if (!document.querySelector(".mobile-nav")) {
       const mob = document.createElement("nav");
       mob.className = "mobile-nav";
       mob.setAttribute("aria-label", "移动端主导航");
-      mob.innerHTML = `
-        <a href="home.html?style=${style}&instance=${currentInstance.id}" class="${currentPage === "home.html" ? "active" : ""}"><span>⌂</span>工作台</a>
-        <a href="scans.html?style=${style}&instance=${currentInstance.id}" class="${currentPage === "scans.html" ? "active" : ""}"><span>📊</span>报告</a>
-        <a href="association.html?style=${style}&instance=${currentInstance.id}" class="${currentPage === "association.html" ? "active" : ""}"><span>⇄</span>关联</a>
-        <a href="instances.html?style=${style}&instance=${currentInstance.id}" class="${currentPage === "instances.html" ? "active" : ""}"><span>⚙</span>设置</a>
-      `;
+      mob.innerHTML = navLinks.map(item => `
+        <a href="${item.href}?style=${style}&instance=${currentInstance.id}" class="${currentPage === item.href ? "active" : ""}">
+          ${item.icon}
+          <span>${item.title.split("与")[0].replace("今日", "")}</span>
+        </a>
+      `).join("");
       document.body.appendChild(mob);
+    }
+
+    // 注入移动端侧边抽屉与遮罩
+    if (!document.querySelector(".mobile-menu-drawer")) {
+      const backdrop = document.createElement("div");
+      backdrop.className = "mobile-menu-backdrop";
+      document.body.appendChild(backdrop);
+
+      const drawer = document.createElement("aside");
+      drawer.className = "mobile-menu-drawer";
+      drawer.setAttribute("aria-label", "移动端快捷功能菜单");
+      drawer.innerHTML = `
+        <div class="drawer-header">
+          <h3>DashuWeb 快捷菜单</h3>
+          <button type="button" class="drawer-close" aria-label="关闭菜单" style="border:0;background:none;font-size:18px;cursor:pointer;">✕</button>
+        </div>
+        <div class="drawer-links">
+          <a href="home.html?style=${style}&instance=${currentInstance.id}" class="${currentPage === "home.html" ? "active" : ""}">今日工作台</a>
+          <a href="scans.html?style=${style}&instance=${currentInstance.id}" class="${currentPage === "scans.html" ? "active" : ""}">扫描与持仓</a>
+          <a href="association.html?style=${style}&instance=${currentInstance.id}" class="${currentPage === "association.html" ? "active" : ""}">账单与成交关联</a>
+          <a href="instances.html?style=${style}&instance=${currentInstance.id}" class="${currentPage === "instances.html" ? "active" : ""}">实例与策略管理</a>
+          <hr style="border:0;border-top:1px solid var(--line);margin:8px 0;">
+          <a href="setup.html?style=${style}">＋ 新建实盘实例</a>
+          <a href="design.html?style=${style}">📐 文字设计稿对照</a>
+          <a href="instances.html?style=${style}#accounts">🏛 资金账号源维护</a>
+          <a href="login.html?style=${style}" style="color:var(--red);">⏏ 退出演示</a>
+        </div>
+      `;
+      document.body.appendChild(drawer);
+
+      const closeDrawer = () => {
+        drawer.classList.remove("open");
+        backdrop.classList.remove("open");
+      };
+      const openDrawer = () => {
+        drawer.classList.add("open");
+        backdrop.classList.add("open");
+      };
+
+      drawer.querySelector(".drawer-close").addEventListener("click", closeDrawer);
+      backdrop.addEventListener("click", closeDrawer);
+
+      // 如果 topbar 存在，添加汉堡菜单按钮到 top-actions 最前
+      if (topActions && !topActions.querySelector(".mobile-menu-toggle")) {
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "mobile-menu-toggle";
+        toggleBtn.setAttribute("aria-label", "打开全局菜单");
+        toggleBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>`;
+        toggleBtn.addEventListener("click", openDrawer);
+        topActions.insertBefore(toggleBtn, topActions.firstChild);
+      }
     }
   }
 

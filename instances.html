@@ -106,7 +106,7 @@
     </section>
 
     <!-- 子页签 3：底层资金账号源 -->
-    <section id="tab-pane-accounts" class="card-panel" role="tabpanel" aria-labelledby="tab-btn-accounts" hidden>
+    <section id="accounts" class="card-panel" role="tabpanel" aria-labelledby="tab-btn-accounts" hidden>
       <div class="card-panel-header">
         <div>
           <h2>底层资金账号管理</h2>
@@ -232,7 +232,7 @@
 
       const paneList = document.getElementById("tab-pane-inst-list");
       const paneStrat = document.getElementById("tab-pane-strategies");
-      const paneAcc = document.getElementById("tab-pane-accounts");
+      const paneAcc = document.getElementById("accounts");
 
       function setTab(name) {
         [tabListBtn, tabStratBtn, tabAccBtn].forEach(b => b.classList.remove("active"));
