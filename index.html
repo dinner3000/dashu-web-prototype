@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DashuWeb 策略工作台原型</title>
+  <link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body class="index-page">
+  <script>location.replace(`home.html${location.search}${location.hash}`);</script>
+  <div class="global-stylebar">
+    <strong>视觉方案</strong>
+    <a href="?style=dense" data-style-option="dense">B · 数据密集</a>
+    <a href="?style=airy" data-style-option="airy">A · 简洁</a>
+  </div>
+  <main class="index-shell">
+    <p class="eyebrow">DASHU WEB · DESIGN PREVIEW</p>
+    <h1>策略工作台交互原型</h1>
+    <p class="lede">基于 AshareDashuStrategy 与 BrokerAccount 真实业务能力重构。统一实盘实例视角，提供今日工作台、扫描与持仓报告、账单与批量成交关联，以及实例与策略管理闭环。</p>
+    
+    <section class="index-grid" aria-label="核心业务导航">
+      <a class="index-card" href="home.html?style=dense">
+        <span>主导航 1</span>
+        <strong>今日工作台</strong>
+        <small>下一步行动引导 · 资金重建8项KPI · 政策自愈防线 · 最新建议速览</small>
+      </a>
+      <a class="index-card" href="scans.html?style=dense">
+        <span>主导航 2</span>
+        <strong>扫描与持仓报告</strong>
+        <small>买卖建议全字段表 · 当前持仓全景 · 信号漏斗与未分配残余诊断</small>
+      </a>
+      <a class="index-card" href="association.html?style=dense">
+        <span>主导航 3</span>
+        <strong>账单与成交关联</strong>
+        <small>交割单同步与对账防线 · 建议与成交主从批量勾选 · 非建议交易透明披露</small>
+      </a>
+      <a class="index-card" href="instances.html?style=dense">
+        <span>主导航 4</span>
+        <strong>实例与策略管理</strong>
+        <small>实盘策略组合 · Top 5 预置方案 21 年权威实证 · 底层资金账号管理</small>
+      </a>
+      <a class="index-card" href="setup.html?style=dense">
+        <span>开通向导</span>
+        <strong>新建实盘实例向导</strong>
+        <small>三步渐进向导：选Top5策略 ➔ 空仓起步/传交割单 ➔ 定名与固定计划预算</small>
+      </a>
+      <a class="index-card" href="design.html?style=dense">
+        <span>设计规范</span>
+        <strong>文字设计稿</strong>
+        <small>业务契约、交互边界、防线规则与真实口径设计说明</small>
+      </a>
+    </section>
+
+    <div class="index-links" style="margin-top:24px;">
+      <a href="login.html">登录入口</a>
+      <a href="invite.html">接受邀请</a>
+      <a href="design.html">完整设计说明</a>
+      <button type="button" data-reset-demo>重置演示数据</button>
+    </div>
+  </main>
+  <script src="assets/prototype.js"></script>
+</body>
+</html>

@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="zh-CN" data-style="dense">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>扫描与持仓报告 · DashuWeb 原型</title>
+  <link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body>
+  <div class="global-stylebar">
+    <strong>视觉方案</strong>
+    <a href="?style=dense" data-style-option="dense">B · 数据密集</a>
+    <a href="?style=airy" data-style-option="airy">A · 简洁</a>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="home.html">
+      <span class="brand-mark">D</span>
+      <span>Dashu<span class="brand-light">Web</span><small>策略工作台</small></span>
+    </a>
+    <nav class="desktop-nav" aria-label="主导航">
+      <a href="home.html">今日工作台</a>
+      <a href="scans.html">扫描与持仓</a>
+      <a href="association.html">账单与关联</a>
+      <a href="instances.html">实例与策略</a>
+    </nav>
+    <div class="top-actions">
+      <a class="text-link" href="design.html#scans">文字设计稿</a>
+      <button type="button" class="avatar" aria-label="演示用户">G</button>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">SCAN REPORT & HOLDINGS</p>
+        <h1 id="scan-report-title">扫描与持仓报告 · 2026-11-27</h1>
+        <p class="lede" id="scan-report-meta">晨星实盘 (rc-v2) · 评估全市场 5,216 只标的 · 触发 744 条买入信号</p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <label for="scan-date-select" class="sr-only">选择扫描日期</label>
+        <select id="scan-date-select" class="button button-secondary" style="font-size:12px;padding:4px 8px;">
+          <option value="2026-11-27">2026-11-27 (5条建议 · 就绪)</option>
+          <option value="2026-11-26">2026-11-26 (0条建议 · 空结果示例)</option>
+        </select>
+        <a class="button button-primary" href="home.html">返回工作台</a>
+      </div>
+    </div>
+
+    <!-- 三大视图页签 -->
+    <div class="view-tabs" role="tablist">
+      <button type="button" class="active" id="tab-btn-advice" role="tab" aria-selected="true" aria-controls="tab-pane-advice">今日交易建议 (<span id="count-advice">5</span>)</button>
+      <button type="button" id="tab-btn-holdings" role="tab" aria-selected="false" aria-controls="tab-pane-holdings">当前持仓全景 (<span id="count-holdings">6</span>)</button>
+      <button type="button" id="tab-btn-diagnostics" role="tab" aria-selected="false" aria-controls="tab-pane-diagnostics">信号漏斗与合规诊断</button>
+    </div>
+
+    <!-- 页签 1：今日交易建议 -->
+    <section id="tab-pane-advice" class="card-panel" role="tabpanel" aria-labelledby="tab-btn-advice">
+      <div class="card-panel-header">
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+          <h2>交易建议明细</h2>
+          <label style="font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center;">
+            方向过滤:
+            <select id="filter-advice-direction" style="font-size:11px;padding:2px 6px;">
+              <option value="ALL">全部方向</option>
+              <option value="BUY">仅买入</option>
+              <option value="SELL">仅卖出</option>
+            </select>
+          </label>
+          <input type="search" id="search-advice-keyword" placeholder="搜索代码/名称/行业" style="font-size:11px;padding:3px 8px;border:1px solid var(--line);border-radius:4px;">
+        </div>
+        <div style="font-size:11px;color:var(--muted);">建议股数已按交易所整手规则取整；不含自动下单</div>
+      </div>
+
+      <!-- 空结果提示框 (当选2026-11-26时展示) -->
+      <div id="advice-empty-box" class="callout" hidden>
+        <span class="callout-icon">i</span>
+        <div>
+          <strong>今日无交易建议（0 笔买入 / 0 笔卖出）</strong>
+          <div style="margin-top:4px;">候选信号未获分配的主要原因：申万一级行业估值加权上限限制 (12 项)。此状态表明策略门禁正在有效防止组合被单一行业填满。</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="advice-table">
+          <thead>
+            <tr>
+              <th scope="col">方向</th>
+              <th scope="col">证券代码</th>
+              <th scope="col">证券名称</th>
+              <th scope="col">申万行业</th>
+              <th scope="col">参考收盘</th>
+              <th scope="col">建议股数</th>
+              <th scope="col">预估金额</th>
+              <th scope="col">PB</th>
+              <th scope="col">PE(TTM)</th>
+              <th scope="col">触发规则</th>
+              <th scope="col">审核状态</th>
+              <th scope="col">建议说明</th>
+              <th scope="col">成交关联</th>
+            </tr>
+          </thead>
+          <tbody id="advice-tbody"></tbody>
+          <tfoot>
+            <tr class="summary-row" id="advice-tfoot-row">
+              <td colspan="5" style="text-align:right;"><strong>合计：</strong></td>
+              <td id="total-advice-qty"><strong>5,600 股</strong></td>
+              <td id="total-advice-amt"><strong>¥196,110.00</strong></td>
+              <td colspan="4"></td>
+              <td><span class="badge badge-ready" id="total-ready-count">4 就绪</span></td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- 页签 2：当前持仓全景 -->
+    <section id="tab-pane-holdings" class="card-panel" role="tabpanel" aria-labelledby="tab-btn-holdings" hidden>
+      <div class="card-panel-header">
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+          <h2>账户持仓全景（含规则自动豁免分类）</h2>
+          <label style="font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center;">
+            标的分类:
+            <select id="filter-holdings-category" style="font-size:11px;padding:2px 6px;">
+              <option value="ALL">全部分类</option>
+              <option value="STRAT">策略范围A股</option>
+              <option value="EXEMPT">非A股/场内ETF/港股通豁免</option>
+            </select>
+          </label>
+        </div>
+        <div style="font-size:11px;color:var(--muted);">非A股标的依据交易所号段全自动分类，不占用策略额度且不触发误卖</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">证券代码</th>
+              <th scope="col">证券名称</th>
+              <th scope="col">范围分类</th>
+              <th scope="col">申万行业</th>
+              <th scope="col">持仓股数</th>
+              <th scope="col">收盘价</th>
+              <th scope="col">最新市值</th>
+              <th scope="col">组合权重</th>
+              <th scope="col">成本均价</th>
+              <th scope="col">浮动盈亏</th>
+              <th scope="col">PB</th>
+              <th scope="col">PE(TTM)</th>
+              <th scope="col">说明备注</th>
+            </tr>
+          </thead>
+          <tbody id="holdings-tbody"></tbody>
+          <tfoot>
+            <tr class="summary-row">
+              <td colspan="6" style="text-align:right;"><strong>持仓总计：</strong></td>
+              <td><strong>¥538,540.00</strong></td>
+              <td><strong>100.00%</strong></td>
+              <td colspan="2"><strong>浮盈 +¥20,470.00</strong></td>
+              <td colspan="3"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- 页签 3：信号漏斗与合规诊断 -->
+    <section id="tab-pane-diagnostics" class="card-panel" role="tabpanel" aria-labelledby="tab-btn-diagnostics" hidden>
+      <div class="card-panel-header">
+        <h2>信号漏斗与未分配残余诊断</h2>
+        <div style="font-size:11px;color:var(--muted);">透明披露从全市场筛选到最终交易建议的严谨裁决漏斗</div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;">
+        <div class="kpi-card">
+          <small>1. 评估全市场证券</small>
+          <strong>5,216 只</strong>
+          <div class="kpi-sub">覆盖全部 A 股正常交易标的</div>
+        </div>
+        <div class="kpi-card">
+          <small>2. 触发策略候选信号</small>
+          <strong class="gain-text">744 条</strong>
+          <div class="kpi-sub">满足低估值与基本筛选</div>
+        </div>
+        <div class="kpi-card">
+          <small>3. 通过风险与极值门禁</small>
+          <strong>18 项</strong>
+          <div class="kpi-sub">ST 拦截 702 条、S7 极值熔断 24 条</div>
+        </div>
+        <div class="kpi-card">
+          <small>4. 最终分配形成建议</small>
+          <strong class="gain-text">5 笔</strong>
+          <div class="kpi-sub">预算上限与行业集中度约束</div>
+        </div>
+      </div>
+
+      <h3 style="font-size:13px;margin:16px 0 8px;">未分配计划残余原因说明（为什么有候选信号却未给买入建议）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">残余原因代码</th>
+              <th scope="col">影响证券数</th>
+              <th scope="col">原因解析与保护目的</th>
+            </tr>
+          </thead>
+          <tbody id="residuals-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="prototype-footer">
+      <span>DashuWeb 静态交互原型 · 纯合成演示数据</span>
+      <div>
+        <a href="design.html#scans">文字设计稿</a> · 
+        <button type="button" data-reset-demo>重置演示数据</button>
+      </div>
+    </footer>
+  </main>
+
+  <script src="assets/prototype.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const { currentInstance } = window.DashuApp;
+      if (!currentInstance) return;
+
+      const dateSelect = document.getElementById("scan-date-select");
+      let activeScanDate = dateSelect.value || "2026-11-27";
+
+      // 页签切换
+      const tabAdviceBtn = document.getElementById("tab-btn-advice");
+      const tabHoldingsBtn = document.getElementById("tab-btn-holdings");
+      const tabDiagBtn = document.getElementById("tab-btn-diagnostics");
+
+      const paneAdvice = document.getElementById("tab-pane-advice");
+      const paneHoldings = document.getElementById("tab-pane-holdings");
+      const paneDiag = document.getElementById("tab-pane-diagnostics");
+
+      function setTab(name) {
+        [tabAdviceBtn, tabHoldingsBtn, tabDiagBtn].forEach(b => b.classList.remove("active"));
+        [paneAdvice, paneHoldings, paneDiag].forEach(p => p.hidden = true);
+
+        if (name === "advice") {
+          tabAdviceBtn.classList.add("active");
+          paneAdvice.hidden = false;
+        } else if (name === "holdings") {
+          tabHoldingsBtn.classList.add("active");
+          paneHoldings.hidden = false;
+        } else {
+          tabDiagBtn.classList.add("active");
+          paneDiag.hidden = false;
+        }
+      }
+
+      tabAdviceBtn.addEventListener("click", () => setTab("advice"));
+      tabHoldingsBtn.addEventListener("click", () => setTab("holdings"));
+      tabDiagBtn.addEventListener("click", () => setTab("diagnostics"));
+
+      // 支持 URL hash 锚点直接切换
+      if (location.hash === "#holdings") setTab("holdings");
+      else if (location.hash === "#diagnostics") setTab("diagnostics");
+
+      // 日期选择切换
+      dateSelect.addEventListener("change", (e) => {
+        activeScanDate = e.target.value;
+        renderScanData();
+      });
+
+      function renderScanData() {
+        const scan = currentInstance.scans?.find(s => s.date === activeScanDate) || currentInstance.scans?.[0];
+        document.getElementById("scan-report-title").textContent = `扫描与持仓报告 · ${activeScanDate}`;
+
+        const emptyBox = document.getElementById("advice-empty-box");
+        const adviceTable = document.getElementById("advice-table");
+        const adviceTbody = document.getElementById("advice-tbody");
+        const countAdvice = document.getElementById("count-advice");
+
+        if (!scan || !scan.advices || scan.advices.length === 0) {
+          emptyBox.hidden = false;
+          adviceTable.hidden = true;
+          countAdvice.textContent = "0";
+        } else {
+          emptyBox.hidden = true;
+          adviceTable.hidden = false;
+          countAdvice.textContent = String(scan.advices.length);
+
+          const dirFilter = document.getElementById("filter-advice-direction").value;
+          const kw = document.getElementById("search-advice-keyword").value.trim().toLowerCase();
+
+          const filtered = scan.advices.filter(adv => {
+            if (dirFilter !== "ALL" && adv.direction !== dirFilter) return false;
+            if (kw && !adv.symbol.toLowerCase().includes(kw) && !adv.name.toLowerCase().includes(kw) && !adv.industry.toLowerCase().includes(kw)) return false;
+            return true;
+          });
+
+          adviceTbody.innerHTML = filtered.map(adv => {
+            const isBuy = adv.direction === "BUY";
+            const isReady = adv.status === "READY";
+            const assoc = currentInstance.associations?.[adv.id] || [];
+            return `
+              <tr>
+                <td><span class="badge ${isBuy ? "badge-buy" : "badge-sell"}">${isBuy ? "买入" : "卖出"}</span></td>
+                <td><code>${adv.symbol}</code></td>
+                <td><strong>${adv.name}</strong></td>
+                <td>${adv.industry}</td>
+                <td>¥${adv.refPrice}</td>
+                <td>${adv.qty} 股</td>
+                <td>${adv.amount}</td>
+                <td>${adv.pb}</td>
+                <td>${adv.peTtm}</td>
+                <td>${adv.rule}</td>
+                <td><span class="badge ${isReady ? "badge-ready" : "badge-review"}">${isReady ? "就绪" : "待核对"}</span></td>
+                <td><small style="color:var(--muted);">${adv.reviewNote}</small></td>
+                <td>
+                  <a class="button button-secondary button-sm" href="association.html?instance=${currentInstance.id}&advice=${adv.id}">
+                    ${assoc.length > 0 ? `已关联 ${assoc.length} 笔` : "去关联"}
+                  </a>
+                </td>
+              </tr>
+            `;
+          }).join("");
+        }
+
+        // 渲染持仓全景
+        const holdingsTbody = document.getElementById("holdings-tbody");
+        const countHoldings = document.getElementById("count-holdings");
+        const holdings = scan?.holdings || [];
+        countHoldings.textContent = String(holdings.length);
+
+        const catFilter = document.getElementById("filter-holdings-category").value;
+        const filteredHoldings = holdings.filter(h => {
+          if (catFilter === "STRAT" && h.category !== "策略范围A股") return false;
+          if (catFilter === "EXEMPT" && h.category === "策略范围A股") return false;
+          return true;
+        });
+
+        holdingsTbody.innerHTML = filteredHoldings.map(h => {
+          const isExempt = h.category !== "策略范围A股";
+          const pnlClass = h.pnl.startsWith("+") ? "gain-text" : h.pnl.startsWith("-") ? "loss-text" : "";
+          return `
+            <tr>
+              <td><code>${h.symbol}</code></td>
+              <td><strong>${h.name}</strong></td>
+              <td><span class="badge ${isExempt ? "badge-exempt" : "badge-strat"}">${h.category}</span></td>
+              <td>${h.industry}</td>
+              <td>${h.qty.toLocaleString()} 股</td>
+              <td>¥${h.price}</td>
+              <td>${h.mktVal}</td>
+              <td>${h.weight}</td>
+              <td>${h.avgCost}</td>
+              <td class="${pnlClass}"><strong>${h.pnl}</strong> (${h.pnlPct})</td>
+              <td>${h.pb}</td>
+              <td>${h.peTtm}</td>
+              <td><small style="color:var(--muted);">${h.note || "正常持仓"}</small></td>
+            </tr>
+          `;
+        }).join("");
+
+        // 渲染残余原因
+        const residualsTbody = document.getElementById("residuals-tbody");
+        const residuals = scan?.funnel?.residuals || [];
+        residualsTbody.innerHTML = residuals.map(r => `
+          <tr>
+            <td><code>${r.reason}</code></td>
+            <td><strong>${r.count} 项</strong></td>
+            <td>${r.desc}</td>
+          </tr>
+        `).join("");
+      }
+
+      document.getElementById("filter-advice-direction").addEventListener("change", renderScanData);
+      document.getElementById("search-advice-keyword").addEventListener("input", renderScanData);
+      document.getElementById("filter-holdings-category").addEventListener("change", renderScanData);
+
+      renderScanData();
+    });
+  </script>
+</body>
+</html>

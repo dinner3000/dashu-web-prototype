@@ -1,0 +1,243 @@
+"""Comprehensive Playwright smoke check for DashuWeb interactive prototype (10-page architecture).
+
+Run with: .venv/bin/python docs/interactive-prototype/interaction-smoke.py
+Requires the project's installed Playwright package and a Chromium browser.
+"""
+from pathlib import Path
+import json
+import os
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent
+BASE = os.environ.get("PROTOTYPE_URL", "http://127.0.0.1:4173/")
+BROWSER = os.environ.get("CHROMIUM_PATH")
+if not BROWSER and Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome").is_file():
+    BROWSER = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+
+
+EXPECTED_PAGES = {
+    "association.html",
+    "design.html",
+    "home.html",
+    "index.html",
+    "instances.html",
+    "invite-invalid.html",
+    "invite.html",
+    "login.html",
+    "scans.html",
+    "setup.html"
+}
+
+def main():
+    failures = []
+    checked_links = 0
+    actual_pages = sorted(p.name for p in ROOT.glob("*.html"))
+
+    if set(actual_pages) != EXPECTED_PAGES:
+        failures.append(f"Expected exact 10 HTML pages, found: {actual_pages}")
+
+    with sync_playwright() as p:
+        launch = {"headless": True}
+        if BROWSER:
+            launch["executable_path"] = BROWSER
+        browser = p.chromium.launch(**launch)
+        context = browser.new_context(viewport={"width": 1365, "height": 900})
+        page = context.new_page()
+        page.on("pageerror", lambda error: failures.append(f"page error: {error}"))
+
+        # 1. 静态完整性检查：遍历全部 HTML 页面
+        for filename in actual_pages:
+            response = page.goto(BASE + filename, wait_until="domcontentloaded")
+            if not response or response.status >= 400:
+                failures.append(f"{filename}: HTTP {response.status if response else 'no response'}")
+                continue
+            if filename == "index.html":
+                page.wait_for_url("**/home.html*")
+
+            # 检查页面内的所有 anchor 链接
+            for link in page.locator("a").all():
+                href = link.get_attribute("href")
+                if href is None or href.strip() == "":
+                    failures.append(f"{filename}: anchor without href: {link.inner_text().strip()[:40]}")
+                    continue
+                parsed = urlparse(href)
+                if parsed.scheme or href.startswith("javascript:") or href.startswith("mailto:"):
+                    continue
+
+                if parsed.path:
+                    target_file = (ROOT / parsed.path.lstrip("/")).resolve()
+                    if not target_file.exists():
+                        failures.append(f"{filename}: missing link target {href}")
+                    elif parsed.fragment and parsed.path.endswith(".html"):
+                        dest = context.new_page()
+                        dest.goto(BASE + parsed.path.lstrip("/"), wait_until="domcontentloaded")
+                        if not dest.locator(f"#{parsed.fragment}").count():
+                            failures.append(f"{filename}: missing anchor fragment {href}")
+                        dest.close()
+                elif parsed.fragment:
+                    # 页内锚点
+                    if not page.locator(f"#{parsed.fragment}").count():
+                        failures.append(f"{filename}: missing in-page fragment {href}")
+                checked_links += 1
+
+            # 检查所有 button 具有明确 type
+            for button in page.locator("button").all():
+                if button.get_attribute("type") is None and not button.evaluate("node => node.closest('form')"):
+                    failures.append(f"{filename}: out-of-form button missing type: {button.inner_text().strip()[:40]}")
+
+        # 2. 桌面端核心交互测试
+        # (1) 今日工作台与 8 项真实 KPI
+        page.goto(BASE + "home.html")
+        assert "今日工作台" in page.title()
+        assert page.locator("#kpi-planning-capital").inner_text() == "¥500,000.00"
+        assert page.locator("#kpi-current-capital").inner_text() == "¥542,100.00"
+        assert page.locator("#kpi-available-budget").inner_text() == "¥126,900.00"
+        assert "安全防线内" in page.locator("#kpi-cash-diff").inner_text()
+        assert "自愈就绪" in page.locator("#kpi-policy-status").inner_text()
+
+        # (2) 顶栏实例选择器切换
+        switcher = page.locator("[data-global-instance-select]")
+        assert switcher.count() == 1
+        switcher.select_option(label="模拟跟单 (sme-v2)")
+        page.wait_for_url("**/home.html*instance=inst-empty*")
+        assert "模拟跟单" in page.locator("#instance-header-title").inner_text()
+        assert page.locator("#kpi-planning-capital").inner_text() == "¥1,000,000.00"
+
+        # 切回晨星实盘
+        page.locator("[data-global-instance-select]").select_option(value="inst-morning")
+        page.wait_for_url("**/home.html*instance=inst-morning*")
+        assert "晨星实盘" in page.locator("#instance-header-title").inner_text()
+
+        # (3) 手动扫描模态框 (dialog) 与边界防线
+        page.locator("#open-scan-dialog-btn").click()
+        assert page.locator("#scan-dialog").is_visible()
+
+        # 测试日期间隔提示
+        page.locator("#scan-target-date").fill("2026-11-28")
+        assert "时间间隔" in page.locator("#scan-dialog-warning-text").inner_text()
+
+        # 测试同日覆盖提示
+        page.locator("#scan-target-date").fill("2026-11-27")
+        assert page.locator("#scan-overwrite-section").is_visible()
+        assert "覆盖并备份" in page.locator("#scan-dialog-warning-text").inner_text()
+
+        # 测试历史倒流硬拦截
+        page.locator("#scan-target-date").fill("2026-11-20")
+        assert page.locator("#scan-dialog-block-box").is_visible()
+        assert "LIVE_SCAN_OVERWRITE_BLOCKED_NEWER_SCAN" in page.locator("#scan-dialog-block-text").inner_text()
+        assert page.locator("#confirm-scan-dialog-btn").is_disabled()
+
+        # 关闭弹窗
+        page.locator("#cancel-scan-dialog-btn").click()
+        assert not page.locator("#scan-dialog").is_visible()
+
+        # (4) 扫描与持仓报告三页签 (scans.html)
+        page.goto(BASE + "scans.html")
+        assert page.locator("#tab-pane-advice").is_visible()
+        assert page.locator("#advice-tbody tr").count() == 5
+
+        # 切换到持仓全景
+        page.locator("#tab-btn-holdings").click()
+        assert page.locator("#tab-pane-holdings").is_visible()
+        assert page.locator("#holdings-tbody tr").count() == 6
+        assert page.locator("#holdings-tbody").inner_text().find("沪深300ETF") != -1
+        assert page.locator("#holdings-tbody").inner_text().find("腾讯控股") != -1
+
+        # 切换到信号漏斗
+        page.locator("#tab-btn-diagnostics").click()
+        assert page.locator("#tab-pane-diagnostics").is_visible()
+        assert page.locator("#residuals-tbody tr").count() == 3
+
+        # 切换回建议页签并切换到 2026-11-26 空结果
+        page.locator("#tab-btn-advice").click()
+        page.locator("#scan-date-select").select_option(value="2026-11-26")
+        assert page.locator("#advice-empty-box").is_visible()
+        assert "今日无交易建议" in page.locator("#advice-empty-box").inner_text()
+
+        # (5) 账单与批量成交关联 (association.html)
+        page.goto(BASE + "association.html")
+        assert page.locator("#advice-split-list .split-list-item").count() == 5
+        assert page.locator("#candidate-fills-container label").count() > 0
+
+        # 测试阻断开关切换
+        page.locator("#toggle-blocked-demo-btn").click()
+        assert page.locator("#cash-diff-blocked-alert").is_visible()
+        assert "ACCOUNT_CASH_DIFFERENCE_EXCEEDS_THRESHOLD" in page.locator("#cash-diff-blocked-alert").inner_text()
+        page.locator("#toggle-blocked-demo-btn").click()
+        assert not page.locator("#cash-diff-blocked-alert").is_visible()
+
+        # 勾选关联并保存
+        first_box = page.locator("#candidate-fills-container input[type=checkbox]").first
+        first_box.check()
+        page.locator("#save-assoc-btn").click()
+        assert "已成功保存" in page.locator("#assoc-feedback").inner_text()
+
+        # (6) 实例与策略管理 (instances.html)
+        page.goto(BASE + "instances.html")
+        assert page.locator("#instances-tbody tr").count() == 2
+
+        # 切换到策略库
+        page.locator("#tab-btn-strategies").click()
+        assert page.locator("#strategies-tbody tr").count() == 5
+        assert "rc-v2" in page.locator("#strategies-tbody").inner_text()
+
+        # 切换到底层账号源，检查删除保护
+        page.locator("#tab-btn-accounts").click()
+        assert page.locator("#accounts-tbody tr").count() == 3
+        # 有关联实例的国金主账户删除按钮应为 disabled
+        assert page.locator("#accounts-tbody tr").first.locator(".btn-del-acc").is_disabled()
+        # 无关联实例的备用账号删除按钮可用
+        assert not page.locator("#accounts-tbody tr").last.locator(".btn-del-acc").is_disabled()
+
+        # (7) 新建实盘实例向导 (setup.html)
+        page.goto(BASE + "setup.html?strategy=rc-v2")
+        assert page.locator("#step-pane-1").is_visible()
+        # 步骤 1 ➔ 步骤 2
+        page.locator("#btn-next-step-1").click()
+        assert page.locator("#step-pane-2").is_visible()
+        # 保持默认空仓起步 ➔ 步骤 3
+        page.locator("#btn-next-step-2").click()
+        assert page.locator("#step-pane-3").is_visible()
+
+        # 测试别名校验（纯十六进制拦截）
+        page.locator("#inst-name-input").fill("7c2a")
+        page.locator("#confirm-contract-checkbox").check()
+        # 监听 dialog/alert
+        page.on("dialog", lambda d: d.accept())
+        page.locator("#btn-submit-create").click()
+
+        # 改为合法名称创建
+        page.locator("#inst-name-input").fill("自动化实盘三号")
+        page.locator("#btn-submit-create").click()
+        page.wait_for_url("**/home.html*")
+        assert "自动化实盘三号" in page.locator("#instance-header-title").inner_text()
+
+        # 3. 移动端 (390×844) 视图检查
+        mob_context = browser.new_context(viewport={"width": 390, "height": 844})
+        mob_page = mob_context.new_page()
+        mob_page.goto(BASE + "home.html")
+        assert mob_page.locator(".mobile-nav").is_visible()
+        assert mob_page.locator(".mobile-nav a").count() == 4
+
+        mob_page.goto(BASE + "association.html")
+        assert mob_page.locator(".split-workbench").is_visible()
+        mob_page.close()
+        mob_context.close()
+
+        context.clear_cookies()
+        page.evaluate("localStorage.clear()")
+        browser.close()
+
+    result = {
+        "pages_checked": len(actual_pages),
+        "local_links_checked": checked_links,
+        "failures": failures,
+        "status": "PASS" if not failures else "FAIL"
+    }
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    if failures:
+        raise SystemExit(1)
+
+if __name__ == "__main__":
+    main()

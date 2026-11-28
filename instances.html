@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="zh-CN" data-style="dense">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>实例与策略管理 · DashuWeb 原型</title>
+  <link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body>
+  <div class="global-stylebar">
+    <strong>视觉方案</strong>
+    <a href="?style=dense" data-style-option="dense">B · 数据密集</a>
+    <a href="?style=airy" data-style-option="airy">A · 简洁</a>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="home.html">
+      <span class="brand-mark">D</span>
+      <span>Dashu<span class="brand-light">Web</span><small>策略工作台</small></span>
+    </a>
+    <nav class="desktop-nav" aria-label="主导航">
+      <a href="home.html">今日工作台</a>
+      <a href="scans.html">扫描与持仓</a>
+      <a href="association.html">账单与关联</a>
+      <a href="instances.html">实例与策略</a>
+    </nav>
+    <div class="top-actions">
+      <a class="text-link" href="design.html#instances">文字设计稿</a>
+      <button type="button" class="avatar" aria-label="演示用户">G</button>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">INSTANCE & STRATEGY MANAGEMENT</p>
+        <h1>实例与策略管理</h1>
+        <p class="lede">管理实盘策略组合、查阅 Top 5 预置方案 21 年权威实证，及维护底层资金账号源。</p>
+      </div>
+      <div>
+        <a class="button button-primary" href="setup.html">＋ 新建实盘实例</a>
+      </div>
+    </div>
+
+    <!-- 三大管理子页签 -->
+    <div class="view-tabs" role="tablist">
+      <button type="button" class="active" id="tab-btn-inst-list" role="tab" aria-selected="true" aria-controls="tab-pane-inst-list">我的实盘实例 (<span id="count-instances">2</span>)</button>
+      <button type="button" id="tab-btn-strategies" role="tab" aria-selected="false" aria-controls="tab-pane-strategies">Top 5 预置策略与实证对照</button>
+      <button type="button" id="tab-btn-accounts" role="tab" aria-selected="false" aria-controls="tab-pane-accounts">底层资金账号源 (<span id="count-accounts">3</span>)</button>
+    </div>
+
+    <!-- 子页签 1：我的实盘实例 -->
+    <section id="tab-pane-inst-list" class="card-panel" role="tabpanel" aria-labelledby="tab-btn-inst-list">
+      <div class="card-panel-header">
+        <div>
+          <h2>实盘策略实例列表</h2>
+          <p>每个实例独立绑定固定策略方案与计划预算；相同资金账号可开设多个策略实例。</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">实例别名</th>
+              <th scope="col">绑定策略</th>
+              <th scope="col">底层资金账号</th>
+              <th scope="col">计划预算 (固定)</th>
+              <th scope="col">当前规划资金</th>
+              <th scope="col">基线快照日</th>
+              <th scope="col">运行状态</th>
+              <th scope="col">快捷操作</th>
+            </tr>
+          </thead>
+          <tbody id="instances-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 子页签 2：Top 5 预置策略与实证对照 -->
+    <section id="tab-pane-strategies" class="card-panel" role="tabpanel" aria-labelledby="tab-btn-strategies" hidden>
+      <div class="card-panel-header">
+        <div>
+          <h2>Top 5 策略 21 年跨周期与注册制五年权威实证</h2>
+          <p>基于 2006–2026 全市场 5,072 交易日无未来函数严谨回测与 645 万条逐日决策审计流。</p>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-bottom:20px;">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">排名 / 预设</th>
+              <th scope="col">策略核心算法</th>
+              <th scope="col">2021–2025 CAGR</th>
+              <th scope="col">五年最大回撤</th>
+              <th scope="col">退市踩雷数</th>
+              <th scope="col">21年收益连乘</th>
+              <th scope="col">推荐实盘用途</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody id="strategies-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 子页签 3：底层资金账号源 -->
+    <section id="tab-pane-accounts" class="card-panel" role="tabpanel" aria-labelledby="tab-btn-accounts" hidden>
+      <div class="card-panel-header">
+        <div>
+          <h2>底层资金账号管理</h2>
+          <p>维护券商流水数据源；<strong>严禁在此设置计划预算</strong>（预算仅由策略实例拥有，避免双重账目矛盾）。无实例关联的账号允许删除。</p>
+        </div>
+        <div>
+          <button type="button" class="button button-secondary button-sm" id="btn-add-account">＋ 新增资金账号源</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">账号名称</th>
+              <th scope="col">券商机构</th>
+              <th scope="col">外部标识</th>
+              <th scope="col">流水覆盖区间</th>
+              <th scope="col">绑定实例</th>
+              <th scope="col">账号备注</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody id="accounts-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 弹窗 1：修改实例别名 -->
+    <dialog class="modal-sheet" id="rename-dialog">
+      <form method="dialog" id="rename-form">
+        <h2>修改实例别名</h2>
+        <div class="form-group">
+          <label for="rename-input">新实例别名</label>
+          <input type="text" id="rename-input" required maxlength="50">
+          <small>别名在同一资金账号下唯一，且不能为纯十六进制字符。</small>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="button button-secondary" id="cancel-rename-btn">取消</button>
+          <button type="submit" class="button button-primary">保存修改</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- 弹窗 2：归档实例确认 -->
+    <dialog class="modal-sheet" id="archive-dialog">
+      <form method="dialog" id="archive-form">
+        <h2>归档实盘实例确认</h2>
+        <p>归档后将停止后续实盘扫描与建议生成，历史数据转为只读。归档后方可删除。</p>
+        <div class="callout callout-warn">
+          <span class="callout-icon">!</span>
+          <div id="archive-target-text">准备归档实例...</div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="button button-secondary" id="cancel-archive-btn">取消</button>
+          <button type="submit" class="button button-danger">确认归档</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- 弹窗 3：删除已归档实例确认 -->
+    <dialog class="modal-sheet" id="delete-dialog">
+      <form method="dialog" id="delete-form">
+        <h2>永久删除实例确认</h2>
+        <p style="color:var(--red);">警告：仅已归档的实例允许删除。底层券商账单与流水事实将继续保留。</p>
+        <div class="form-group">
+          <label for="delete-confirm-input" id="delete-target-prompt">请输入实例名称以确认删除：</label>
+          <input type="text" id="delete-confirm-input" required placeholder="输入实例名称">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="button button-secondary" id="cancel-delete-btn">取消</button>
+          <button type="submit" class="button button-danger">确认永久删除</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- 弹窗 4：新增/编辑资金账号源 -->
+    <dialog class="modal-sheet" id="account-dialog">
+      <form method="dialog" id="account-form">
+        <h2 id="account-dialog-title">新增资金账号源</h2>
+        <p>登记券商对账单来源身份。<strong>无计划资金字段</strong>。</p>
+        <div class="form-group">
+          <label for="acc-name-input">账号显示名称</label>
+          <input type="text" id="acc-name-input" required placeholder="例如：国金证券实盘">
+        </div>
+        <div class="form-group">
+          <label for="acc-broker-input">券商机构</label>
+          <input type="text" id="acc-broker-input" required placeholder="例如：国金证券">
+        </div>
+        <div class="form-group">
+          <label for="acc-ext-input">外部客户号 / 标识</label>
+          <input type="text" id="acc-ext-input" required placeholder="例如：GK-8899">
+        </div>
+        <div class="form-group">
+          <label for="acc-note-input">备注说明</label>
+          <textarea id="acc-note-input" rows="2" placeholder="可选"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="button button-secondary" id="cancel-account-btn">取消</button>
+          <button type="submit" class="button button-primary">保存账号</button>
+        </div>
+      </form>
+    </dialog>
+
+    <footer class="prototype-footer">
+      <span>DashuWeb 静态交互原型 · 纯合成演示数据</span>
+      <div>
+        <a href="design.html#instances">文字设计稿</a> · 
+        <button type="button" data-reset-demo>重置演示数据</button>
+      </div>
+    </footer>
+  </main>
+
+  <script src="assets/prototype.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const { STRATEGIES, state, writeState } = window.DashuApp;
+
+      // 页签切换
+      const tabListBtn = document.getElementById("tab-btn-inst-list");
+      const tabStratBtn = document.getElementById("tab-btn-strategies");
+      const tabAccBtn = document.getElementById("tab-btn-accounts");
+
+      const paneList = document.getElementById("tab-pane-inst-list");
+      const paneStrat = document.getElementById("tab-pane-strategies");
+      const paneAcc = document.getElementById("tab-pane-accounts");
+
+      function setTab(name) {
+        [tabListBtn, tabStratBtn, tabAccBtn].forEach(b => b.classList.remove("active"));
+        [paneList, paneStrat, paneAcc].forEach(p => p.hidden = true);
+
+        if (name === "strategies") {
+          tabStratBtn.classList.add("active");
+          paneStrat.hidden = false;
+        } else if (name === "accounts") {
+          tabAccBtn.classList.add("active");
+          paneAcc.hidden = false;
+        } else {
+          tabListBtn.classList.add("active");
+          paneList.hidden = false;
+        }
+      }
+
+      tabListBtn.addEventListener("click", () => setTab("list"));
+      tabStratBtn.addEventListener("click", () => setTab("strategies"));
+      tabAccBtn.addEventListener("click", () => setTab("accounts"));
+
+      if (location.hash === "#strategies") setTab("strategies");
+      else if (location.hash === "#accounts") setTab("accounts");
+
+      // 1. 渲染实例列表
+      const instTbody = document.getElementById("instances-tbody");
+      document.getElementById("count-instances").textContent = String(state.instances.length);
+
+      let targetInstId = null;
+
+      function renderInstances() {
+        instTbody.innerHTML = state.instances.map(inst => {
+          const acc = state.accounts.find(a => a.id === inst.accountId) || { name: "未知账号", externalId: "—" };
+          const isArchived = inst.status === "ARCHIVED";
+          return `
+            <tr>
+              <td>
+                <strong>${inst.name}</strong>
+                ${inst.id === state.activeInstanceId ? '<span class="badge badge-ready" style="margin-left:6px;">当前工作台</span>' : ''}
+              </td>
+              <td><span class="badge badge-strat">${inst.strategy}</span></td>
+              <td>${acc.name} (${acc.externalId})</td>
+              <td><strong>${inst.kpis?.planningCapital || "—"}</strong></td>
+              <td>${inst.kpis?.currentCapital || "—"}</td>
+              <td>${inst.baselineDate}</td>
+              <td><span class="badge ${isArchived ? 'badge-gray' : 'badge-ready'}">${isArchived ? '已归档' : '运行中'}</span></td>
+              <td>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="button button-sm button-secondary btn-switch" data-id="${inst.id}">设为当前</button>
+                  <button type="button" class="button button-sm button-secondary btn-rename" data-id="${inst.id}">改名</button>
+                  ${!isArchived ? `<button type="button" class="button button-sm button-secondary btn-archive" data-id="${inst.id}">归档</button>` : ''}
+                  ${isArchived ? `<button type="button" class="button button-sm button-danger btn-delete" data-id="${inst.id}">删除</button>` : ''}
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        instTbody.querySelectorAll(".btn-switch").forEach(b => b.addEventListener("click", () => {
+          state.activeInstanceId = b.dataset.id;
+          writeState(state);
+          location.href = `home.html?style=${window.DashuApp.style}&instance=${b.dataset.id}`;
+        }));
+
+        instTbody.querySelectorAll(".btn-rename").forEach(b => b.addEventListener("click", () => {
+          targetInstId = b.dataset.id;
+          const inst = state.instances.find(i => i.id === targetInstId);
+          document.getElementById("rename-input").value = inst.name;
+          document.getElementById("rename-dialog").showModal();
+        }));
+
+        instTbody.querySelectorAll(".btn-archive").forEach(b => b.addEventListener("click", () => {
+          targetInstId = b.dataset.id;
+          const inst = state.instances.find(i => i.id === targetInstId);
+          document.getElementById("archive-target-text").textContent = `确认归档实例「${inst.name} (${inst.strategy})」？`;
+          document.getElementById("archive-dialog").showModal();
+        }));
+
+        instTbody.querySelectorAll(".btn-delete").forEach(b => b.addEventListener("click", () => {
+          targetInstId = b.dataset.id;
+          const inst = state.instances.find(i => i.id === targetInstId);
+          document.getElementById("delete-target-prompt").textContent = `请输入实例名称「${inst.name}」确认永久删除：`;
+          document.getElementById("delete-confirm-input").value = "";
+          document.getElementById("delete-dialog").showModal();
+        }));
+      }
+      renderInstances();
+
+      // 弹窗表单处理
+      document.getElementById("cancel-rename-btn").addEventListener("click", () => document.getElementById("rename-dialog").close());
+      document.getElementById("rename-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const newName = document.getElementById("rename-input").value.trim();
+        const inst = state.instances.find(i => i.id === targetInstId);
+        if (inst) {
+          inst.name = newName;
+          writeState(state);
+          renderInstances();
+        }
+        document.getElementById("rename-dialog").close();
+      });
+
+      document.getElementById("cancel-archive-btn").addEventListener("click", () => document.getElementById("archive-dialog").close());
+      document.getElementById("archive-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const inst = state.instances.find(i => i.id === targetInstId);
+        if (inst) {
+          inst.status = "ARCHIVED";
+          writeState(state);
+          renderInstances();
+        }
+        document.getElementById("archive-dialog").close();
+      });
+
+      document.getElementById("cancel-delete-btn").addEventListener("click", () => document.getElementById("delete-dialog").close());
+      document.getElementById("delete-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const inst = state.instances.find(i => i.id === targetInstId);
+        const confirmName = document.getElementById("delete-confirm-input").value.trim();
+        if (inst && confirmName === inst.name) {
+          state.instances = state.instances.filter(i => i.id !== targetInstId);
+          if (state.activeInstanceId === targetInstId) {
+            state.activeInstanceId = state.instances[0]?.id || "";
+          }
+          writeState(state);
+          renderInstances();
+          document.getElementById("delete-dialog").close();
+        } else {
+          alert("输入的实例名称不一致，删除取消！");
+        }
+      });
+
+      // 2. 渲染 Top 5 策略
+      const stratTbody = document.getElementById("strategies-tbody");
+      stratTbody.innerHTML = STRATEGIES.map((s, idx) => `
+        <tr>
+          <td>
+            <strong>#${idx + 1} · ${s.code}</strong>
+            ${s.recommended ? '<span class="badge badge-ready" style="margin-left:6px;">默认推荐</span>' : ''}
+          </td>
+          <td>
+            <strong>${s.name}</strong>
+            <div style="font-size:10px;color:var(--muted);">${s.features}</div>
+          </td>
+          <td class="gain-text"><strong>${s.w4Cagr}</strong></td>
+          <td>${s.w4Drawdown}</td>
+          <td><span class="badge ${s.delistCount === '3 只' ? 'badge-ready' : 'badge-review'}">${s.delistCount}</span></td>
+          <td><strong>${s.mult21y}</strong></td>
+          <td><small style="color:var(--muted);">${s.usage}</small></td>
+          <td>
+            <a class="button button-sm button-primary" href="setup.html?strategy=${s.code}">用此方案新建</a>
+          </td>
+        </tr>
+      `).join("");
+
+      // 3. 渲染底层账号源
+      const accTbody = document.getElementById("accounts-tbody");
+      document.getElementById("count-accounts").textContent = String(state.accounts.length);
+
+      function renderAccounts() {
+        accTbody.innerHTML = state.accounts.map(acc => {
+          const linkedInsts = state.instances.filter(i => i.accountId === acc.id);
+          const hasLinked = linkedInsts.length > 0;
+          return `
+            <tr>
+              <td><strong>${acc.name}</strong></td>
+              <td>${acc.broker}</td>
+              <td><code>${acc.externalId}</code></td>
+              <td>${acc.coverage || "—"}</td>
+              <td>
+                ${linkedInsts.map(i => `<span class="badge badge-strat">${i.name}</span>`).join(" ") || '<span class="badge badge-gray">无绑定实例</span>'}
+              </td>
+              <td><small style="color:var(--muted);">${acc.note || "—"}</small></td>
+              <td>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="button button-sm button-secondary btn-edit-acc" data-id="${acc.id}">编辑</button>
+                  <button type="button" class="button button-sm button-danger btn-del-acc" data-id="${acc.id}" ${hasLinked ? 'disabled title="存在关联实例时禁止删除"' : ''}>删除</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        accTbody.querySelectorAll(".btn-del-acc").forEach(b => b.addEventListener("click", () => {
+          if (confirm("确认删除此无实例绑定的资金账号源？")) {
+            state.accounts = state.accounts.filter(a => a.id !== b.dataset.id);
+            writeState(state);
+            renderAccounts();
+          }
+        }));
+      }
+      renderAccounts();
+
+      // 新增账号弹窗
+      const accDialog = document.getElementById("account-dialog");
+      document.getElementById("btn-add-account").addEventListener("click", () => accDialog.showModal());
+      document.getElementById("cancel-account-btn").addEventListener("click", () => accDialog.close());
+      document.getElementById("account-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const newAcc = {
+          id: `acct-${Date.now()}`,
+          name: document.getElementById("acc-name-input").value.trim(),
+          broker: document.getElementById("acc-broker-input").value.trim(),
+          externalId: document.getElementById("acc-ext-input").value.trim(),
+          note: document.getElementById("acc-note-input").value.trim(),
+          coverage: "新导入"
+        };
+        state.accounts.push(newAcc);
+        writeState(state);
+        renderAccounts();
+        accDialog.close();
+      });
+    });
+  </script>
+</body>
+</html>

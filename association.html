@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="zh-CN" data-style="dense">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>账单与成交关联 · DashuWeb 原型</title>
+  <link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body>
+  <div class="global-stylebar">
+    <strong>视觉方案</strong>
+    <a href="?style=dense" data-style-option="dense">B · 数据密集</a>
+    <a href="?style=airy" data-style-option="airy">A · 简洁</a>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="home.html">
+      <span class="brand-mark">D</span>
+      <span>Dashu<span class="brand-light">Web</span><small>策略工作台</small></span>
+    </a>
+    <nav class="desktop-nav" aria-label="主导航">
+      <a href="home.html">今日工作台</a>
+      <a href="scans.html">扫描与持仓</a>
+      <a href="association.html">账单与关联</a>
+      <a href="instances.html">实例与策略</a>
+    </nav>
+    <div class="top-actions">
+      <a class="text-link" href="design.html#association">文字设计稿</a>
+      <button type="button" class="avatar" aria-label="演示用户">G</button>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">TRADE ASSOCIATIONS & STATEMENTS</p>
+        <h1 id="assoc-page-title">账单同步与成交关联工作台</h1>
+        <p class="lede" id="assoc-page-meta">晨星实盘 (rc-v2) · 维护策略建议与券商实际成交的权威关联事实</p>
+      </div>
+      <div>
+        <a class="button button-secondary" href="home.html">返回工作台</a>
+      </div>
+    </div>
+
+    <!-- 顶部：账单上传与政策自愈安全防线 -->
+    <section class="card-panel" aria-labelledby="upload-heading">
+      <div class="card-panel-header">
+        <div>
+          <h2 id="upload-heading">1. 账单同步与对账自愈防线</h2>
+          <p>上传最新交割单（.csv / .xls / .xlsx）。系统自动识别流水、全自动推导 policy.yaml，差额 ≤ ¥100 自动自愈，> ¥100 触发安全阻断守护资金底线。</p>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="button button-sm button-secondary" id="toggle-blocked-demo-btn">模拟测试：差额 > ¥100 阻断态</button>
+        </div>
+      </div>
+
+      <!-- 差额超标阻断告警演示框 -->
+      <div id="cash-diff-blocked-alert" class="callout callout-danger" hidden>
+        <span class="callout-icon">✕</span>
+        <div>
+          <strong>ACCOUNT_CASH_DIFFERENCE_EXCEEDS_THRESHOLD (安全阻断)</strong>
+          <div style="margin-top:2px;">最新对账单计算现金差额为 <strong>¥1,250.00</strong>（超出 ≤ ¥100.00 自动修复安全红线）。已安全阻断自动覆写，防止因漏导对账单导致资金底数错误。请补充前序遗漏账单后再试。</div>
+        </div>
+      </div>
+
+      <!-- 正常自愈就绪提示 -->
+      <div id="cash-diff-normal-box" class="callout">
+        <span class="callout-icon">i</span>
+        <div>
+          <strong>账户政策自愈就绪</strong> · 当前对账差额 <strong>+¥18.50</strong> (≤ ¥100)；流水覆盖至 2026-11-27；单文件关联工作簿单一事实处于只读锁保护中。
+        </div>
+      </div>
+
+      <form id="upload-statement-form" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;">
+        <label for="statement-file-input" class="button button-secondary" style="margin:0;">
+          <span>选择交割单文件 (支持多选)</span>
+          <input type="file" id="statement-file-input" accept=".csv,.xls,.xlsx" multiple style="display:none;">
+        </label>
+        <span id="file-chosen-text" style="font-size:11px;color:var(--muted);">未选择新文件</span>
+        <button type="submit" class="button button-primary" id="submit-upload-btn" disabled>确认上传解析</button>
+      </form>
+    </section>
+
+    <!-- 中部：建议与成交关联双栏批量工作台 -->
+    <section class="card-panel" aria-labelledby="assoc-workbench-heading" style="padding:0;background:transparent;border:0;">
+      <h2 id="assoc-workbench-heading" class="sr-only">建议与成交批量关联</h2>
+      <div class="split-workbench">
+        <!-- 左栏：建议列表 -->
+        <div class="split-list">
+          <div style="padding:12px 14px;background:#f5f8f6;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;">
+            <strong>2. 选择待关联交易建议</strong>
+            <span style="font-size:11px;color:var(--muted);" id="advice-filter-summary">共 5 笔建议</span>
+          </div>
+          <div id="advice-split-list">
+            <!-- 动态渲染建议行 -->
+          </div>
+        </div>
+
+        <!-- 右栏：选中建议的成交候选与批量勾选 -->
+        <div class="split-detail" id="association-detail-panel">
+          <div style="border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <h3 id="current-advice-title" style="margin:0;font-size:15px;">600036.SH · 招商银行 (买入建议)</h3>
+              <span id="current-advice-badge" class="badge badge-buy">买入</span>
+            </div>
+            <p id="current-advice-meta" style="margin:4px 0 0;font-size:11px;color:var(--muted);">
+              建议股数 300 股 · 预估金额 ¥11,550.00 · 扫描日 2026-11-27
+            </p>
+          </div>
+
+          <form id="association-form">
+            <div style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:12px;">符合条件的标准成交流水（同标的 + 同方向）</strong>
+              <small style="color:var(--muted);">一条建议可关联多笔成交</small>
+            </div>
+
+            <div id="candidate-fills-container" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+              <!-- 动态候选复选框 -->
+            </div>
+
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <button type="submit" class="button button-primary" id="save-assoc-btn">保存关联</button>
+              <button type="button" class="button button-secondary" id="save-and-next-btn">保存并处理下一条</button>
+              <button type="button" class="button button-secondary" id="unlink-all-btn" style="color:var(--red);">解除全部关联</button>
+              <span id="assoc-feedback" style="font-size:11px;font-weight:600;color:var(--green);"></span>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 底部：非建议交易（未关联成交）透明披露 -->
+    <section class="card-panel" aria-labelledby="unlinked-heading">
+      <div class="card-panel-header">
+        <div>
+          <h2 id="unlinked-heading">3. 非建议交易披露（未关联实际成交）</h2>
+          <p>以下买卖未关联到任何策略建议，按规则作为「非建议交易」计入资金占用与持仓，但不推进 S1 档位，亦不阻断后续日常扫描。</p>
+        </div>
+        <span class="badge badge-gray" id="unlinked-count-badge">2 笔自主交易</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">系统交易编号</th>
+              <th scope="col">证券代码</th>
+              <th scope="col">证券名称</th>
+              <th scope="col">方向</th>
+              <th scope="col">成交日期</th>
+              <th scope="col">成交数量</th>
+              <th scope="col">成交金额</th>
+              <th scope="col">策略账务处理说明</th>
+            </tr>
+          </thead>
+          <tbody id="unlinked-tbody">
+            <!-- 动态渲染 -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="prototype-footer">
+      <span>DashuWeb 静态交互原型 · 纯合成演示数据</span>
+      <div>
+        <a href="design.html#association">文字设计稿</a> · 
+        <button type="button" data-reset-demo>重置演示数据</button>
+      </div>
+    </footer>
+  </main>
+
+  <script src="assets/prototype.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const { currentInstance, state, writeState, query } = window.DashuApp;
+      if (!currentInstance) return;
+
+      const titleEl = document.getElementById("assoc-page-title");
+      const metaEl = document.getElementById("assoc-page-meta");
+      titleEl.textContent = `${currentInstance.name} · 账单同步与成交关联`;
+      metaEl.textContent = `策略 ${currentInstance.strategy} · 单文件关联工作簿：advices/associations.xlsx`;
+
+      // 1. 模拟阻断态开关
+      const toggleBlockedBtn = document.getElementById("toggle-blocked-demo-btn");
+      const blockedBox = document.getElementById("cash-diff-blocked-alert");
+      const normalBox = document.getElementById("cash-diff-normal-box");
+
+      toggleBlockedBtn.addEventListener("click", () => {
+        state.demoBlockedMode = !state.demoBlockedMode;
+        writeState(state);
+        syncBlockedUI();
+      });
+
+      function syncBlockedUI() {
+        if (state.demoBlockedMode) {
+          blockedBox.hidden = false;
+          normalBox.hidden = true;
+          toggleBlockedBtn.textContent = "恢复正常自愈就绪态";
+          toggleBlockedBtn.classList.add("button-primary");
+        } else {
+          blockedBox.hidden = true;
+          normalBox.hidden = false;
+          toggleBlockedBtn.textContent = "模拟测试：差额 > ¥100 阻断态";
+          toggleBlockedBtn.classList.remove("button-primary");
+        }
+      }
+      syncBlockedUI();
+
+      // 2. 账单上传模拟
+      const fileInput = document.getElementById("statement-file-input");
+      const fileText = document.getElementById("file-chosen-text");
+      const submitUploadBtn = document.getElementById("submit-upload-btn");
+
+      fileInput.addEventListener("change", () => {
+        if (fileInput.files.length > 0) {
+          fileText.textContent = `已选 ${fileInput.files.length} 个文件：${Array.from(fileInput.files).map(f => f.name).join(", ")}`;
+          submitUploadBtn.disabled = false;
+        } else {
+          fileText.textContent = "未选择新文件";
+          submitUploadBtn.disabled = true;
+        }
+      });
+
+      document.getElementById("upload-statement-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        alert(`交割单已成功上传！后台任务已触发对账重放，已自愈推导更新 policy.yaml。`);
+        submitUploadBtn.disabled = true;
+        fileText.textContent = "交割单同步完成（已生成最新 candidate 成交候选）";
+      });
+
+      // 3. 关联双栏工作台
+      const advices = currentInstance.scans?.[0]?.advices || [];
+      const listContainer = document.getElementById("advice-split-list");
+      let selectedAdviceId = query.get("advice") || advices[0]?.id || "";
+
+      function renderAdviceList() {
+        listContainer.innerHTML = advices.map(adv => {
+          const isSelected = adv.id === selectedAdviceId;
+          const isBuy = adv.direction === "BUY";
+          const assocFills = currentInstance.associations?.[adv.id] || [];
+          const isLinked = assocFills.length > 0;
+
+          return `
+            <div class="split-list-item ${isSelected ? 'selected' : ''}" data-advice-id="${adv.id}">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong>${adv.symbol} · ${adv.name}</strong>
+                <span class="badge ${isBuy ? 'badge-buy' : 'badge-sell'}">${isBuy ? '买入' : '卖出'}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:11px;color:var(--muted);">
+                <span>${adv.qty} 股 · ${adv.amount}</span>
+                <span class="badge ${isLinked ? 'badge-ready' : 'badge-gray'}">${isLinked ? `已关联 ${assocFills.length} 笔` : '待关联'}</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        listContainer.querySelectorAll(".split-list-item").forEach(item => {
+          item.addEventListener("click", () => {
+            selectedAdviceId = item.dataset.adviceId;
+            renderAdviceList();
+            renderAdviceDetail();
+          });
+        });
+      }
+
+      function renderAdviceDetail() {
+        const adv = advices.find(a => a.id === selectedAdviceId);
+        const feedback = document.getElementById("assoc-feedback");
+        feedback.textContent = "";
+
+        if (!adv) {
+          document.getElementById("association-detail-panel").innerHTML = `<p style="color:var(--muted);">暂无选中的交易建议。</p>`;
+          return;
+        }
+
+        document.getElementById("current-advice-title").textContent = `${adv.symbol} · ${adv.name} (${adv.direction === "BUY" ? "买入建议" : "卖出建议"})`;
+        const badge = document.getElementById("current-advice-badge");
+        badge.className = `badge ${adv.direction === "BUY" ? "badge-buy" : "badge-sell"}`;
+        badge.textContent = adv.direction === "BUY" ? "买入建议" : "卖出建议";
+        document.getElementById("current-advice-meta").textContent = `建议股数 ${adv.qty} 股 · 预估金额 ${adv.amount} · 规则: ${adv.rule}`;
+
+        // 匹配符合条件的 candidate fills
+        const candidates = currentInstance.candidateFills?.filter(f => f.symbol === adv.symbol && f.direction === adv.direction) || [];
+        const container = document.getElementById("candidate-fills-container");
+        const existingAssoc = currentInstance.associations?.[adv.id] || [];
+
+        if (candidates.length === 0) {
+          container.innerHTML = `
+            <div class="callout callout-warn">
+              <span class="callout-icon">!</span>
+              <div>已导入券商流水中暂未检索到标的 ${adv.symbol} 的同向成交记录。可直接上传今日最新交割单，或等待成交确认。</div>
+            </div>
+          `;
+        } else {
+          container.innerHTML = candidates.map(fill => {
+            const checked = existingAssoc.includes(fill.fillId);
+            return `
+              <label style="display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:#fbfdfc;cursor:pointer;">
+                <input type="checkbox" name="fill" value="${fill.fillId}" ${checked ? 'checked' : ''}>
+                <div style="flex:1;">
+                  <div style="display:flex;justify-content:space-between;">
+                    <strong>${fill.date} ${fill.direction === 'BUY' ? '买入' : '卖出'} ${fill.qty} 股</strong>
+                    <span style="font-weight:600;color:var(--green-deep);">${fill.amount}</span>
+                  </div>
+                  <div style="font-size:10px;color:var(--muted);margin-top:2px;">
+                    系统交易编号：<code>${fill.fillId}</code> · 成交价 ¥${fill.price}
+                  </div>
+                </div>
+              </label>
+            `;
+          }).join("");
+        }
+      }
+
+      // 保存关联逻辑
+      document.getElementById("association-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        saveAssociation();
+      });
+
+      document.getElementById("save-and-next-btn").addEventListener("click", () => {
+        saveAssociation();
+        // 自动聚焦下一个待关联项
+        const idx = advices.findIndex(a => a.id === selectedAdviceId);
+        if (idx !== -1 && idx < advices.length - 1) {
+          selectedAdviceId = advices[idx + 1].id;
+          renderAdviceList();
+          renderAdviceDetail();
+        }
+      });
+
+      document.getElementById("unlink-all-btn").addEventListener("click", () => {
+        if (!currentInstance.associations) currentInstance.associations = {};
+        currentInstance.associations[selectedAdviceId] = [];
+        writeState(state);
+        renderAdviceList();
+        renderAdviceDetail();
+        document.getElementById("assoc-feedback").textContent = "已解除本建议的全部关联。";
+      });
+
+      function saveAssociation() {
+        const checked = Array.from(document.querySelectorAll("#candidate-fills-container input[type=checkbox]:checked")).map(i => i.value);
+        if (!currentInstance.associations) currentInstance.associations = {};
+        currentInstance.associations[selectedAdviceId] = checked;
+        writeState(state);
+        renderAdviceList();
+        document.getElementById("assoc-feedback").textContent = `已成功保存 ${checked.length} 笔成交关联！`;
+      }
+
+      // 4. 渲染非建议交易表
+      const unlinkedTbody = document.getElementById("unlinked-tbody");
+      const unlinkedList = currentInstance.unlinkedFills || [];
+      document.getElementById("unlinked-count-badge").textContent = `${unlinkedList.length} 笔自主交易`;
+
+      unlinkedTbody.innerHTML = unlinkedList.map(item => `
+        <tr>
+          <td><code>${item.fillId}</code></td>
+          <td><code>${item.symbol}</code></td>
+          <td><strong>${item.name}</strong></td>
+          <td><span class="badge ${item.direction === 'BUY' ? 'badge-buy' : 'badge-sell'}">${item.direction === 'BUY' ? '买入' : '卖出'}</span></td>
+          <td>${item.date}</td>
+          <td>${item.qty} 股</td>
+          <td><strong>${item.amount}</strong></td>
+          <td><small style="color:var(--muted);">${item.note}</small></td>
+        </tr>
+      `).join("");
+
+      // 初始化工作台渲染
+      renderAdviceList();
+      renderAdviceDetail();
+    });
+  </script>
+</body>
+</html>

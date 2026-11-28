@@ -1,0 +1,348 @@
+(() => {
+  const stateKey = "dashu-prototype-state-v4";
+  const query = new URLSearchParams(window.location.search);
+  const style = query.get("style") === "airy" ? "airy" : "dense";
+  document.documentElement.dataset.style = style;
+
+  // 1. Top 5 预置策略权威实证表（严格对齐 Strategy 21年与5年注册制实证报告）
+  const STRATEGIES = [
+    {
+      code: "rc-v2", legacy: "—", recommended: true,
+      name: "估值深度集中 + 极值门禁",
+      features: "PE_TTM + 估值深度前4龙头(单股上限25%) + S7极值泡沫门禁(行业中位数PB≥4或PE≥50熔断) + ST买入门禁",
+      w4Cagr: "14.35%", w4Drawdown: "-19.35%", delistCount: "3 只", mult21y: "16.48x",
+      usage: "当代注册制实盘主力（成交笔数减半、规费节省36.3%、0微额碎股）",
+      regimes: "2021–2025 累计收益 +90.55%，2026 样本外抗跌第一；21年5,072交易日审计0违规"
+    },
+    {
+      code: "sme-v2", legacy: "—", recommended: false,
+      name: "动态PE广覆盖等权",
+      features: "PE_TTM + 行业共享SME等权 + S7合格个股豁免 + ST买入门禁",
+      w4Cagr: "12.72%", w4Drawdown: "-19.59%", delistCount: "10 只", mult21y: "17.11x",
+      usage: "21年广覆盖纯收益上界对照（持仓较分散）",
+      regimes: "2006–2020 核准制旧时代尾部小票弹性领先，注册制时代踩雷多于 rc-v2"
+    },
+    {
+      code: "rc-v1", legacy: "—", recommended: false,
+      name: "估值深度集中（无极值门禁）",
+      features: "PE_TTM + 估值深度前4(25%) + S7豁免（无极值熔断）",
+      w4Cagr: "13.10%", w4Drawdown: "-18.69%", delistCount: "4 只", mult21y: "15.85x",
+      usage: "集中持仓无极值门禁消融对照",
+      regimes: "回撤稳健，用于对照 S7 极值泡沫门禁的净增贡献"
+    },
+    {
+      code: "sme-v1", legacy: "01", recommended: false,
+      name: "静态PE历史基线",
+      features: "静态PE + SME等权 + S7豁免",
+      w4Cagr: "11.66%", w4Drawdown: "-21.52%", delistCount: "15 只", mult21y: "15.44x",
+      usage: "原 01 号历史基线归档（兼容旧实例）",
+      regimes: "财报空窗期存在静态PE滞后缺陷，仅供历史基线核对"
+    },
+    {
+      code: "orig-v1", legacy: "03", recommended: false,
+      name: "大数原著经典锚点",
+      features: "静态PE + PER_COMPANY单公司预算 + 原著S7严格门",
+      w4Cagr: "9.63%*", w4Drawdown: "-13.42%*", delistCount: "理论锚点", mult21y: "历史参照",
+      usage: "原著经典理论基准锚点",
+      regimes: "严格单公司上限与行业门禁，资金利用率偏保守"
+    }
+  ];
+
+  // 2. 默认底层账号（严格不包含计划资金字段）
+  const DEFAULT_ACCOUNTS = [
+    { id: "acct-gj", name: "国金主账户", broker: "国金证券", externalId: "GK-2048", note: "日常实盘主力账户", coverage: "2025.12.01 — 2026.11.27" },
+    { id: "acct-sim", name: "模拟空仓起点", broker: "仿真模拟", externalId: "SIM-EMPTY", note: "由 init-empty 创建的空仓起步源", coverage: "2026.05.20 起" },
+    { id: "acct-unused", name: "备用中性账号", broker: "中性 CSV", externalId: "CSV-STANDBY", note: "暂无绑定实例的备用账号", coverage: "暂无流水" }
+  ];
+
+  // 3. 默认实盘实例数据（对齐真实资金重建与对账自愈防线）
+  const DEFAULT_INSTANCES = [
+    {
+      id: "inst-morning",
+      name: "晨星实盘",
+      strategy: "rc-v2",
+      accountId: "acct-gj",
+      status: "RUNNING",
+      createdDate: "2026-07-14",
+      baselineDate: "2026-07-13",
+      latestScanDate: "2026-11-27",
+      snapshotDate: "2026-11-27",
+      snapshotAgeDays: 0,
+      kpis: {
+        planningCapital: "¥500,000.00",
+        currentCapital: "¥542,100.00",
+        investedCost: "¥415,200.00",
+        realizedProfit: "+¥42,100.00",
+        availableBudget: "¥126,900.00",
+        portfolioHeadroom: "¥98,500.00",
+        brokerCash: "¥131,420.00",
+        cashDifference: "+¥18.50",
+        autoRepairStatus: "≤ ¥100 自动自愈 (已更新 policy.yaml)",
+        targetRatio: "80.00%",
+        stratPosCount: 4,
+        exemptPosCount: 2
+      },
+      // 扫描记录与建议（严格仅 BUY / SELL）
+      scans: [
+        {
+          date: "2026-11-27",
+          status: "COMPLETED",
+          summary: "5 笔交易建议（3 买入 / 2 卖出），其中 4 笔就绪、1 笔待核对",
+          evalCount: 5216,
+          signalsCount: 744,
+          adviceCount: 5,
+          advices: [
+            { id: "adv-20261127-01", direction: "BUY", symbol: "600036.SH", name: "招商银行", industry: "银行", refPrice: "38.50", qty: "300", amount: "¥11,550.00", pb: "0.85", peTtm: "5.82", rule: "B1 初始建仓", status: "READY", reviewNote: "估值深度排名前 4 头部龙头" },
+            { id: "adv-20261127-02", direction: "BUY", symbol: "601398.SH", name: "工商银行", industry: "银行", refPrice: "5.40", qty: "2,000", amount: "¥10,800.00", pb: "0.58", peTtm: "5.10", rule: "B1 初始建仓", status: "READY", reviewNote: "估值深度前列" },
+            { id: "adv-20261127-03", direction: "BUY", symbol: "601988.SH", name: "中国银行", industry: "银行", refPrice: "4.80", qty: "2,200", amount: "¥10,560.00", pb: "0.54", peTtm: "4.95", rule: "B1 初始建仓", status: "NEEDS_REVIEW", reviewNote: "扫描日参考收盘价资料待核对" },
+            { id: "adv-20261127-04", direction: "SELL", symbol: "600519.SH", name: "贵州茅台", industry: "食品饮料", refPrice: "1550.00", qty: "100", amount: "¥155,000.00", pb: "8.90", peTtm: "26.50", rule: "S1 周期目标达成", status: "READY", reviewNote: "持仓满期收益达标减持" },
+            { id: "adv-20261127-05", direction: "SELL", symbol: "000002.SZ", name: "万科A", industry: "房地产", refPrice: "8.20", qty: "1,000", amount: "¥8,200.00", pb: "0.62", peTtm: "—", rule: "S8 风险退市保护", status: "READY", reviewNote: "触发特定风险门禁卖出" }
+          ],
+          holdings: [
+            { symbol: "600036.SH", name: "招商银行", category: "策略范围A股", industry: "银行", qty: 3000, price: "38.50", mktVal: "¥115,500.00", weight: "21.31%", avgCost: "¥33.71", pnl: "+¥14,370.00", pnlPct: "+14.20%", pb: "0.85", peTtm: "5.82" },
+            { symbol: "601398.SH", name: "工商银行", category: "策略范围A股", industry: "银行", qty: 20000, price: "5.40", mktVal: "¥108,000.00", weight: "19.92%", avgCost: "¥5.12", pnl: "+¥5,600.00", pnlPct: "+5.47%", pb: "0.58", peTtm: "5.10" },
+            { symbol: "000725.SZ", name: "京东方A", category: "策略范围A股", industry: "电子", qty: 25000, price: "4.08", mktVal: "¥102,000.00", weight: "18.82%", avgCost: "¥4.38", pnl: "-¥7,500.00", pnlPct: "-6.85%", pb: "1.12", peTtm: "18.40" },
+            { symbol: "600019.SH", name: "宝钢股份", category: "策略范围A股", industry: "钢铁", qty: 12000, price: "6.52", mktVal: "¥78,240.00", weight: "14.43%", avgCost: "—", pnl: "未知", pnlPct: "—", pb: "0.64", peTtm: "11.20", note: "期初建仓成本依据未记录" },
+            { symbol: "510300.SH", name: "沪深300ETF", category: "非A股/场内ETF", industry: "场内基金", qty: 15000, price: "3.92", mktVal: "¥58,800.00", weight: "10.85%", avgCost: "¥3.80", pnl: "+¥1,800.00", pnlPct: "+3.16%", pb: "—", peTtm: "—", note: "规则自动豁免 · 预算外持仓" },
+            { symbol: "00700", name: "腾讯控股", category: "港股通豁免", industry: "通信服务", qty: 200, price: "395.00", mktVal: "¥79,000.00", weight: "14.57%", avgCost: "¥360.00", pnl: "+¥7,000.00", pnlPct: "+9.72%", pb: "3.80", peTtm: "19.50", note: "港股通5位代码规则级识别豁免" }
+          ],
+          funnel: {
+            evaluated: 5216,
+            signals: 744,
+            gatePassed: 18,
+            intents: 5,
+            residuals: [
+              { reason: "INDUSTRY_VALUATION_TARGET_LIMIT", count: 9, desc: "申万一级行业估值加权上限限制" },
+              { reason: "PORTFOLIO_LIMIT", count: 3, desc: "组合买入上限/总体持仓上限限制" },
+              { reason: "CAPITAL_LIMIT", count: 1, desc: "当前可用规划资金已占满" }
+            ]
+          }
+        },
+        {
+          date: "2026-11-26",
+          status: "COMPLETED",
+          summary: "0 笔交易建议（全市场估值极值门禁触发或行业上限已满）",
+          evalCount: 5214,
+          signalsCount: 710,
+          adviceCount: 0,
+          advices: [],
+          holdings: [],
+          funnel: {
+            evaluated: 5214,
+            signals: 710,
+            gatePassed: 0,
+            intents: 0,
+            residuals: [
+              { reason: "INDUSTRY_VALUATION_TARGET_LIMIT", count: 12, desc: "申万一级行业估值加权上限限制" }
+            ]
+          }
+        }
+      ],
+      // 可关联标准成交流水（含系统交易编号）
+      candidateFills: [
+        { fillId: "TRD-20261128-001", symbol: "600036.SH", direction: "BUY", date: "2026-11-28", qty: 300, price: "38.45", amount: "¥11,535.00", matchedAdviceId: "adv-20261127-01" },
+        { fillId: "TRD-20261128-002", symbol: "601398.SH", direction: "BUY", date: "2026-11-28", qty: 2000, price: "5.38", amount: "¥10,760.00", matchedAdviceId: "adv-20261127-02" },
+        { fillId: "TRD-20261128-003", symbol: "600519.SH", direction: "SELL", date: "2026-11-28", qty: 100, price: "1552.00", amount: "¥155,200.00", matchedAdviceId: "adv-20261127-04" },
+        { fillId: "TRD-20261128-004", symbol: "000002.SZ", direction: "SELL", date: "2026-11-28", qty: 1000, price: "8.15", amount: "¥8,150.00", matchedAdviceId: "adv-20261127-05" }
+      ],
+      // 现有关联关系 adviceId -> [fillIds]
+      associations: {
+        "adv-20261127-01": ["TRD-20261128-001"],
+        "adv-20261127-04": ["TRD-20261128-003"]
+      },
+      // 非建议交易披露（未关联成交）
+      unlinkedFills: [
+        { fillId: "TRD-20261120-099", symbol: "600887.SH", name: "伊利股份", direction: "BUY", date: "2026-11-20", qty: 500, amount: "¥13,500.00", note: "用户自主买入 · 计入资金占用，不推进 S1" },
+        { fillId: "TRD-20261115-045", symbol: "601899.SH", name: "紫金矿业", direction: "BUY", date: "2026-11-15", qty: 800, amount: "¥12,428.00", note: "用户自主买入 · 计入资金占用，不推进 S1" }
+      ]
+    },
+    {
+      id: "inst-empty",
+      name: "模拟跟单",
+      strategy: "sme-v2",
+      accountId: "acct-sim",
+      status: "RUNNING",
+      createdDate: "2026-11-20",
+      baselineDate: "2026-11-20",
+      latestScanDate: "—",
+      snapshotDate: "2026-11-20",
+      snapshotAgeDays: 8,
+      kpis: {
+        planningCapital: "¥1,000,000.00",
+        currentCapital: "¥1,000,000.00",
+        investedCost: "¥0.00",
+        realizedProfit: "¥0.00",
+        availableBudget: "¥1,000,000.00",
+        portfolioHeadroom: "¥800,000.00",
+        brokerCash: "¥1,000,000.00",
+        cashDifference: "¥0.00",
+        autoRepairStatus: "账户资金账目完全守恒",
+        targetRatio: "80.00%",
+        stratPosCount: 0,
+        exemptPosCount: 0
+      },
+      scans: [],
+      candidateFills: [],
+      associations: {},
+      unlinkedFills: []
+    }
+  ];
+
+  function readState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(stateKey));
+      if (saved && saved.instances) return saved;
+    } catch (_) {}
+    return {
+      activeInstanceId: "inst-morning",
+      instances: DEFAULT_INSTANCES,
+      accounts: DEFAULT_ACCOUNTS,
+      onboarding: null,
+      lastTask: null,
+      demoBlockedMode: false
+    };
+  }
+
+  function writeState(st) {
+    try {
+      localStorage.setItem(stateKey, JSON.stringify(st));
+    } catch (_) {}
+  }
+
+  const state = readState();
+
+  // 当前活跃实例与底层账号解析
+  let currentInstance = state.instances.find(item => item.id === state.activeInstanceId) || state.instances[0];
+  const urlInst = query.get("instance");
+  if (urlInst && state.instances.some(i => i.id === urlInst)) {
+    currentInstance = state.instances.find(i => i.id === urlInst);
+    state.activeInstanceId = currentInstance.id;
+    writeState(state);
+  }
+
+  // 4. 视觉方案切换同步（A · 简洁 vs B · 数据密集）
+  document.querySelectorAll("[data-style-option]").forEach(link => {
+    link.setAttribute("aria-current", link.dataset.styleOption === style ? "page" : "false");
+    link.addEventListener("click", (e) => {
+      e.preventDefault();
+      const targetStyle = link.dataset.styleOption;
+      const u = new URL(window.location.href);
+      u.searchParams.set("style", targetStyle);
+      window.location.href = u.toString();
+    });
+  });
+
+  // 5. 顶栏导航与实例切换器构建
+  const currentPage = location.pathname.split("/").pop() || "home.html";
+  const authPages = ["login.html", "invite.html", "invite-invalid.html", "index.html"];
+
+  // 非登录页挂载导航与切换器
+  if (!authPages.includes(currentPage)) {
+    // 注入顶栏切换器
+    const topActions = document.querySelector(".top-actions");
+    const topbar = document.querySelector(".topbar");
+    if (topbar && !document.querySelector(".instance-switcher")) {
+      const switcher = document.createElement("div");
+      switcher.className = "instance-switcher";
+      switcher.innerHTML = `
+        <span style="color:var(--muted);font-size:10px;">当前实盘:</span>
+        <select data-global-instance-select aria-label="切换当前实盘实例">
+          ${state.instances.map(i => `<option value="${i.id}" ${i.id === currentInstance.id ? "selected" : ""}>${i.name} (${i.strategy})</option>`).join("")}
+        </select>
+        <span class="strategy-badge">${currentInstance.strategy}</span>
+      `;
+      const brand = topbar.querySelector(".brand");
+      if (brand && brand.nextSibling) {
+        topbar.insertBefore(switcher, brand.nextSibling);
+      }
+      switcher.querySelector("select").addEventListener("change", (e) => {
+        state.activeInstanceId = e.target.value;
+        writeState(state);
+        const u = new URL(window.location.href);
+        u.searchParams.set("instance", e.target.value);
+        window.location.href = u.toString();
+      });
+    }
+
+    // 活跃导航点亮
+    const navLinks = [
+      { href: "home.html", title: "今日工作台" },
+      { href: "scans.html", title: "扫描与持仓" },
+      { href: "association.html", title: "账单与关联" },
+      { href: "instances.html", title: "实例与策略" }
+    ];
+
+    document.querySelectorAll(".desktop-nav a").forEach(a => {
+      const h = a.getAttribute("href")?.split("?")[0];
+      if (h === currentPage) a.classList.add("active");
+      else a.classList.remove("active");
+    });
+
+    // 注入手机端底部固定导航
+    if (!document.querySelector(".mobile-nav")) {
+      const mob = document.createElement("nav");
+      mob.className = "mobile-nav";
+      mob.setAttribute("aria-label", "移动端主导航");
+      mob.innerHTML = `
+        <a href="home.html?style=${style}&instance=${currentInstance.id}" class="${currentPage === "home.html" ? "active" : ""}"><span>⌂</span>工作台</a>
+        <a href="scans.html?style=${style}&instance=${currentInstance.id}" class="${currentPage === "scans.html" ? "active" : ""}"><span>📊</span>报告</a>
+        <a href="association.html?style=${style}&instance=${currentInstance.id}" class="${currentPage === "association.html" ? "active" : ""}"><span>⇄</span>关联</a>
+        <a href="instances.html?style=${style}&instance=${currentInstance.id}" class="${currentPage === "instances.html" ? "active" : ""}"><span>⚙</span>设置</a>
+      `;
+      document.body.appendChild(mob);
+    }
+  }
+
+  // 保证所有同域站内链接携带当前 style 和 instance
+  document.querySelectorAll("a[href]").forEach(link => {
+    const href = link.getAttribute("href");
+    if (!href || href.startsWith("#") || href.startsWith("javascript:") || href.startsWith("mailto:")) return;
+    try {
+      const target = new URL(link.href);
+      if (target.origin === location.origin && target.pathname.endsWith(".html")) {
+        if (!target.searchParams.has("style")) target.searchParams.set("style", style);
+        if (!target.searchParams.has("instance") && currentInstance?.id) target.searchParams.set("instance", currentInstance.id);
+        link.setAttribute("href", target.pathname.split("/").pop() + target.search + target.hash);
+      }
+    } catch (_) {}
+  });
+
+  // 用户头像菜单
+  document.querySelectorAll(".avatar").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const old = document.querySelector(".user-menu");
+      if (old) { old.remove(); return; }
+      const menu = document.createElement("div");
+      menu.className = "user-menu";
+      menu.innerHTML = `
+        <a href="instances.html?style=${style}#accounts">资金账号源</a>
+        <a href="design.html?style=${style}">文字设计稿</a>
+        <a href="login.html?style=${style}">退出演示</a>
+      `;
+      btn.parentElement.appendChild(menu);
+      document.addEventListener("click", (e) => {
+        if (!btn.contains(e.target) && !menu.contains(e.target)) menu.remove();
+      }, { once: true });
+    });
+  });
+
+  // 重置演示数据按钮
+  document.querySelectorAll("[data-reset-demo]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      localStorage.removeItem(stateKey);
+      alert("演示数据已重置为系统默认状态。");
+      location.reload();
+    });
+  });
+
+  // 导出全局命名空间供具体页面驱动使用
+  window.DashuApp = {
+    STRATEGIES,
+    state,
+    currentInstance,
+    style,
+    query: new URLSearchParams(window.location.search),
+    writeState,
+    readState
+  };
+})();

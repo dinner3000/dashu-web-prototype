@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN" data-style="dense">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>文字设计稿 · DashuWeb 原型</title>
+  <link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body>
+  <div class="global-stylebar">
+    <strong>视觉方案</strong>
+    <a href="?style=dense" data-style-option="dense">B · 数据密集</a>
+    <a href="?style=airy" data-style-option="airy">A · 简洁</a>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="home.html">
+      <span class="brand-mark">D</span>
+      <span>Dashu<span class="brand-light">Web</span><small>策略工作台</small></span>
+    </a>
+    <nav class="desktop-nav" aria-label="主导航">
+      <a href="home.html">今日工作台</a>
+      <a href="scans.html">扫描与持仓</a>
+      <a href="association.html">账单与关联</a>
+      <a href="instances.html">实例与策略</a>
+    </nav>
+    <div class="top-actions">
+      <span class="text-link active-link">文字设计稿</span>
+      <button type="button" class="avatar" aria-label="演示用户">G</button>
+    </div>
+  </header>
+
+  <main class="page-shell document-shell">
+    <div class="breadcrumb">
+      <a href="home.html">今日工作台</a>
+      <span>/</span>
+      <span>文字设计稿</span>
+    </div>
+
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">PRODUCT & INTERACTION DESIGN SPECIFICATION</p>
+        <h1>前端交互式设计文字稿</h1>
+        <p class="lede">明确终端用户目标、信息架构、核心页面闭环、防线校验规则与真实业务边界。</p>
+      </div>
+      <div>
+        <a class="button button-secondary" href="home.html">返回工作台</a>
+      </div>
+    </div>
+
+    <nav class="doc-toc" aria-label="设计稿目录">
+      <a href="#principles">核心原则与边界</a>
+      <a href="#home">主导航1：今日工作台</a>
+      <a href="#scans">主导航2：扫描与持仓报告</a>
+      <a href="#association">主导航3：账单与成交关联</a>
+      <a href="#instances">主导航4：实例与策略管理</a>
+      <a href="#onboarding">新建实例三步向导</a>
+      <a href="#accounts">底层资金账号防线</a>
+      <a href="#boundaries">明确排除项与工程妥协</a>
+    </nav>
+
+    <article class="document-content">
+      <section id="principles">
+        <h2>1. 核心设计原则与业务边界</h2>
+        <ul>
+          <li><strong>单一主视角</strong>：以「实盘策略实例」为终端用户唯一主心智实体。顶栏提供当前实例切换器，消除旧原型中账号与实例双重台账割裂的混乱心智。</li>
+          <li><strong>真实资金与对账对齐</strong>：严格采用后端已落地的 <code>计划预算 - 已投成本 + 历史盈利</code> 真实资金重建模型，以及 <code>≤ ¥100 自动自愈 / > ¥100 安全阻断</code> 资金安全防线。</li>
+          <li><strong>买卖明确，杜绝虚构</strong>：策略输出严格仅包含 <code>买入</code> 与 <code>卖出</code>（买入股数已按交易所整手规则取整），绝对不输出或展示虚构的“持有”建议。</li>
+          <li><strong>单文件关联工作簿单一事实</strong>：所有成交关联收敛于统一唯一的 <code>associations.xlsx</code>，扫描时自动比对哈希并无感同步。</li>
+        </ul>
+      </section>
+
+      <section id="home">
+        <h2>2. 主导航 1：今日工作台 (home.html)</h2>
+        <p>面向终端用户每日开盘前与盘后复盘的第一入口。以“今日该做什么”为引导，一眼呈现组合全景与下一步行动：</p>
+        <ul>
+          <li><strong>下一步主行动卡片</strong>：根据快照与最新交易日自动推荐动作（如触发扫描、上传交割单、关联成交）。</li>
+          <li><strong>8 格资金重建与安全防线 KPI 矩阵</strong>：展示固定计划预算、当前规划资金、已投入成本、累计已实现盈利+分红、可投资额度、组合买入余量、券商现金及对账差额。</li>
+          <li><strong>最新交易建议速览</strong>：展示最新一期买卖建议摘要，提供快速直达关联的快捷入口。</li>
+          <li><strong>页内手动扫描确认模态框</strong>：集成目标日核对、日期间隔确认、同日 <code>--overwrite</code> 覆盖确认（要求输入实例名称）及晚于目标日扫描历史倒流硬拦截（<code>LIVE_SCAN_OVERWRITE_BLOCKED_NEWER_SCAN</code>）。</li>
+        </ul>
+      </section>
+
+      <section id="scans">
+        <h2>3. 主导航 2：扫描与持仓报告 (scans.html)</h2>
+        <p>提供多交易日切换与专业级策略报告查阅，内置三大页签：</p>
+        <ul>
+          <li><strong>今日交易建议表</strong>：方向、代码、名称、申万一级行业、参考收盘价、建议股数、预估金额、PB、PE(TTM)、触发规则、就绪状态及成交关联状态。提供 0 条建议空状态规范呈现（披露未分配残余主因）。</li>
+          <li><strong>当前持仓全景表</strong>：自动区分「策略范围 A 股」与「非 A 股/场内基金/港股通豁免标的」，支持负浮动盈亏与未知建仓成本等真实边界呈现。</li>
+          <li><strong>信号漏斗与合规诊断</strong>：从全市场 5,200+ 标的筛选、700+ 候选信号、门禁过滤（ST/S7）到最终 5 笔订单建议的完整四级漏斗与残余原因对照。</li>
+        </ul>
+      </section>
+
+      <section id="association">
+        <h2>4. 主导航 3：账单与成交关联 (association.html)</h2>
+        <p>一站式打通交割单上传、自动对账与批量成交关联：</p>
+        <ul>
+          <li><strong>顶部交割单上传与对账防线</strong>：支持多文件上传，提供差额 ≤ ¥100 自动自愈与 > ¥100 安全阻断演示。</li>
+          <li><strong>主从批量关联双栏工作台</strong>：左栏直观查看各建议关联状态，右栏直接勾选同标的同方向的已导入成交（含系统交易编号），支持「保存关联」与「保存并处理下一条」。</li>
+          <li><strong>非建议交易披露区</strong>：透明展示未关联的买卖成交，明确标示计入资金占用、不推进 S1 档位、不阻断后续扫描。</li>
+        </ul>
+      </section>
+
+      <section id="instances">
+        <h2>5. 主导航 4：实例与策略管理 (instances.html)</h2>
+        <p>三大子页签集成实例生命周期与底层数据源治理：</p>
+        <ul>
+          <li><strong>实盘实例列表</strong>：提供设为当前工作台、修改别名、归档确认与已归档实例永久删除（强制核对实例名称）。</li>
+          <li><strong>Top 5 预置策略库</strong>：展示 rc-v2、sme-v2、rc-v1、sme-v1、orig-v1 的 21 年连乘、五年 CAGR、回撤、踩雷数与一键采用新建入口。</li>
+          <li><strong>底层资金账号源</strong>：管理券商账单源，<strong>严格不设置计划预算</strong>；存在关联实例时禁用删除以保护数据完整性。</li>
+        </ul>
+      </section>
+
+      <section id="onboarding">
+        <h2>6. 新建实盘实例三步向导 (setup.html)</h2>
+        <p>支持新老用户平滑建号，覆盖全业务起点：</p>
+        <ul>
+          <li><strong>Step 1 选策略</strong>：Top 5 预置卡片单选，默认首选当代注册制主力 <code>rc-v2</code>。</li>
+          <li><strong>Step 2 选起点</strong>：支持「空仓/模拟现金起步（对齐 init-empty）」、「上传真实交割单识别」及「复用已有账号（一户多实例）」。</li>
+          <li><strong>Step 3 定名与固定预算</strong>：核对摘要，填写别名（拦截纯十六进制字符）与固定计划预算，勾选契约后创建。</li>
+        </ul>
+      </section>
+
+      <section id="accounts">
+        <h2>7. 底层资金账号防线规则</h2>
+        <ul>
+          <li>底层资金账号仅代表券商数据事实，不拥有策略预算。计划预算完全归属于实盘实例，彻底避免双重预算矛盾。</li>
+          <li>账号必须有外部券商标识；有关联实例时禁止删除，无关联实例时允许逻辑删除。</li>
+        </ul>
+      </section>
+
+      <section id="boundaries">
+        <h2>8. 明确排除项与工程妥协</h2>
+        <ul>
+          <li><strong>不提供在线自动下单或券商实时打通</strong>：策略生成建议，实际下单由终端用户在券商 App 自主执行。</li>
+          <li><strong>不提供实盘逐日归因净值曲线</strong>：当前 tracking 契约只提供时点资金重建与持仓事实，不超纲承诺尚未实现的收益曲线分析。</li>
+          <li><strong>不设前端在线自定义历史回测</strong>：首版聚焦实盘日常跟踪与决策建议，回测依靠预置 Top 5 权威实证对照。</li>
+        </ul>
+      </section>
+
+      <footer class="prototype-footer">
+        <span>DashuWeb 交互原型设计规范</span>
+        <a href="home.html">进入工作台体验</a>
+      </footer>
+    </article>
+  </main>
+
+  <script src="assets/prototype.js"></script>
+</body>
+</html>

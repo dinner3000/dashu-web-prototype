@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh-CN" data-style="dense">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>今日工作台 · DashuWeb 原型</title>
+  <link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body>
+  <div class="global-stylebar">
+    <strong>视觉方案</strong>
+    <a href="?style=dense" data-style-option="dense">B · 数据密集</a>
+    <a href="?style=airy" data-style-option="airy">A · 简洁</a>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="home.html">
+      <span class="brand-mark">D</span>
+      <span>Dashu<span class="brand-light">Web</span><small>策略工作台</small></span>
+    </a>
+    <nav class="desktop-nav" aria-label="主导航">
+      <a href="home.html">今日工作台</a>
+      <a href="scans.html">扫描与持仓</a>
+      <a href="association.html">账单与关联</a>
+      <a href="instances.html">实例与策略</a>
+    </nav>
+    <div class="top-actions">
+      <a class="text-link" href="design.html#home">文字设计稿</a>
+      <button type="button" class="avatar" aria-label="演示用户">G</button>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <!-- 页内任务状态横幅 -->
+    <div id="task-banner-container"></div>
+
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">DAILY WORKBENCH</p>
+        <h1 id="instance-header-title">晨星实盘 · rc-v2</h1>
+        <p class="lede" id="instance-header-meta">归属 国金主账户 (GK-2048) · 账户快照 2026-11-27 · 基线 2026-07-13</p>
+      </div>
+      <div>
+        <a class="button button-secondary" href="setup.html">＋ 新建实盘实例</a>
+      </div>
+    </div>
+
+    <!-- 下一步行动引导卡片 -->
+    <section class="next-action-hero" id="next-action-card">
+      <div>
+        <h3 id="next-action-title">今日行动引导：查阅最新买卖建议</h3>
+        <p id="next-action-desc">最新扫描已完成（2026-11-27），生成 5 笔交易建议；请核对券商实际成交并完成关联。</p>
+      </div>
+      <div class="next-action-actions">
+        <button type="button" class="button button-primary" id="open-scan-dialog-btn">手动触发扫描</button>
+        <a class="button button-secondary" href="association.html">上传交割单 / 核对关联</a>
+      </div>
+    </section>
+
+    <!-- 资金重建与安全防线 8 格 KPI 矩阵 -->
+    <section aria-labelledby="kpi-heading">
+      <h2 id="kpi-heading" class="sr-only">资金指标与对账状态</h2>
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <small>固定计划预算</small>
+          <strong id="kpi-planning-capital">¥500,000.00</strong>
+          <div class="kpi-sub">创建时固定 · 策略投资底数</div>
+        </div>
+        <div class="kpi-card">
+          <small>当前规划资金</small>
+          <strong id="kpi-current-capital">¥542,100.00</strong>
+          <div class="kpi-sub">计划预算 + 历史盈利 (再投开启)</div>
+        </div>
+        <div class="kpi-card">
+          <small>已投入成本</small>
+          <strong id="kpi-invested-cost">¥415,200.00</strong>
+          <div class="kpi-sub">持仓实际占用计划本金</div>
+        </div>
+        <div class="kpi-card">
+          <small>累计已实现盈利 + 分红</small>
+          <strong id="kpi-realized-profit" class="gain-text">+¥42,100.00</strong>
+          <div class="kpi-sub">重放券商流水真实落袋收益</div>
+        </div>
+        <div class="kpi-card">
+          <small>可投资额度</small>
+          <strong id="kpi-available-budget" class="gain-text">¥126,900.00</strong>
+          <div class="kpi-sub">计划预算 - 已投成本 + 盈利</div>
+        </div>
+        <div class="kpi-card">
+          <small>组合买入余量 (目标仓位 80%)</small>
+          <strong id="kpi-headroom">¥98,500.00</strong>
+          <div class="kpi-sub">受总体仓位上限与现金双约束</div>
+        </div>
+        <div class="kpi-card">
+          <small>券商资金对账 (观察差额)</small>
+          <strong id="kpi-broker-cash">¥131,420.00</strong>
+          <div class="kpi-sub" id="kpi-cash-diff">差额 +¥18.50 (≤ ¥100 安全防线内)</div>
+        </div>
+        <div class="kpi-card">
+          <small>政策自愈与持仓构成</small>
+          <strong id="kpi-policy-status" style="font-size:15px;color:var(--green-deep);">自愈就绪</strong>
+          <div class="kpi-sub" id="kpi-pos-breakdown">策略A股 4只 / 豁免 2只</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 最新一期交易建议速览表 -->
+    <section class="card-panel" aria-labelledby="latest-advice-title">
+      <div class="card-panel-header">
+        <div>
+          <h2 id="latest-advice-title">最新交易建议速览 · 2026-11-27</h2>
+          <p>共 5 笔交易建议（仅买入/卖出，不包含持有建议；报价与实际成交以券商为准）</p>
+        </div>
+        <div>
+          <a class="button button-secondary button-sm" href="scans.html">查看完整报告与持仓全景 →</a>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">方向</th>
+              <th scope="col">代码</th>
+              <th scope="col">名称</th>
+              <th scope="col">申万行业</th>
+              <th scope="col">参考收盘</th>
+              <th scope="col">建议股数</th>
+              <th scope="col">预估金额</th>
+              <th scope="col">PB</th>
+              <th scope="col">PE(TTM)</th>
+              <th scope="col">状态</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody id="home-advice-tbody">
+            <!-- 动态渲染 -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 手动扫描模态框 (dialog) -->
+    <dialog class="modal-sheet" id="scan-dialog">
+      <form method="dialog" id="scan-modal-form">
+        <h2>手动触发实盘扫描</h2>
+        <p>核对扫描目标交易日与最新账户快照。扫描将执行行情检查、流水重放、门禁校验并生成新建议。</p>
+
+        <div class="form-group">
+          <label for="scan-target-date">目标交易日</label>
+          <input type="date" id="scan-target-date" value="2026-11-28" required>
+          <small id="scan-date-hint">账户最新快照日期：2026-11-27</small>
+        </div>
+
+        <div id="scan-dialog-warning-box" class="callout callout-warn" hidden>
+          <span class="callout-icon">!</span>
+          <div id="scan-dialog-warning-text"></div>
+        </div>
+
+        <div id="scan-dialog-block-box" class="callout callout-danger" hidden>
+          <span class="callout-icon">✕</span>
+          <div id="scan-dialog-block-text"></div>
+        </div>
+
+        <div id="scan-overwrite-section" class="form-group" hidden>
+          <label for="overwrite-confirm-input" style="color:var(--red);">同日重扫确认（覆盖防线）</label>
+          <small style="color:var(--muted);margin-bottom:6px;">本日已有完成建议。覆盖将备份 associations.xlsx 并替换当日建议。请输入当前实例名称确认：</small>
+          <input type="text" id="overwrite-confirm-input" placeholder="输入当前实例名称">
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="button button-secondary" id="cancel-scan-dialog-btn">取消</button>
+          <button type="submit" class="button button-primary" id="confirm-scan-dialog-btn">确认提交扫描</button>
+        </div>
+      </form>
+    </dialog>
+
+    <footer class="prototype-footer">
+      <span>DashuWeb 静态交互原型 · 纯合成演示数据</span>
+      <div>
+        <a href="design.html#home">文字设计稿</a> · 
+        <button type="button" data-reset-demo>重置演示数据</button>
+      </div>
+    </footer>
+  </main>
+
+  <script src="assets/prototype.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const { currentInstance, STRATEGIES, state, writeState } = window.DashuApp;
+      if (!currentInstance) return;
+
+      // 渲染实例头部
+      const titleEl = document.getElementById("instance-header-title");
+      const metaEl = document.getElementById("instance-header-meta");
+      const account = state.accounts.find(a => a.id === currentInstance.accountId) || { name: "默认账号", externalId: "—" };
+      
+      titleEl.textContent = `${currentInstance.name} · ${currentInstance.strategy}`;
+      metaEl.textContent = `归属 ${account.name} (${account.externalId}) · 账户快照 ${currentInstance.snapshotDate} · 基线 ${currentInstance.baselineDate}`;
+
+      // 渲染 8 项资金重建 KPI
+      const k = currentInstance.kpis || {};
+      document.getElementById("kpi-planning-capital").textContent = k.planningCapital || "—";
+      document.getElementById("kpi-current-capital").textContent = k.currentCapital || "—";
+      document.getElementById("kpi-invested-cost").textContent = k.investedCost || "—";
+      document.getElementById("kpi-realized-profit").textContent = k.realizedProfit || "—";
+      document.getElementById("kpi-available-budget").textContent = k.availableBudget || "—";
+      document.getElementById("kpi-headroom").textContent = k.portfolioHeadroom || "—";
+      document.getElementById("kpi-broker-cash").textContent = k.brokerCash || "—";
+      document.getElementById("kpi-cash-diff").textContent = `差额 ${k.cashDifference || "¥0.00"} (≤ ¥100 安全防线内)`;
+      document.getElementById("kpi-policy-status").textContent = k.autoRepairStatus ? "自愈就绪" : "正常";
+      document.getElementById("kpi-pos-breakdown").textContent = `策略A股 ${k.stratPosCount || 0}只 / 豁免 ${k.exemptPosCount || 0}只`;
+
+      // 渲染最新建议速览
+      const latestScan = currentInstance.scans?.[0];
+      const tbody = document.getElementById("home-advice-tbody");
+      if (latestScan && latestScan.advices?.length > 0) {
+        tbody.innerHTML = latestScan.advices.map(adv => {
+          const isBuy = adv.direction === "BUY";
+          const isReady = adv.status === "READY";
+          const assoc = currentInstance.associations?.[adv.id] || [];
+          return `
+            <tr>
+              <td><span class="badge ${isBuy ? "badge-buy" : "badge-sell"}">${isBuy ? "买入" : "卖出"}</span></td>
+              <td><code>${adv.symbol}</code></td>
+              <td><strong>${adv.name}</strong></td>
+              <td>${adv.industry}</td>
+              <td>¥${adv.refPrice}</td>
+              <td>${adv.qty} 股</td>
+              <td>${adv.amount}</td>
+              <td>${adv.pb}</td>
+              <td>${adv.peTtm}</td>
+              <td><span class="badge ${isReady ? "badge-ready" : "badge-review"}">${isReady ? "就绪" : "待核对"}</span></td>
+              <td>
+                <a class="button button-secondary button-sm" href="association.html?instance=${currentInstance.id}&advice=${adv.id}">
+                  ${assoc.length > 0 ? `已关联 ${assoc.length} 笔` : "去关联"}
+                </a>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      } else {
+        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;padding:24px;color:var(--muted);">当前实例暂无已发布的买卖建议。可点击右上角「手动触发扫描」进行首次分析。</td></tr>`;
+      }
+
+      // 任务横幅模拟（若 state.lastTask 存在则渲染）
+      const bannerContainer = document.getElementById("task-banner-container");
+      if (state.lastTask) {
+        const t = state.lastTask;
+        bannerContainer.innerHTML = `
+          <div class="task-banner ${t.status === 'RUNNING' ? 'running' : t.status === 'BLOCKED' ? 'blocked' : 'completed'}">
+            <div>
+              <strong>${t.title} [${t.status === 'RUNNING' ? '处理中' : t.status === 'BLOCKED' ? '安全阻断' : '已完成'}]</strong>
+              <div class="task-steps">
+                <span class="${t.step >= 1 ? 'done' : ''}">1.数据预检</span>
+                <span class="${t.step >= 2 ? 'done' : ''}">2.行情就绪</span>
+                <span class="${t.step >= 3 ? 'done' : ''}">3.政策自愈</span>
+                <span class="${t.step >= 4 ? 'done' : ''}">4.缓存核验</span>
+                <span class="${t.step >= 5 ? 'done' : ''}">5.策略计算</span>
+              </div>
+            </div>
+            <div>
+              <button type="button" class="button button-sm button-secondary" id="dismiss-task-btn">关闭提示</button>
+            </div>
+          </div>
+        `;
+        document.getElementById("dismiss-task-btn")?.addEventListener("click", () => {
+          state.lastTask = null;
+          writeState(state);
+          bannerContainer.innerHTML = "";
+        });
+      }
+
+      // 模态框逻辑
+      const dialog = document.getElementById("scan-dialog");
+      const openBtn = document.getElementById("open-scan-dialog-btn");
+      const cancelBtn = document.getElementById("cancel-scan-dialog-btn");
+      const dateInput = document.getElementById("scan-target-date");
+      const warnBox = document.getElementById("scan-dialog-warning-box");
+      const warnText = document.getElementById("scan-dialog-warning-text");
+      const blockBox = document.getElementById("scan-dialog-block-box");
+      const blockText = document.getElementById("scan-dialog-block-text");
+      const overwriteSec = document.getElementById("scan-overwrite-section");
+      const overwriteInput = document.getElementById("overwrite-confirm-input");
+      const confirmBtn = document.getElementById("confirm-scan-dialog-btn");
+
+      openBtn?.addEventListener("click", () => {
+        dialog.showModal();
+        checkScanDate();
+      });
+
+      cancelBtn?.addEventListener("click", () => dialog.close());
+
+      function checkScanDate() {
+        const val = dateInput.value;
+        const snapshot = currentInstance.snapshotDate;
+        const latestDone = currentInstance.latestScanDate;
+
+        warnBox.hidden = true;
+        blockBox.hidden = true;
+        overwriteSec.hidden = true;
+        confirmBtn.disabled = false;
+
+        // 1. 若选取的日期早于最新已完成日期（倒流拦截）
+        if (latestDone && latestDone !== "—" && val < latestDone) {
+          blockBox.hidden = false;
+          blockText.textContent = `LIVE_SCAN_OVERWRITE_BLOCKED_NEWER_SCAN：已存在更晚交易日 (${latestDone}) 的扫描记录，禁止覆盖早期日常记录以保护重放时间线。`;
+          confirmBtn.disabled = true;
+          return;
+        }
+
+        // 2. 若选取与最新已完成扫描相同的交易日（同日覆盖）
+        if (latestDone && val === latestDone) {
+          overwriteSec.hidden = false;
+          warnBox.hidden = false;
+          warnText.textContent = `检测到 ${val} 已存在扫描结果。继续将执行 --overwrite 覆盖并备份关联工作簿。`;
+          return;
+        }
+
+        // 3. 正常间隔提醒
+        if (val !== snapshot) {
+          warnBox.hidden = false;
+          warnText.textContent = `提示：扫描目标交易日 (${val}) 与账户快照日期 (${snapshot}) 存在时间间隔，扫描将按无新变动推进。`;
+        }
+      }
+
+      dateInput?.addEventListener("change", checkScanDate);
+
+      document.getElementById("scan-modal-form")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const val = dateInput.value;
+        const latestDone = currentInstance.latestScanDate;
+
+        if (latestDone && val === latestDone) {
+          if (overwriteInput.value.trim() !== currentInstance.name) {
+            alert(`请输入正确的实例名称「${currentInstance.name}」以确认覆盖！`);
+            return;
+          }
+        }
+
+        // 模拟提交任务
+        state.lastTask = {
+          title: `实盘扫描任务 · 目标交易日 ${val}`,
+          status: "RUNNING",
+          step: 2
+        };
+        writeState(state);
+        dialog.close();
+        location.reload();
+      });
+    });
+  </script>
+</body>
+</html>

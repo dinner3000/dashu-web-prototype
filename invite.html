@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN" data-style="dense">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>接受邀请 · DashuWeb 原型</title>
+  <link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body>
+  <div class="global-stylebar">
+    <strong>视觉方案</strong>
+    <a href="?style=dense" data-style-option="dense">B · 数据密集</a>
+    <a href="?style=airy" data-style-option="airy">A · 简洁</a>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="home.html">
+      <span class="brand-mark">D</span>
+      <span>Dashu<span class="brand-light">Web</span><small>策略工作台</small></span>
+    </a>
+    <div class="top-actions">
+      <a class="text-link" href="design.html#principles">文字设计稿</a>
+    </div>
+  </header>
+
+  <main class="page-shell" style="max-width:480px;margin-top:40px;">
+    <div class="page-heading" style="margin-bottom:18px;">
+      <div>
+        <p class="eyebrow">DASHU WEB · INVITATION</p>
+        <h1>激活受邀账户</h1>
+        <p class="lede">设置您的登录密码以激活大数投资策略工作台受邀权限。</p>
+      </div>
+    </div>
+
+    <form class="card-panel" id="invite-form">
+      <div class="form-group">
+        <label for="invite-email">受邀邮箱</label>
+        <input type="email" id="invite-email" readonly value="invited-investor@example.com">
+      </div>
+      <div class="form-group">
+        <label for="invite-pwd">设置密码</label>
+        <input type="password" id="invite-pwd" required minlength="8" placeholder="至少8位字符" value="secret1234">
+      </div>
+      <div class="form-group">
+        <label for="invite-pwd-confirm">确认密码</label>
+        <input type="password" id="invite-pwd-confirm" required minlength="8" placeholder="请再次输入密码" value="secret1234">
+      </div>
+
+      <div style="margin-top:20px;">
+        <button type="submit" class="button button-primary" style="width:100%;">激活账户并进入设置向导</button>
+      </div>
+
+      <div style="margin-top:16px;font-size:11px;color:var(--muted);text-align:center;">
+        链接异常？<a href="invite-invalid.html" style="color:var(--muted);text-decoration:underline;">查看邀请失效状态示例</a>
+      </div>
+    </form>
+
+    <footer class="prototype-footer" style="justify-content:center;">
+      <span>DashuWeb 静态交互原型</span>
+    </footer>
+  </main>
+
+  <script src="assets/prototype.js"></script>
+  <script>
+    document.getElementById("invite-form")?.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const p1 = document.getElementById("invite-pwd").value;
+      const p2 = document.getElementById("invite-pwd-confirm").value;
+      if (p1 !== p2) {
+        alert("两次输入的密码不一致！");
+        return;
+      }
+      const { style } = window.DashuApp;
+      alert("账户激活成功！接下来请设置您的第一个实盘策略组合。");
+      location.href = `setup.html?style=${style}`;
+    });
+  </script>
+</body>
+</html>

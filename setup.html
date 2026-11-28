@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="zh-CN" data-style="dense">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>新建实盘实例 · DashuWeb 原型</title>
+  <link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body>
+  <div class="global-stylebar">
+    <strong>视觉方案</strong>
+    <a href="?style=dense" data-style-option="dense">B · 数据密集</a>
+    <a href="?style=airy" data-style-option="airy">A · 简洁</a>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="home.html">
+      <span class="brand-mark">D</span>
+      <span>Dashu<span class="brand-light">Web</span><small>新建实盘实例</small></span>
+    </a>
+    <nav class="desktop-nav" aria-label="主导航">
+      <a href="home.html">今日工作台</a>
+      <a href="scans.html">扫描与持仓</a>
+      <a href="association.html">账单与关联</a>
+      <a href="instances.html">实例与策略</a>
+    </nav>
+    <div class="top-actions">
+      <a class="text-link" href="design.html#onboarding">文字设计稿</a>
+      <button type="button" class="avatar" aria-label="演示用户">G</button>
+    </div>
+  </header>
+
+  <main class="page-shell" style="max-width:880px;">
+    <!-- 步骤条 -->
+    <div class="stepper" style="margin-bottom:24px;">
+      <span id="step-ind-1" class="current" style="font-size:13px;">1. 选择预置策略方案</span>
+      <span style="color:var(--line);">➔</span>
+      <span id="step-ind-2" style="font-size:13px;">2. 账户起点与数据准备</span>
+      <span style="color:var(--line);">➔</span>
+      <span id="step-ind-3" style="font-size:13px;">3. 实例别名与固定计划预算</span>
+    </div>
+
+    <!-- 步骤 1：选择策略 -->
+    <section id="step-pane-1" class="card-panel">
+      <div class="card-panel-header">
+        <div>
+          <h2>第一步：选择策略方案</h2>
+          <p>从大数投资 Top 5 预置方案中选择。创建后策略算法固定，建议实盘默认首选 rc-v2。</p>
+        </div>
+      </div>
+
+      <div id="strategy-options-container" style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;">
+        <!-- 动态渲染 5 大预设单选卡片 -->
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;">
+        <button type="button" class="button button-primary" id="btn-next-step-1">下一步：选择账户起点 ➔</button>
+      </div>
+    </section>
+
+    <!-- 步骤 2：账户起点与数据准备 -->
+    <section id="step-pane-2" class="card-panel" hidden>
+      <div class="card-panel-header">
+        <div>
+          <h2>第二步：选择账户起点模式</h2>
+          <p>支持从券商真实交割单初始化，或使用空仓/模拟现金起步（对齐 init-empty）。</p>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-bottom:18px;">
+        <label style="flex:1;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:#fcfdfc;cursor:pointer;">
+          <input type="radio" name="account-mode" value="empty" checked>
+          <strong>空仓 / 模拟现金起步 (对齐 init-empty)</strong>
+          <small style="display:block;color:var(--muted);margin-top:4px;">无需上传交割单，直接声明起始日期与现金，立即体验策略信号与建仓建议。</small>
+        </label>
+        <label style="flex:1;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:#fcfdfc;cursor:pointer;">
+          <input type="radio" name="account-mode" value="upload">
+          <strong>上传券商交割单新建</strong>
+          <small style="display:block;color:var(--muted);margin-top:4px;">上传国金或标准 CSV，BrokerAccount 自动识别账户并用最新快照建立基线。</small>
+        </label>
+        <label style="flex:1;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:#fcfdfc;cursor:pointer;">
+          <input type="radio" name="account-mode" value="existing">
+          <strong>复用已有底层账号源</strong>
+          <small style="display:block;color:var(--muted);margin-top:4px;">一户多实例：复用已登记的资金账号流水事实，开设新的独立策略实例。</small>
+        </label>
+      </div>
+
+      <!-- 模式 A：空仓起步参数 -->
+      <div id="mode-empty-box" style="padding:14px;background:var(--paper);border-radius:8px;margin-bottom:18px;">
+        <div class="form-group">
+          <label for="empty-as-of">起始基线日期 (as-of)</label>
+          <input type="date" id="empty-as-of" value="2026-11-20" required>
+        </div>
+        <div class="form-group">
+          <label for="empty-cash">声明初始现金 (元)</label>
+          <input type="number" id="empty-cash" value="500000" min="1000" step="1000" required>
+          <small>系统将基于此金额建立初始空仓基线。</small>
+        </div>
+      </div>
+
+      <!-- 模式 B：上传交割单 -->
+      <div id="mode-upload-box" style="padding:14px;background:var(--paper);border-radius:8px;margin-bottom:18px;" hidden>
+        <div class="form-group">
+          <label for="upload-files">选择券商对账单文件 (.csv / .xls / .xlsx)</label>
+          <input type="file" id="upload-files" accept=".csv,.xls,.xlsx" multiple>
+          <small id="upload-feedback">系统将在后台自动解析并生成基线快照</small>
+        </div>
+      </div>
+
+      <!-- 模式 C：复用已有账号 -->
+      <div id="mode-existing-box" style="padding:14px;background:var(--paper);border-radius:8px;margin-bottom:18px;" hidden>
+        <div class="form-group">
+          <label for="select-existing-acc">选择已登记资金账号</label>
+          <select id="select-existing-acc"></select>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;">
+        <button type="button" class="button button-secondary" id="btn-back-step-2">⬅ 返回修改策略</button>
+        <button type="button" class="button button-primary" id="btn-next-step-2">下一步：设置别名与预算 ➔</button>
+      </div>
+    </section>
+
+    <!-- 步骤 3：实例别名与计划预算 -->
+    <section id="step-pane-3" class="card-panel" hidden>
+      <div class="card-panel-header">
+        <div>
+          <h2>第三步：设置实例别名与固定计划预算</h2>
+          <p>核对前两步配置，确认固定计划预算。方案和预算创建后固定，严防实盘随意调参导致纪律漂移。</p>
+        </div>
+      </div>
+
+      <form id="create-instance-form">
+        <div class="callout" style="margin-bottom:16px;">
+          <span class="callout-icon">✓</span>
+          <div>
+            <strong>已选配置摘要</strong>：
+            策略方案 <span id="summary-strategy" class="badge badge-strat">rc-v2</span> · 
+            起点模式 <span id="summary-mode" class="badge badge-ready">空仓起步</span> · 
+            基线日期 <span id="summary-date">2026-11-20</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="inst-name-input">实例显示别名</label>
+          <input type="text" id="inst-name-input" value="我的注册制实盘" required maxlength="50">
+          <small>别名在同一资金账号下唯一，且不能为纯十六进制字符（避免与系统内部 ID 混淆）。</small>
+        </div>
+
+        <div class="form-group">
+          <label for="inst-budget-input">计划预算 (元)</label>
+          <input type="number" id="inst-budget-input" value="500000" min="1000" step="1000" required>
+          <small>这是策略分配股票头寸的固定预算底数；实盘扫描将按此金额计算目标仓位与开仓股数。</small>
+        </div>
+
+        <div class="form-group" style="margin-top:16px;">
+          <label style="display:flex;gap:8px;align-items:center;cursor:pointer;">
+            <input type="checkbox" id="confirm-contract-checkbox" required>
+            <span>我已知悉：策略方案与计划预算将在创建后永久固定，后续如需更换需开立新实例。</span>
+          </label>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;margin-top:20px;">
+          <button type="button" class="button button-secondary" id="btn-back-step-3">⬅ 返回修改起点</button>
+          <button type="submit" class="button button-primary" id="btn-submit-create">立即创建实盘实例 ➔</button>
+        </div>
+      </form>
+    </section>
+
+    <footer class="prototype-footer">
+      <span>DashuWeb 静态交互原型 · 纯合成演示数据</span>
+      <div>
+        <a href="design.html#onboarding">文字设计稿</a> · 
+        <button type="button" data-reset-demo>重置演示数据</button>
+      </div>
+    </footer>
+  </main>
+
+  <script src="assets/prototype.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const { STRATEGIES, state, writeState, style, query } = window.DashuApp;
+
+      let selectedStrategyCode = query.get("strategy") || "rc-v2";
+      let accountMode = "empty";
+
+      // 渲染 Step 1 策略列表
+      const stratContainer = document.getElementById("strategy-options-container");
+      stratContainer.innerHTML = STRATEGIES.map(s => {
+        const checked = s.code === selectedStrategyCode;
+        return `
+          <label style="display:flex;gap:12px;padding:14px;border:1px solid ${checked ? 'var(--green)' : 'var(--line)'};border-radius:8px;background:${checked ? 'var(--green-soft)' : '#fff'};cursor:pointer;">
+            <input type="radio" name="strategy-choice" value="${s.code}" ${checked ? 'checked' : ''} style="margin-top:4px;">
+            <div style="flex:1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong>${s.name} (${s.code})</strong>
+                ${s.recommended ? '<span class="badge badge-ready">默认推荐 · 注册制实盘</span>' : ''}
+              </div>
+              <div style="font-size:11px;color:var(--muted);margin-top:4px;">${s.features}</div>
+              <div style="font-size:11px;margin-top:6px;display:flex;gap:16px;">
+                <span>五年 CAGR: <strong class="gain-text">${s.w4Cagr}</strong></span>
+                <span>最大回撤: <strong>${s.w4Drawdown}</strong></span>
+                <span>踩雷退市: <strong>${s.delistCount}</strong></span>
+                <span>21年连乘: <strong>${s.mult21y}</strong></span>
+              </div>
+            </div>
+          </label>
+        `;
+      }).join("");
+
+      stratContainer.querySelectorAll("input[name=strategy-choice]").forEach(r => {
+        r.addEventListener("change", (e) => {
+          selectedStrategyCode = e.target.value;
+          stratContainer.querySelectorAll("label").forEach(l => {
+            const isTarget = l.querySelector("input").checked;
+            l.style.borderColor = isTarget ? "var(--green)" : "var(--line)";
+            l.style.background = isTarget ? "var(--green-soft)" : "#fff";
+          });
+        });
+      });
+
+      // 渲染已登记账号下拉
+      const accSelect = document.getElementById("select-existing-acc");
+      accSelect.innerHTML = state.accounts.map(a => `<option value="${a.id}">${a.name} (${a.broker} · ${a.externalId})</option>`).join("");
+
+      // 步骤切换控制
+      const stepInd1 = document.getElementById("step-ind-1");
+      const stepInd2 = document.getElementById("step-ind-2");
+      const stepInd3 = document.getElementById("step-ind-3");
+
+      const pane1 = document.getElementById("step-pane-1");
+      const pane2 = document.getElementById("step-pane-2");
+      const pane3 = document.getElementById("step-pane-3");
+
+      function gotoStep(step) {
+        [pane1, pane2, pane3].forEach(p => p.hidden = true);
+        [stepInd1, stepInd2, stepInd3].forEach(s => s.className = "");
+
+        if (step === 1) {
+          pane1.hidden = false;
+          stepInd1.className = "current";
+        } else if (step === 2) {
+          pane2.hidden = false;
+          stepInd2.className = "current";
+        } else if (step === 3) {
+          pane3.hidden = false;
+          stepInd3.className = "current";
+
+          // 更新摘要
+          document.getElementById("summary-strategy").textContent = selectedStrategyCode;
+          document.getElementById("summary-mode").textContent = accountMode === "empty" ? "空仓现金起步" : accountMode === "upload" ? "交割单识别" : "复用已有账号";
+          document.getElementById("summary-date").textContent = accountMode === "empty" ? document.getElementById("empty-as-of").value : "2026-11-27";
+        }
+      }
+
+      document.getElementById("btn-next-step-1").addEventListener("click", () => gotoStep(2));
+      document.getElementById("btn-back-step-2").addEventListener("click", () => gotoStep(1));
+      document.getElementById("btn-next-step-2").addEventListener("click", () => gotoStep(3));
+      document.getElementById("btn-back-step-3").addEventListener("click", () => gotoStep(2));
+
+      // 模式切换
+      const emptyBox = document.getElementById("mode-empty-box");
+      const uploadBox = document.getElementById("mode-upload-box");
+      const existingBox = document.getElementById("mode-existing-box");
+
+      document.querySelectorAll("input[name=account-mode]").forEach(r => {
+        r.addEventListener("change", (e) => {
+          accountMode = e.target.value;
+          emptyBox.hidden = accountMode !== "empty";
+          uploadBox.hidden = accountMode !== "upload";
+          existingBox.hidden = accountMode !== "existing";
+        });
+      });
+
+      // 最终提交创建
+      document.getElementById("create-instance-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = document.getElementById("inst-name-input").value.trim();
+        const budget = Number(document.getElementById("inst-budget-input").value);
+
+        // 别名规则校验：不能为纯十六进制
+        if (/^[0-9a-fA-F]+$/.test(name)) {
+          alert("实例别名不能为纯十六进制字符（避免与系统内部 short ID 混淆），请输入含文字或常规字母的名称。");
+          return;
+        }
+
+        const newId = `inst-${Date.now()}`;
+        const newInst = {
+          id: newId,
+          name: name,
+          strategy: selectedStrategyCode,
+          accountId: accountMode === "existing" ? accSelect.value : "acct-gj",
+          status: "RUNNING",
+          createdDate: "2026-11-28",
+          baselineDate: accountMode === "empty" ? document.getElementById("empty-as-of").value : "2026-11-27",
+          latestScanDate: "—",
+          snapshotDate: "2026-11-28",
+          snapshotAgeDays: 0,
+          kpis: {
+            planningCapital: `¥${budget.toLocaleString('zh-CN', {minimumFractionDigits: 2})}`,
+            currentCapital: `¥${budget.toLocaleString('zh-CN', {minimumFractionDigits: 2})}`,
+            investedCost: "¥0.00",
+            realizedProfit: "¥0.00",
+            availableBudget: `¥${budget.toLocaleString('zh-CN', {minimumFractionDigits: 2})}`,
+            portfolioHeadroom: `¥${(budget * 0.8).toLocaleString('zh-CN', {minimumFractionDigits: 2})}`,
+            brokerCash: `¥${budget.toLocaleString('zh-CN', {minimumFractionDigits: 2})}`,
+            cashDifference: "¥0.00",
+            autoRepairStatus: "初始空仓基线守恒",
+            targetRatio: "80.00%",
+            stratPosCount: 0,
+            exemptPosCount: 0
+          },
+          scans: [],
+          candidateFills: [],
+          associations: {},
+          unlinkedFills: []
+        };
+
+        state.instances.push(newInst);
+        state.activeInstanceId = newId;
+        writeState(state);
+
+        alert(`实例「${name} (${selectedStrategyCode})」创建成功！将直接进入今日工作台。`);
+        location.href = `home.html?style=${style}&instance=${newId}`;
+      });
+    });
+  </script>
+</body>
+</html>
