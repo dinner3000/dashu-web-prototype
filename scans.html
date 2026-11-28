@@ -37,7 +37,7 @@
         <h1 id="scan-report-title">扫描与持仓报告 · 2026-11-27</h1>
         <p class="lede" id="scan-report-meta">晨星实盘 (rc-v2) · 评估全市场 5,216 只标的 · 触发 744 条买入信号</p>
       </div>
-      <div style="display:flex;gap:10px;align-items:center;">
+      <div class="action-row-responsive">
         <label for="scan-date-select" class="sr-only">选择扫描日期</label>
         <select id="scan-date-select" class="button button-secondary" style="font-size:12px;padding:4px 8px;">
           <option value="2026-11-27">2026-11-27 (5条建议 · 就绪)</option>
@@ -81,7 +81,7 @@
         </div>
       </div>
 
-      <div class="table-wrap">
+      <div class="table-wrap desktop-only-table">
         <table id="advice-table">
           <thead>
             <tr>
@@ -113,6 +113,7 @@
           </tfoot>
         </table>
       </div>
+      <div id="advice-mobile-list" class="mobile-card-list"></div>
     </section>
 
     <!-- 页签 2：当前持仓全景 -->
@@ -132,7 +133,7 @@
         <div style="font-size:11px;color:var(--muted);">非A股标的依据交易所号段全自动分类，不占用策略额度且不触发误卖</div>
       </div>
 
-      <div class="table-wrap">
+      <div class="table-wrap desktop-only-table">
         <table>
           <thead>
             <tr>
@@ -163,6 +164,7 @@
           </tfoot>
         </table>
       </div>
+      <div id="holdings-mobile-list" class="mobile-card-list"></div>
     </section>
 
     <!-- 页签 3：信号漏斗与合规诊断 -->
@@ -172,7 +174,7 @@
         <div style="font-size:11px;color:var(--muted);">透明披露从全市场筛选到最终交易建议的严谨裁决漏斗</div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;">
+      <div class="funnel-grid">
         <div class="kpi-card">
           <small>1. 评估全市场证券</small>
           <strong>5,216 只</strong>
@@ -196,7 +198,7 @@
       </div>
 
       <h3 style="font-size:13px;margin:16px 0 8px;">未分配计划残余原因说明（为什么有候选信号却未给买入建议）</h3>
-      <div class="table-wrap">
+      <div class="table-wrap desktop-only-table">
         <table>
           <thead>
             <tr>
@@ -208,6 +210,7 @@
           <tbody id="residuals-tbody"></tbody>
         </table>
       </div>
+      <div id="residuals-mobile-list" class="mobile-card-list"></div>
     </section>
 
     <footer class="prototype-footer">
@@ -274,11 +277,13 @@
         const emptyBox = document.getElementById("advice-empty-box");
         const adviceTable = document.getElementById("advice-table");
         const adviceTbody = document.getElementById("advice-tbody");
+        const adviceMobList = document.getElementById("advice-mobile-list");
         const countAdvice = document.getElementById("count-advice");
 
         if (!scan || !scan.advices || scan.advices.length === 0) {
           emptyBox.hidden = false;
           adviceTable.hidden = true;
+          adviceMobList.innerHTML = "";
           countAdvice.textContent = "0";
         } else {
           emptyBox.hidden = true;
@@ -320,10 +325,41 @@
               </tr>
             `;
           }).join("");
+
+          adviceMobList.innerHTML = filtered.map(adv => {
+            const isBuy = adv.direction === "BUY";
+            const isReady = adv.status === "READY";
+            const assoc = currentInstance.associations?.[adv.id] || [];
+            return `
+              <article class="m-card">
+                <div class="m-card-head">
+                  <div class="m-card-title">
+                    <span class="badge ${isBuy ? "badge-buy" : "badge-sell"}">${isBuy ? "买入" : "卖出"}</span>
+                    <span>${adv.name}</span>
+                    <code>${adv.symbol}</code>
+                  </div>
+                  <span class="badge ${isReady ? "badge-ready" : "badge-review"}">${isReady ? "就绪" : "待核对"}</span>
+                </div>
+                <div class="m-card-metrics">
+                  <div class="m-card-metric"><small>预估金额</small><strong>${adv.amount}</strong></div>
+                  <div class="m-card-metric"><small>建议股数</small><strong>${adv.qty} 股</strong></div>
+                  <div class="m-card-metric"><small>参考收盘</small><strong>¥${adv.refPrice}</strong></div>
+                  <div class="m-card-metric"><small>${adv.industry} · PB/PE</small><strong>${adv.pb} / ${adv.peTtm}</strong></div>
+                </div>
+                <div class="m-card-note"><strong>${adv.rule}</strong> · ${adv.reviewNote}</div>
+                <div class="m-card-actions">
+                  <a class="button button-secondary button-sm" href="association.html?instance=${currentInstance.id}&advice=${adv.id}">
+                    ${assoc.length > 0 ? `已关联 ${assoc.length} 笔成交` : "去关联成交 →"}
+                  </a>
+                </div>
+              </article>
+            `;
+          }).join("");
         }
 
         // 渲染持仓全景
         const holdingsTbody = document.getElementById("holdings-tbody");
+        const holdingsMobList = document.getElementById("holdings-mobile-list");
         const countHoldings = document.getElementById("count-holdings");
         const holdings = scan?.holdings || [];
         countHoldings.textContent = String(holdings.length);
@@ -357,8 +393,32 @@
           `;
         }).join("");
 
+        holdingsMobList.innerHTML = filteredHoldings.map(h => {
+          const isExempt = h.category !== "策略范围A股";
+          const pnlClass = h.pnl.startsWith("+") ? "gain-text" : h.pnl.startsWith("-") ? "loss-text" : "";
+          return `
+            <article class="m-card">
+              <div class="m-card-head">
+                <div class="m-card-title">
+                  <span>${h.name}</span>
+                  <code>${h.symbol}</code>
+                </div>
+                <span class="badge ${isExempt ? "badge-exempt" : "badge-strat"}">${h.category}</span>
+              </div>
+              <div class="m-card-metrics">
+                <div class="m-card-metric"><small>最新市值 (${h.weight})</small><strong>${h.mktVal}</strong></div>
+                <div class="m-card-metric"><small>浮动盈亏</small><strong class="${pnlClass}">${h.pnl} (${h.pnlPct})</strong></div>
+                <div class="m-card-metric"><small>持仓 / 成本</small><strong>${h.qty.toLocaleString()}股 / ${h.avgCost}</strong></div>
+                <div class="m-card-metric"><small>收盘 / PB·PE</small><strong>¥${h.price} (${h.pb}/${h.peTtm})</strong></div>
+              </div>
+              <div class="m-card-note">${h.industry} · ${h.note || "正常持仓"}</div>
+            </article>
+          `;
+        }).join("");
+
         // 渲染残余原因
         const residualsTbody = document.getElementById("residuals-tbody");
+        const residualsMobList = document.getElementById("residuals-mobile-list");
         const residuals = scan?.funnel?.residuals || [];
         residualsTbody.innerHTML = residuals.map(r => `
           <tr>
@@ -366,6 +426,16 @@
             <td><strong>${r.count} 项</strong></td>
             <td>${r.desc}</td>
           </tr>
+        `).join("");
+
+        residualsMobList.innerHTML = residuals.map(r => `
+          <article class="m-card">
+            <div class="m-card-head">
+              <code>${r.reason}</code>
+              <span class="badge badge-review">${r.count} 项</span>
+            </div>
+            <div class="m-card-note">${r.desc}</div>
+          </article>
         `).join("");
       }
 

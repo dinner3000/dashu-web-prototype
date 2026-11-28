@@ -98,6 +98,11 @@
 
         <!-- 右栏：选中建议的成交候选与批量勾选 -->
         <div class="split-detail" id="association-detail-panel">
+          <div class="assoc-mobile-bar">
+            <button type="button" class="button button-secondary button-sm" id="mobile-back-list-btn">↑ 建议列表</button>
+            <span id="mobile-advice-pos" style="color:var(--muted);font-weight:600;">第 1 / 5 条</span>
+            <button type="button" class="button button-secondary button-sm" id="mobile-next-advice-btn">下一条 →</button>
+          </div>
           <div style="border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <h3 id="current-advice-title" style="margin:0;font-size:15px;">600036.SH · 招商银行 (买入建议)</h3>
@@ -139,7 +144,7 @@
         <span class="badge badge-gray" id="unlinked-count-badge">2 笔自主交易</span>
       </div>
 
-      <div class="table-wrap">
+      <div class="table-wrap desktop-only-table">
         <table>
           <thead>
             <tr>
@@ -158,6 +163,7 @@
           </tbody>
         </table>
       </div>
+      <div id="unlinked-mobile-list" class="mobile-card-list"></div>
     </section>
 
     <footer class="prototype-footer">
@@ -259,6 +265,9 @@
             selectedAdviceId = item.dataset.adviceId;
             renderAdviceList();
             renderAdviceDetail();
+            if (window.innerWidth <= 860) {
+              document.getElementById("association-detail-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
           });
         });
       }
@@ -267,6 +276,12 @@
         const adv = advices.find(a => a.id === selectedAdviceId);
         const feedback = document.getElementById("assoc-feedback");
         feedback.textContent = "";
+
+        const posEl = document.getElementById("mobile-advice-pos");
+        const curIdx = advices.findIndex(a => a.id === selectedAdviceId);
+        if (posEl && curIdx !== -1) {
+          posEl.textContent = `第 ${curIdx + 1} / ${advices.length} 条`;
+        }
 
         if (!adv) {
           document.getElementById("association-detail-panel").innerHTML = `<p style="color:var(--muted);">暂无选中的交易建议。</p>`;
@@ -295,14 +310,14 @@
           container.innerHTML = candidates.map(fill => {
             const checked = existingAssoc.includes(fill.fillId);
             return `
-              <label style="display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:#fbfdfc;cursor:pointer;">
+              <label class="fill-check-card">
                 <input type="checkbox" name="fill" value="${fill.fillId}" ${checked ? 'checked' : ''}>
                 <div style="flex:1;">
-                  <div style="display:flex;justify-content:space-between;">
+                  <div style="display:flex;justify-content:space-between;gap:8px;">
                     <strong>${fill.date} ${fill.direction === 'BUY' ? '买入' : '卖出'} ${fill.qty} 股</strong>
                     <span style="font-weight:600;color:var(--green-deep);">${fill.amount}</span>
                   </div>
-                  <div style="font-size:10px;color:var(--muted);margin-top:2px;">
+                  <div style="font-size:11px;color:var(--muted);margin-top:2px;">
                     系统交易编号：<code>${fill.fillId}</code> · 成交价 ¥${fill.price}
                   </div>
                 </div>
@@ -311,6 +326,18 @@
           }).join("");
         }
       }
+
+      document.getElementById("mobile-back-list-btn")?.addEventListener("click", () => {
+        document.querySelector(".split-list")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+      document.getElementById("mobile-next-advice-btn")?.addEventListener("click", () => {
+        const idx = advices.findIndex(a => a.id === selectedAdviceId);
+        if (idx !== -1 && advices.length > 0) {
+          selectedAdviceId = advices[(idx + 1) % advices.length].id;
+          renderAdviceList();
+          renderAdviceDetail();
+        }
+      });
 
       // 保存关联逻辑
       document.getElementById("association-form").addEventListener("submit", (e) => {
@@ -347,8 +374,9 @@
         document.getElementById("assoc-feedback").textContent = `已成功保存 ${checked.length} 笔成交关联！`;
       }
 
-      // 4. 渲染非建议交易表
+      // 4. 渲染非建议交易表与移动端卡片
       const unlinkedTbody = document.getElementById("unlinked-tbody");
+      const unlinkedMobList = document.getElementById("unlinked-mobile-list");
       const unlinkedList = currentInstance.unlinkedFills || [];
       document.getElementById("unlinked-count-badge").textContent = `${unlinkedList.length} 笔自主交易`;
 
@@ -363,6 +391,24 @@
           <td><strong>${item.amount}</strong></td>
           <td><small style="color:var(--muted);">${item.note}</small></td>
         </tr>
+      `).join("");
+
+      unlinkedMobList.innerHTML = unlinkedList.map(item => `
+        <article class="m-card">
+          <div class="m-card-head">
+            <div class="m-card-title">
+              <span class="badge ${item.direction === 'BUY' ? 'badge-buy' : 'badge-sell'}">${item.direction === 'BUY' ? '买入' : '卖出'}</span>
+              <span>${item.name}</span>
+              <code>${item.symbol}</code>
+            </div>
+            <small style="color:var(--muted);">${item.date}</small>
+          </div>
+          <div class="m-card-metrics">
+            <div class="m-card-metric"><small>成交金额</small><strong>${item.amount}</strong></div>
+            <div class="m-card-metric"><small>成交数量</small><strong>${item.qty} 股</strong></div>
+          </div>
+          <div class="m-card-note"><code>${item.fillId}</code> · ${item.note}</div>
+        </article>
       `).join("");
 
       // 初始化工作台渲染

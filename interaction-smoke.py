@@ -213,17 +213,77 @@ def main():
         page.wait_for_url("**/home.html*")
         assert "自动化实盘三号" in page.locator("#instance-header-title").inner_text()
 
-        # 3. 移动端 (390×844) 视图检查
-        mob_context = browser.new_context(viewport={"width": 390, "height": 844})
-        mob_page = mob_context.new_page()
-        mob_page.goto(BASE + "home.html")
-        assert mob_page.locator(".mobile-nav").is_visible()
-        assert mob_page.locator(".mobile-nav a").count() == 4
+        # 3. 移动端原生体验专项测试 (375×812 & 390×844)
+        for vp in [{"width": 375, "height": 812}, {"width": 390, "height": 844}]:
+            mob_context = browser.new_context(viewport=vp, is_mobile=True, has_touch=True)
+            mob_page = mob_context.new_page()
+            mob_page.on("pageerror", lambda error: failures.append(f"mobile {vp['width']} pageerror: {error}"))
 
-        mob_page.goto(BASE + "association.html")
-        assert mob_page.locator(".split-workbench").is_visible()
-        mob_page.close()
-        mob_context.close()
+            for pname in actual_pages:
+                mob_page.goto(BASE + pname, wait_until="domcontentloaded")
+                if pname == "index.html":
+                    mob_page.wait_for_url("**/home.html*")
+                overflow = mob_page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+                if overflow:
+                    failures.append(f"mobile {vp['width']} {pname}: horizontal overflow detected")
+
+            # home.html: 顶栏胶囊 + Bottom Sheet 实例切换 + 移动卡片流（桌面表格隐藏）
+            mob_page.goto(BASE + "home.html", wait_until="domcontentloaded")
+            assert mob_page.locator(".mobile-nav").is_visible()
+            assert mob_page.locator(".mobile-nav a").count() == 4
+            assert mob_page.locator(".mobile-instance-pill").is_visible()
+            assert not mob_page.locator(".desktop-only-table").first.is_visible()
+            assert mob_page.locator("#home-advice-mobile-list .m-card").count() == 5
+
+            # Bottom Sheet 切换实例
+            mob_page.locator(".mobile-instance-pill").click()
+            assert mob_page.locator("#instance-picker-dialog").is_visible()
+            mob_page.locator("[data-pick-instance='inst-empty']").click()
+            mob_page.wait_for_url("**/home.html*instance=inst-empty*")
+            assert "模拟跟单" in mob_page.locator(".mobile-instance-pill").inner_text()
+
+            # 切回晨星实盘并验证抽屉菜单
+            mob_page.locator(".mobile-instance-pill").click()
+            mob_page.locator("[data-pick-instance='inst-morning']").click()
+            mob_page.wait_for_url("**/home.html*instance=inst-morning*")
+            mob_page.locator(".mobile-menu-toggle").click()
+            assert "open" in (mob_page.locator(".mobile-menu-drawer").get_attribute("class") or "")
+            mob_page.locator(".drawer-close").click()
+
+            # scans.html: 移动卡片流 + 诊断 2x2 网格不压扁 (>=140px)
+            mob_page.goto(BASE + "scans.html", wait_until="domcontentloaded")
+            assert mob_page.locator("#advice-mobile-list .m-card").count() == 5
+            mob_page.locator("#tab-btn-holdings").click()
+            assert mob_page.locator("#holdings-mobile-list .m-card").count() == 6
+            mob_page.locator("#tab-btn-diagnostics").click()
+            diag_w = mob_page.evaluate("document.querySelector('#tab-pane-diagnostics .kpi-card').getBoundingClientRect().width")
+            assert diag_w >= 140, f"Diagnostics card too narrow on mobile: {diag_w}"
+            assert mob_page.locator("#residuals-mobile-list .m-card").count() == 3
+
+            # association.html: 移动端快捷条 + 大热区复选卡 + 非建议卡片流
+            mob_page.goto(BASE + "association.html", wait_until="domcontentloaded")
+            assert mob_page.locator(".assoc-mobile-bar").is_visible()
+            assert mob_page.locator("#candidate-fills-container .fill-check-card").count() > 0
+            assert mob_page.locator("#unlinked-mobile-list .m-card").count() == 2
+
+            # instances.html: 实例/策略/账号均以移动卡片流展示
+            mob_page.goto(BASE + "instances.html", wait_until="domcontentloaded")
+            assert mob_page.locator("#instances-mobile-list .m-card").count() == 2
+            mob_page.locator("#tab-btn-strategies").click()
+            assert mob_page.locator("#strategies-mobile-list .m-card").count() == 5
+            mob_page.locator("#tab-btn-accounts").click()
+            assert mob_page.locator("#accounts-mobile-list .m-card").count() == 3
+
+            # setup.html: 第二步模式卡单列大卡 (>=280px) + 输入字号 >=16px 防 iOS 缩放
+            mob_page.goto(BASE + "setup.html", wait_until="domcontentloaded")
+            mob_page.locator("#btn-next-step-1").click()
+            mode_w = mob_page.evaluate("document.querySelector('.mode-card-option').getBoundingClientRect().width")
+            assert mode_w >= 280, f"Setup step2 mode card too narrow on mobile: {mode_w}"
+            input_fs = mob_page.evaluate("parseFloat(getComputedStyle(document.querySelector('#empty-cash')).fontSize)")
+            assert input_fs >= 16, f"Mobile input font-size < 16px: {input_fs}"
+
+            mob_page.close()
+            mob_context.close()
 
         context.clear_cookies()
         page.evaluate("localStorage.clear()")

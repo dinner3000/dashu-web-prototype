@@ -238,7 +238,7 @@
 
   // 非登录页挂载导航与切换器
   if (!authPages.includes(currentPage)) {
-    // 注入顶栏切换器与移动端菜单按钮
+    // 注入顶栏切换器与移动端 Bottom Sheet 实例选择器
     const topActions = document.querySelector(".top-actions");
     const topbar = document.querySelector(".topbar");
     if (topbar && !document.querySelector(".instance-switcher")) {
@@ -261,6 +261,58 @@
         u.searchParams.set("instance", e.target.value);
         window.location.href = u.toString();
       });
+
+      // 移动端完整实例胶囊按钮 -> 打开 Bottom Sheet 实例切换面板
+      const mobPill = document.createElement("button");
+      mobPill.type = "button";
+      mobPill.className = "mobile-instance-pill";
+      mobPill.setAttribute("aria-label", "切换当前实盘实例");
+      mobPill.innerHTML = `<span class="pill-name">${currentInstance.name}</span><span class="pill-caret">▾</span>`;
+      topbar.insertBefore(mobPill, switcher.nextSibling);
+
+      const pickerDialog = document.createElement("dialog");
+      pickerDialog.className = "modal-sheet";
+      pickerDialog.id = "instance-picker-dialog";
+      pickerDialog.innerHTML = `
+        <h2>切换当前实盘实例</h2>
+        <p>每个实盘实例独立绑定策略算法、固定计划预算与持仓账本。</p>
+        <div class="instance-sheet-list">
+          ${state.instances.map(i => {
+            const acc = state.accounts.find(a => a.id === i.accountId) || { name: "默认账号" };
+            const isActive = i.id === currentInstance.id;
+            return `
+              <button type="button" class="instance-sheet-item ${isActive ? "active" : ""}" data-pick-instance="${i.id}">
+                <div>
+                  <strong>${i.name} ${isActive ? "· 当前" : ""}</strong>
+                  <small>${acc.name} · 预算 ${i.kpis?.planningCapital || "—"}</small>
+                </div>
+                <span class="badge badge-strat">${i.strategy}</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="button button-secondary" id="close-instance-picker-btn">关闭</button>
+          <a class="button button-primary" href="setup.html?style=${style}">＋ 新建实盘实例</a>
+        </div>
+      `;
+      document.body.appendChild(pickerDialog);
+
+      mobPill.addEventListener("click", () => pickerDialog.showModal());
+      pickerDialog.querySelector("#close-instance-picker-btn").addEventListener("click", () => pickerDialog.close());
+      pickerDialog.addEventListener("click", (e) => {
+        if (e.target === pickerDialog) pickerDialog.close();
+      });
+      pickerDialog.querySelectorAll("[data-pick-instance]").forEach(item => {
+        item.addEventListener("click", () => {
+          const targetId = item.dataset.pickInstance;
+          state.activeInstanceId = targetId;
+          writeState(state);
+          const u = new URL(window.location.href);
+          u.searchParams.set("instance", targetId);
+          window.location.href = u.toString();
+        });
+      });
     }
 
     // 活跃导航点亮
@@ -277,7 +329,7 @@
       else a.classList.remove("active");
     });
 
-    // 注入手机端底部固定导航（SVG清晰图标 + 高度响应式）
+    // 注入手机端底部固定导航
     if (!document.querySelector(".mobile-nav")) {
       const mob = document.createElement("nav");
       mob.className = "mobile-nav";
@@ -291,7 +343,7 @@
       document.body.appendChild(mob);
     }
 
-    // 注入移动端侧边抽屉与遮罩
+    // 注入移动端侧边抽屉与遮罩（含视觉方案切换）
     if (!document.querySelector(".mobile-menu-drawer")) {
       const backdrop = document.createElement("div");
       backdrop.className = "mobile-menu-backdrop";
@@ -302,8 +354,8 @@
       drawer.setAttribute("aria-label", "移动端快捷功能菜单");
       drawer.innerHTML = `
         <div class="drawer-header">
-          <h3>DashuWeb 快捷菜单</h3>
-          <button type="button" class="drawer-close" aria-label="关闭菜单" style="border:0;background:none;font-size:18px;cursor:pointer;">✕</button>
+          <h3>DashuWeb 菜单</h3>
+          <button type="button" class="drawer-close" aria-label="关闭菜单">✕</button>
         </div>
         <div class="drawer-links">
           <a href="home.html?style=${style}&instance=${currentInstance.id}" class="${currentPage === "home.html" ? "active" : ""}">今日工作台</a>
@@ -316,28 +368,45 @@
           <a href="instances.html?style=${style}#accounts">🏛 资金账号源维护</a>
           <a href="login.html?style=${style}" style="color:var(--red);">⏏ 退出演示</a>
         </div>
+        <div class="drawer-style-box">
+          <small>视觉密度</small>
+          <div class="drawer-style-pills">
+            <a href="?style=dense" data-drawer-style="dense" aria-current="${style === "dense" ? "page" : "false"}">B · 密集</a>
+            <a href="?style=airy" data-drawer-style="airy" aria-current="${style === "airy" ? "page" : "false"}">A · 简洁</a>
+          </div>
+        </div>
       `;
       document.body.appendChild(drawer);
+
+      drawer.querySelectorAll("[data-drawer-style]").forEach(link => {
+        link.addEventListener("click", (e) => {
+          e.preventDefault();
+          const u = new URL(window.location.href);
+          u.searchParams.set("style", link.dataset.drawerStyle);
+          window.location.href = u.toString();
+        });
+      });
 
       const closeDrawer = () => {
         drawer.classList.remove("open");
         backdrop.classList.remove("open");
+        document.body.style.overflow = "";
       };
       const openDrawer = () => {
         drawer.classList.add("open");
         backdrop.classList.add("open");
+        document.body.style.overflow = "hidden";
       };
 
       drawer.querySelector(".drawer-close").addEventListener("click", closeDrawer);
       backdrop.addEventListener("click", closeDrawer);
 
-      // 如果 topbar 存在，添加汉堡菜单按钮到 top-actions 最前
       if (topActions && !topActions.querySelector(".mobile-menu-toggle")) {
         const toggleBtn = document.createElement("button");
         toggleBtn.type = "button";
         toggleBtn.className = "mobile-menu-toggle";
         toggleBtn.setAttribute("aria-label", "打开全局菜单");
-        toggleBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>`;
+        toggleBtn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>`;
         toggleBtn.addEventListener("click", openDrawer);
         topActions.insertBefore(toggleBtn, topActions.firstChild);
       }

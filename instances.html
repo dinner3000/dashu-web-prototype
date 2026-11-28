@@ -58,7 +58,7 @@
         </div>
       </div>
 
-      <div class="table-wrap">
+      <div class="table-wrap desktop-only-table">
         <table>
           <thead>
             <tr>
@@ -75,6 +75,7 @@
           <tbody id="instances-tbody"></tbody>
         </table>
       </div>
+      <div id="instances-mobile-list" class="mobile-card-list"></div>
     </section>
 
     <!-- 子页签 2：Top 5 预置策略与实证对照 -->
@@ -86,7 +87,7 @@
         </div>
       </div>
 
-      <div class="table-wrap" style="margin-bottom:20px;">
+      <div class="table-wrap desktop-only-table" style="margin-bottom:20px;">
         <table>
           <thead>
             <tr>
@@ -103,6 +104,7 @@
           <tbody id="strategies-tbody"></tbody>
         </table>
       </div>
+      <div id="strategies-mobile-list" class="mobile-card-list"></div>
     </section>
 
     <!-- 子页签 3：底层资金账号源 -->
@@ -117,7 +119,7 @@
         </div>
       </div>
 
-      <div class="table-wrap">
+      <div class="table-wrap desktop-only-table">
         <table>
           <thead>
             <tr>
@@ -133,6 +135,7 @@
           <tbody id="accounts-tbody"></tbody>
         </table>
       </div>
+      <div id="accounts-mobile-list" class="mobile-card-list"></div>
     </section>
 
     <!-- 弹窗 1：修改实例别名 -->
@@ -257,13 +260,16 @@
       if (location.hash === "#strategies") setTab("strategies");
       else if (location.hash === "#accounts") setTab("accounts");
 
-      // 1. 渲染实例列表
+      // 1. 渲染实例列表（桌面表格 + 移动端卡片）
       const instTbody = document.getElementById("instances-tbody");
+      const instMobList = document.getElementById("instances-mobile-list");
+      const instPane = document.getElementById("tab-pane-inst-list");
       document.getElementById("count-instances").textContent = String(state.instances.length);
 
       let targetInstId = null;
 
       function renderInstances() {
+        document.getElementById("count-instances").textContent = String(state.instances.length);
         instTbody.innerHTML = state.instances.map(inst => {
           const acc = state.accounts.find(a => a.id === inst.accountId) || { name: "未知账号", externalId: "—" };
           const isArchived = inst.status === "ARCHIVED";
@@ -291,27 +297,56 @@
           `;
         }).join("");
 
-        instTbody.querySelectorAll(".btn-switch").forEach(b => b.addEventListener("click", () => {
+        instMobList.innerHTML = state.instances.map(inst => {
+          const acc = state.accounts.find(a => a.id === inst.accountId) || { name: "未知账号", externalId: "—" };
+          const isArchived = inst.status === "ARCHIVED";
+          return `
+            <article class="m-card">
+              <div class="m-card-head">
+                <div class="m-card-title">
+                  <span>${inst.name}</span>
+                  <span class="badge badge-strat">${inst.strategy}</span>
+                  ${inst.id === state.activeInstanceId ? '<span class="badge badge-ready">当前</span>' : ''}
+                </div>
+                <span class="badge ${isArchived ? 'badge-gray' : 'badge-ready'}">${isArchived ? '已归档' : '运行中'}</span>
+              </div>
+              <div class="m-card-metrics">
+                <div class="m-card-metric"><small>计划预算 (固定)</small><strong>${inst.kpis?.planningCapital || "—"}</strong></div>
+                <div class="m-card-metric"><small>当前规划资金</small><strong>${inst.kpis?.currentCapital || "—"}</strong></div>
+                <div class="m-card-metric"><small>底层资金账号</small><strong>${acc.name}</strong></div>
+                <div class="m-card-metric"><small>基线快照日</small><strong>${inst.baselineDate}</strong></div>
+              </div>
+              <div class="m-card-actions">
+                <button type="button" class="button button-sm button-primary btn-switch" data-id="${inst.id}">设为当前</button>
+                <button type="button" class="button button-sm button-secondary btn-rename" data-id="${inst.id}">改名</button>
+                ${!isArchived ? `<button type="button" class="button button-sm button-secondary btn-archive" data-id="${inst.id}">归档</button>` : ''}
+                ${isArchived ? `<button type="button" class="button button-sm button-danger btn-delete" data-id="${inst.id}">删除</button>` : ''}
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        instPane.querySelectorAll(".btn-switch").forEach(b => b.addEventListener("click", () => {
           state.activeInstanceId = b.dataset.id;
           writeState(state);
           location.href = `home.html?style=${window.DashuApp.style}&instance=${b.dataset.id}`;
         }));
 
-        instTbody.querySelectorAll(".btn-rename").forEach(b => b.addEventListener("click", () => {
+        instPane.querySelectorAll(".btn-rename").forEach(b => b.addEventListener("click", () => {
           targetInstId = b.dataset.id;
           const inst = state.instances.find(i => i.id === targetInstId);
           document.getElementById("rename-input").value = inst.name;
           document.getElementById("rename-dialog").showModal();
         }));
 
-        instTbody.querySelectorAll(".btn-archive").forEach(b => b.addEventListener("click", () => {
+        instPane.querySelectorAll(".btn-archive").forEach(b => b.addEventListener("click", () => {
           targetInstId = b.dataset.id;
           const inst = state.instances.find(i => i.id === targetInstId);
           document.getElementById("archive-target-text").textContent = `确认归档实例「${inst.name} (${inst.strategy})」？`;
           document.getElementById("archive-dialog").showModal();
         }));
 
-        instTbody.querySelectorAll(".btn-delete").forEach(b => b.addEventListener("click", () => {
+        instPane.querySelectorAll(".btn-delete").forEach(b => b.addEventListener("click", () => {
           targetInstId = b.dataset.id;
           const inst = state.instances.find(i => i.id === targetInstId);
           document.getElementById("delete-target-prompt").textContent = `请输入实例名称「${inst.name}」确认永久删除：`;
@@ -365,8 +400,9 @@
         }
       });
 
-      // 2. 渲染 Top 5 策略
+      // 2. 渲染 Top 5 策略（桌面表格 + 移动端卡片）
       const stratTbody = document.getElementById("strategies-tbody");
+      const stratMobList = document.getElementById("strategies-mobile-list");
       stratTbody.innerHTML = STRATEGIES.map((s, idx) => `
         <tr>
           <td>
@@ -388,11 +424,36 @@
         </tr>
       `).join("");
 
-      // 3. 渲染底层账号源
+      stratMobList.innerHTML = STRATEGIES.map((s, idx) => `
+        <article class="m-card" style="${s.recommended ? 'border-color:var(--green);' : ''}">
+          <div class="m-card-head">
+            <div class="m-card-title">
+              <span>#${idx + 1} · ${s.name}</span>
+              <span class="badge badge-strat">${s.code}</span>
+            </div>
+            ${s.recommended ? '<span class="badge badge-ready">默认推荐</span>' : ''}
+          </div>
+          <div class="m-card-metrics">
+            <div class="m-card-metric"><small>五年 CAGR</small><strong class="gain-text">${s.w4Cagr}</strong></div>
+            <div class="m-card-metric"><small>五年最大回撤</small><strong>${s.w4Drawdown}</strong></div>
+            <div class="m-card-metric"><small>退市踩雷数</small><strong>${s.delistCount}</strong></div>
+            <div class="m-card-metric"><small>21年收益连乘</small><strong>${s.mult21y}</strong></div>
+          </div>
+          <div class="m-card-note">${s.features}</div>
+          <div class="m-card-actions">
+            <a class="button button-sm button-primary" href="setup.html?strategy=${s.code}">用此方案新建实例</a>
+          </div>
+        </article>
+      `).join("");
+
+      // 3. 渲染底层账号源（桌面表格 + 移动端卡片）
       const accTbody = document.getElementById("accounts-tbody");
+      const accMobList = document.getElementById("accounts-mobile-list");
+      const accPane = document.getElementById("accounts");
       document.getElementById("count-accounts").textContent = String(state.accounts.length);
 
       function renderAccounts() {
+        document.getElementById("count-accounts").textContent = String(state.accounts.length);
         accTbody.innerHTML = state.accounts.map(acc => {
           const linkedInsts = state.instances.filter(i => i.accountId === acc.id);
           const hasLinked = linkedInsts.length > 0;
@@ -416,7 +477,32 @@
           `;
         }).join("");
 
-        accTbody.querySelectorAll(".btn-del-acc").forEach(b => b.addEventListener("click", () => {
+        accMobList.innerHTML = state.accounts.map(acc => {
+          const linkedInsts = state.instances.filter(i => i.accountId === acc.id);
+          const hasLinked = linkedInsts.length > 0;
+          return `
+            <article class="m-card">
+              <div class="m-card-head">
+                <div class="m-card-title">
+                  <span>${acc.name}</span>
+                  <code>${acc.externalId}</code>
+                </div>
+                <span class="badge badge-gray">${acc.broker}</span>
+              </div>
+              <div class="m-card-metrics">
+                <div class="m-card-metric"><small>流水覆盖区间</small><strong>${acc.coverage || "—"}</strong></div>
+                <div class="m-card-metric"><small>绑定实例数</small><strong>${linkedInsts.length} 个</strong></div>
+              </div>
+              <div class="m-card-note">${linkedInsts.map(i => `<span class="badge badge-strat" style="margin-right:4px;">${i.name}</span>`).join("") || '无绑定实例'} · ${acc.note || "—"}</div>
+              <div class="m-card-actions">
+                <button type="button" class="button button-sm button-secondary btn-edit-acc" data-id="${acc.id}">编辑</button>
+                <button type="button" class="button button-sm button-danger btn-del-acc" data-id="${acc.id}" ${hasLinked ? 'disabled title="存在关联实例时禁止删除"' : ''}>删除</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+
+        accPane.querySelectorAll(".btn-del-acc").forEach(b => b.addEventListener("click", () => {
           if (confirm("确认删除此无实例绑定的资金账号源？")) {
             state.accounts = state.accounts.filter(a => a.id !== b.dataset.id);
             writeState(state);
