@@ -242,6 +242,7 @@
 
   <script src="assets/prototype.js"></script>
   <script src="assets/strategy-evidence.js"></script>
+  <script src="assets/param-guide.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const {
@@ -379,10 +380,17 @@
           if (depParentVal !== field.dependsOn.value) depStyle = "display:none;";
         }
 
+        const hasEmp = window.DashuParamGuide && window.DashuParamGuide.hasEmpiricalEvidence ? window.DashuParamGuide.hasEmpiricalEvidence(key) : false;
+
         return `
           <div class="param-field" id="field-box-${key.replace(/\./g, '_')}" style="${depStyle}">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-              <label style="font-weight:600;font-size:13px;color:var(--ink);">${field.label}</label>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <label style="font-weight:600;font-size:13px;color:var(--ink);">${field.label}</label>
+                <button type="button" class="btn-param-guide" data-guide-key="${key}">
+                  ${hasEmp ? '规则与实证 ↗' : '规则说明 ↗'}
+                </button>
+              </div>
               <span class="param-diff-tag" id="diff-tag-${key.replace(/\./g, '_')}" style="display:none;">已偏离</span>
             </div>
             ${inputHtml}
@@ -393,41 +401,7 @@
         `;
       }
 
-      function initParamControls() {
-        commonContainer.innerHTML = STRATEGY_PARAM_META.common.map(renderParamField).join("");
-        advancedContainer.innerHTML = STRATEGY_PARAM_META.advanced.map(renderParamField).join("");
-
-        // 绑定所有控件的 change / input 事件
-        document.querySelectorAll(".param-input").forEach(input => {
-          input.addEventListener("change", handleParamChange);
-          if (input.dataset.type === "number") {
-            input.addEventListener("input", handleParamChange);
-          }
-        });
-
-        refreshParamStatus();
-      }
-
-      function handleParamChange(e) {
-        const key = e.target.dataset.key;
-        const type = e.target.dataset.type;
-        let val;
-
-        if (type === "boolean") {
-          val = e.target.value === "true";
-        } else if (type === "number") {
-          if (key === "rebalance_sell_buffer_ratio") {
-            val = (parseFloat(e.target.value) / 100).toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
-          } else {
-            val = e.target.value ? Number(e.target.value) : "";
-          }
-        } else {
-          val = e.target.value;
-        }
-
-        currentParams[key] = val;
-
-        // 联动条件处理：
+      function applyConditionalRules() {
         // 1. rules.P.TARGET.SELL === true 时显示 rebalance_sell_buffer_ratio
         const sellBox = document.getElementById("field-box-rebalance_sell_buffer_ratio");
         if (sellBox) {
@@ -461,7 +435,78 @@
               : "单只个股至少分得行业预算的最低比例（如 25% 对应最多选拔 4 只龙头）";
           }
         }
+      }
 
+      function initParamControls() {
+        commonContainer.innerHTML = STRATEGY_PARAM_META.common.map(renderParamField).join("");
+        advancedContainer.innerHTML = STRATEGY_PARAM_META.advanced.map(renderParamField).join("");
+
+        // 绑定所有控件的 change / input 事件
+        document.querySelectorAll(".param-input").forEach(input => {
+          input.addEventListener("change", handleParamChange);
+          if (input.dataset.type === "number") {
+            input.addEventListener("input", handleParamChange);
+          }
+        });
+
+        // 绑定规则与实证微入口按钮
+        document.querySelectorAll(".btn-param-guide").forEach(btn => {
+          btn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const key = btn.getAttribute("data-guide-key");
+            if (window.DashuParamGuide && window.DashuParamGuide.openParamGuideModal) {
+              window.DashuParamGuide.openParamGuideModal(key, {
+                currentVal: currentParams[key],
+                defaultVal: (PRESET_PARAM_DEFAULTS[selectedStrategyCode] || {})[key],
+                onApply: (appliedVal) => {
+                  currentParams[key] = appliedVal;
+                  const targetInput = document.querySelector(`.param-input[data-key="${key}"]`);
+                  if (targetInput) {
+                    if (targetInput.dataset.type === "number") {
+                      if (key === "rebalance_sell_buffer_ratio") {
+                        targetInput.value = (parseFloat(appliedVal) * 100).toFixed(1).replace(/\.0$/, "");
+                      } else {
+                        targetInput.value = appliedVal;
+                      }
+                    } else if (targetInput.dataset.type === "boolean") {
+                      targetInput.value = appliedVal ? "true" : "false";
+                    } else {
+                      targetInput.value = String(appliedVal);
+                    }
+                  }
+                  applyConditionalRules();
+                  refreshParamStatus();
+                }
+              });
+            }
+          });
+        });
+
+        applyConditionalRules();
+        refreshParamStatus();
+      }
+
+      function handleParamChange(e) {
+        const key = e.target.dataset.key;
+        const type = e.target.dataset.type;
+        let val;
+
+        if (type === "boolean") {
+          val = e.target.value === "true";
+        } else if (type === "number") {
+          if (key === "rebalance_sell_buffer_ratio") {
+            val = (parseFloat(e.target.value) / 100).toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+          } else {
+            val = e.target.value ? Number(e.target.value) : "";
+          }
+        } else {
+          val = e.target.value;
+        }
+
+        currentParams[key] = val;
+
+        applyConditionalRules();
         refreshParamStatus();
       }
 

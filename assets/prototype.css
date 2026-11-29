@@ -512,14 +512,26 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
 /* ==========================================================================
    策略实证大弹窗与报告精读视图 (Strategy Evidence & Report Viewer)
    ========================================================================== */
-.evidence-modal-backdrop,
-.evidence-reader-backdrop {
+.evidence-modal-backdrop {
   position: fixed;
   inset: 0;
   background: rgba(10, 25, 20, 0.55);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.evidence-reader-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 25, 20, 0.65);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  z-index: 1100;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1260,3 +1272,46 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
     margin-top: 6px;
   }
 }
+
+/* 参数规则与实证微入口按钮 */
+.btn-param-guide {
+  font-size: 11px;
+  padding: 2px 7px;
+  color: var(--green, #176043);
+  background: var(--green-soft, #e6f4ee);
+  border: 1px solid #c2e2d4;
+  border-radius: 4px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.3;
+  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.btn-param-guide:hover {
+  background: var(--green, #176043);
+  color: #fff;
+}
+
+/* 宏观仓位曲线 SVG 图表卡片 */
+.param-guide-chart-box {
+  background: #f7faf9;
+  border: 1px solid var(--line, #e2e8e5);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+}
+
+.param-guide-chart-box svg {
+  user-select: none;
+}
+
+/* 选项行采用按钮 */
+.btn-apply-param-opt {
+  font-size: 11px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+

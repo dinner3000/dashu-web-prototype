@@ -417,6 +417,241 @@ PYTHONPATH=src .venv/bin/python -m dashu.cli describe-strategy \\
   --strategy-config configs/research/dashu-cost-ranked-compact-025-pe-ttm-s7cap.yaml \\
   --format markdown</code></pre>
       `
+    },
+    "allocation-profile-report": {
+      title: "原著整体配置方案一至四三窗实证对比报告 (2026-10-21)",
+      meta: "状态：19 次独立运行经济路径与账务验收通过 | 类别：宏观仓位方案专项实证",
+      sourcePath: "docs/50-verification/allocation-profile-comparison-20261021.md",
+      nav: [
+        { id: "sec-alloc-bg", title: "1. 实验范围与比对基线" },
+        { id: "sec-alloc-results", title: "2. 三窗主排名与收益/回撤矩阵" },
+        { id: "sec-alloc-sharpe", title: "3. 风险调整夏普率分析" },
+        { id: "sec-alloc-cpi", title: "4. CPI 与全市场基准检验" }
+      ],
+      contentHtml: `
+        <h3 id="sec-alloc-bg">1. 实验范围与比对基线</h3>
+        <p>固定动态全 A、每窗初始现金 ¥1,000,000、空仓、3% 缓冲、B4 严格 <code>PE &lt; 20</code>。比较六组：方案一组合减仓 ON/OFF、方案二 OFF、方案三 OFF、方案四 95% OFF、方案四 100% OFF。覆盖 2006–2010（大牛市+大腰斩+强反转）、2011–2015（慢熊+疯牛+股灾）、2021–2025（注册制严退市）三大典型体制窗口，共 19 次独立账户完整核算。</p>
+
+        <h3 id="sec-alloc-results">2. 三窗主排名与收益/回撤矩阵</h3>
+        <p>主排名按三个窗口等权算术平均年化收益（单位：%）：</p>
+        <div class="evidence-table-wrap">
+          <table class="evidence-subtable">
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>配置方案</th>
+                <th>2006–10</th>
+                <th>2011–15</th>
+                <th>2021–25</th>
+                <th>三窗均值</th>
+                <th>最深回撤</th>
+                <th>平均夏普 (Rf=0)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="highlight-row">
+                <td>1</td>
+                <td><strong>方案四 100% OFF</strong></td>
+                <td>23.47%</td>
+                <td>10.08%</td>
+                <td>9.80%</td>
+                <td><strong>14.45%</strong></td>
+                <td>-19.58%</td>
+                <td>1.2144</td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td>方案四 95% OFF</td>
+                <td>22.94%</td>
+                <td>10.08%</td>
+                <td>9.61%</td>
+                <td>14.21%</td>
+                <td>-18.52%</td>
+                <td>1.2166</td>
+              </tr>
+              <tr class="highlight-row">
+                <td>3</td>
+                <td><strong>方案三 OFF (夏普最优)</strong></td>
+                <td>21.68%</td>
+                <td>10.08%</td>
+                <td>9.61%</td>
+                <td>13.79%</td>
+                <td><strong>-16.75%</strong></td>
+                <td><strong>1.2216</strong></td>
+              </tr>
+              <tr>
+                <td>4</td>
+                <td>方案二 OFF</td>
+                <td>20.54%</td>
+                <td>10.08%</td>
+                <td>9.55%</td>
+                <td>13.39%</td>
+                <td>-16.83%</td>
+                <td>1.2175</td>
+              </tr>
+              <tr>
+                <td>5</td>
+                <td>方案一 OFF (原著基准)</td>
+                <td>19.13%</td>
+                <td>10.08%</td>
+                <td>7.40%</td>
+                <td>12.20%</td>
+                <td>-15.72%</td>
+                <td>1.1816</td>
+              </tr>
+              <tr>
+                <td>6</td>
+                <td>方案一 ON (开启组合卖出)</td>
+                <td>9.20%</td>
+                <td>9.24%</td>
+                <td>6.29%</td>
+                <td>8.24%</td>
+                <td>-16.12%</td>
+                <td>1.0064</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="text-muted"><small>注：2011–2015 期间五个 OFF 配置的交易和权益结果相同，说明在该区间未形成路径分叉。</small></p>
+
+        <h3 id="sec-alloc-sharpe">3. 风险调整夏普率分析</h3>
+        <p>方案四 100% 在候选收益中排名第一，但相对方案四 95% 的三窗均值优势仅 0.24 个百分点，且 2006–2010 最大回撤加深 1.06 个百分点；方案三的平均夏普率达到 <strong>1.2216</strong>，为全场风险收益性价比最高。</p>
+
+        <h3 id="sec-alloc-cpi">4. CPI 与全市场基准检验</h3>
+        <p>六组配置在三个窗口均大幅跑赢 CPI，但仅在 2021–2025 跑赢全市场中证全指（H00985）。因此方案选择属于收益与回撤容忍度的个性化权衡。</p>
+      `
+    },
+    "portfolio-sell-report": {
+      title: "S6/S9 组合超额卖出 26 年全历史影响对比报告 (2026-10-15)",
+      meta: "状态：6,482 交易日对账全部通过 | 类别：风控与超额卖出专项实证",
+      sourcePath: "docs/50-verification/s6-s9-portfolio-sell-full-history-20261015.md",
+      nav: [
+        { id: "sec-sell-summary", title: "1. 核心结论与收益/回撤取舍" },
+        { id: "sec-sell-full", title: "2. 26 年全窗口核心指标对照" },
+        { id: "sec-sell-phases", title: "3. 连续账户五阶段表现分解" },
+        { id: "sec-sell-advice", title: "4. 实操决策与默认配置建议" }
+      ],
+      contentHtml: `
+        <h3 id="sec-sell-summary">1. 核心结论与收益/回撤取舍</h3>
+        <p>主窗口两组完整完成 2000-01-04 至 2026-09-30 共 6,482 个交易日流式核算。唯一配置差异是 OFF 组关闭 <code>S6_S9_PORTFOLIO_SELL</code>（组合超额卖出）。</p>
+        <div class="evidence-callout warning">
+          <strong>关键权衡：</strong> 关闭组合减仓后，期末权益高出 <strong>¥101,965.48</strong>（累计收益 +147.90% vs +45.94%），但最大回撤从 <strong>-7.37%</strong> 大幅恶化到 <strong>-26.04%</strong>，年化波动从 2.39% 升至 6.85%。
+        </div>
+
+        <h3 id="sec-sell-full">2. 26 年全窗口核心指标对照</h3>
+        <div class="evidence-table-wrap">
+          <table class="evidence-subtable">
+            <thead>
+              <tr>
+                <th>指标</th>
+                <th>ON：超额卖出开启</th>
+                <th>OFF：超额卖出关闭 (默认)</th>
+                <th>差异 (OFF - ON)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>期末权益 (初始10万)</td><td>¥145,936.73</td><td><strong>¥247,902.21</strong></td><td>+¥101,965.48</td></tr>
+              <tr><td>累计收益</td><td>+45.94%</td><td><strong>+147.90%</strong></td><td>+101.97 个百分点</td></tr>
+              <tr><td>年化收益</td><td>+1.48%</td><td><strong>+3.59%</strong></td><td>+2.11 个百分点</td></tr>
+              <tr><td>最大回撤</td><td><strong>-7.37% (极度稳健)</strong></td><td>-26.04%</td><td>恶化 18.67 个百分点</td></tr>
+              <tr><td>平均股票仓位</td><td>3.96%</td><td>25.07%</td><td>+21.11 个百分点</td></tr>
+              <tr><td>成交笔数 (Fill)</td><td>987 笔</td><td>308 笔</td><td>-679 笔 (-68.8%)</td></tr>
+              <tr><td>交易总费用</td><td>¥5,504.07</td><td><strong>¥1,720.73</strong></td><td>-¥3,783.34 (-68.7%)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="sec-sell-phases">3. 连续账户五阶段表现分解</h3>
+        <p>关闭组合减仓的收益优势主要集中在 2006–2010 大牛市阶段（+112.78% vs +22.93%），但在 2016–2020 蓝筹结构市期间关闭组收益反而为负（-2.44% vs +3.40%），且回撤更深（-11.07% vs -1.86%）。</p>
+
+        <h3 id="sec-sell-advice">4. 实操决策与默认配置建议</h3>
+        <p>追求极致回撤控制、资金保全的投资者建议保持开启；接受正常市场波动以追求更高复合回报的投资者建议保持关闭（默认）。</p>
+      `
+    },
+    "capital-cost-model-report": {
+      title: "计划资金占资口径 D6 三窗比较报告 (2026-10-24)",
+      meta: "状态：7/7 次五年独立核算 PASSED | 类别：资本预算模型专项实证",
+      sourcePath: "docs/50-verification/capital-budget-cost-model-d6-20261024.md",
+      nav: [
+        { id: "sec-cost-summary", title: "1. 结论摘要与核心取舍" },
+        { id: "sec-cost-table", title: "2. 三窗收益、回撤与费用总表" },
+        { id: "sec-cost-reinvest", title: "3. 2025 统一资金复投验收印证" }
+      ],
+      contentHtml: `
+        <h3 id="sec-cost-summary">1. 结论摘要与核心取舍</h3>
+        <p>在 2006–2010、2011–2015、2021–2025 三个独立空仓窗口中，唯一改变 <code>capital_budget_model</code>（<code>REALIZED_CAPITAL_COST</code> 实际资本成本法 vs <code>MARKET_VALUE</code> 持仓市值法）。</p>
+        <p><strong>实证结论：</strong> 实际资本成本法降低了平均股票仓位、周转、费用和最大回撤，三窗等权平均年化为 <strong>6.46%</strong>（市值法 8.24%），但平均夏普率反超（<strong>1.043 vs 1.006</strong>），总费用大幅降低 <strong>42.1%</strong>。</p>
+
+        <h3 id="sec-cost-table">2. 三窗收益、回撤与费用总表</h3>
+        <div class="evidence-table-wrap">
+          <table class="evidence-subtable">
+            <thead>
+              <tr>
+                <th>指标</th>
+                <th>持仓市值法 (MARKET_VALUE)</th>
+                <th>资本成本法 (REALIZED_CAPITAL_COST)</th>
+                <th>差额变动</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>三窗等权平均年化</td><td><strong>8.24%</strong></td><td>6.46%</td><td>-1.78 个百分点</td></tr>
+              <tr><td>三窗等权平均夏普</td><td>1.006</td><td><strong>1.043 (更优)</strong></td><td>+0.036</td></tr>
+              <tr><td>平均持仓仓位</td><td>31.37%</td><td>27.87%</td><td>-3.50 个百分点</td></tr>
+              <tr><td>2006–10 最大回撤</td><td>-10.37%</td><td><strong>-3.05% (显著改善)</strong></td><td>改善 7.32 个百分点</td></tr>
+              <tr><td>2021–25 最大回撤</td><td>-16.12%</td><td><strong>-13.39%</strong></td><td>改善 2.73 个百分点</td></tr>
+              <tr><td>总成交周转</td><td>¥15.65m</td><td><strong>¥9.83m</strong></td><td>-37.2%</td></tr>
+              <tr><td>总交易费用</td><td>¥24,147</td><td><strong>¥13,971</strong></td><td>-42.1% (大幅节约)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="sec-cost-reinvest">3. 2025 统一资金复投验收印证</h3>
+        <p>2026-11-16 统一资金验收进一步证实，成本法在 2025 全年累计收益 7.23%（回撤 -3.85%），落袋盈利自动滚存，适合严谨控制实盘摩擦成本的个人实操账户。</p>
+      `
+    },
+    "s7-risk-tradeoff-report": {
+      title: "B1 专属 S7 极值门禁收益与回撤交换审阅报告 (2026-10-30)",
+      meta: "状态：2016–2020 共同区间权益桥分解完成 | 类别：极值门禁风险收益审阅",
+      sourcePath: "docs/50-verification/s7-b1-risk-tradeoff-review-20261030.md",
+      nav: [
+        { id: "sec-s7-tradeoff", title: "1. 2018 熊市共同区间回撤交换" },
+        { id: "sec-s7-path", title: "2. 2016–2020 年度路径演进" },
+        { id: "sec-s7-bubble", title: "3. 极值泡沫熔断有效性" }
+      ],
+      contentHtml: `
+        <h3 id="sec-s7-tradeoff">1. 2018 熊市共同区间回撤交换</h3>
+        <p>针对 2018-01-26 至 2018-10-18 熊市单边下行区间（共 173 个交易日）进行权益桥深度分解：</p>
+        <div class="evidence-table-wrap">
+          <table class="evidence-subtable">
+            <thead>
+              <tr>
+                <th>指标</th>
+                <th>S7 标准门禁 (ALLOW_QUALIFIED_B1)</th>
+                <th>合格 B1 豁免极值门禁 (rc-v2 采用)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>区间收益 (熊市单边跌)</td><td><strong>-8.72%</strong></td><td>-22.38%</td></tr>
+              <tr><td>平均持仓股票数</td><td>19.18 只</td><td>193.32 只</td></tr>
+              <tr><td>期末现金留存</td><td>¥511,227.36</td><td>¥77,298.89</td></tr>
+              <tr><td>负贡献股票只数</td><td>28 只</td><td>252 只</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 id="sec-s7-path">2. 2016–2020 年度路径演进</h3>
+        <p>合格 B1 虽在 2018 年回撤加大，但在 2016、2017、2019、2020 四个恢复年份大幅跑赢：</p>
+        <ul>
+          <li><strong>2016 年</strong>：+4.85% vs +0.53%</li>
+          <li><strong>2017 年</strong>：+8.69% vs +0.77%</li>
+          <li><strong>2018 年</strong>：-14.11% vs -4.89%</li>
+          <li><strong>2019 年</strong>：+21.27% vs +10.15%</li>
+          <li><strong>2020 年</strong>：+10.74% vs +2.56%</li>
+        </ul>
+
+        <h3 id="sec-s7-bubble">3. 极值泡沫熔断有效性</h3>
+        <p>在 rc-v2 中，通过 <code>ALLOW_QUALIFIED_B1_BELOW_EXTREME</code> 设定，在保留低估弹性同时，对行业整体 PB≥4.0 或 PE≥50 的非理性泡沫实施绝对开仓熔断，21 年累计成功拦截 76,760 次极值风险，达成收益与防范系统性踩雷的最佳平衡。</p>
+      `
     }
   };
 
@@ -515,6 +750,10 @@ PYTHONPATH=src .venv/bin/python -m dashu.cli describe-strategy \\
                   <option value="ablation-verification-report">五年消融与避雷名单比对报告</option>
                   <option value="param-tuning-plan">大数B1分配与PE-TTM调优计划</option>
                   <option value="preset-guide-manual">研报预设导航与配置白皮书</option>
+                  <option value="allocation-profile-report">宏观整体配置方案三窗对比报告</option>
+                  <option value="portfolio-sell-report">S6/S9组合超额卖出全历史报告</option>
+                  <option value="capital-cost-model-report">计划资金占资口径比较报告</option>
+                  <option value="s7-risk-tradeoff-report">B1专属S7门禁收益回撤审阅报告</option>
                 </select>
               </div>
               <button type="button" class="evidence-close-btn" id="btn-reader-close" aria-label="关闭阅读器">×</button>
@@ -948,9 +1187,12 @@ PYTHONPATH=src .venv/bin/python -m dashu.cli describe-strategy \\
     const readerEl = document.getElementById("dashu-report-reader-root");
     if (readerEl) {
       readerEl.style.display = "none";
-      // 如果大弹窗依然开着就保持 hidden，否则恢复
+      // 如果大弹窗或参数弹窗依然开着就保持 hidden，否则恢复
       const modalEl = document.getElementById("dashu-evidence-modal-root");
-      if (!modalEl || modalEl.style.display === "none") {
+      const paramGuideModal = document.getElementById("dashu-param-guide-modal-root");
+      const isModalOpen = (modalEl && modalEl.style.display !== "none") ||
+                          (paramGuideModal && paramGuideModal.style.display !== "none");
+      if (!isModalOpen) {
         document.body.style.overflow = "";
       }
     }

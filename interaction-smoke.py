@@ -271,11 +271,50 @@ def main():
         assert page.locator("#step-pane-2").is_visible()
         assert "完全沿用 rc-v2 标准实证参数" in page.locator("#param-status-text").inner_text()
 
+        # 检查 L1 下拉选项文本是否包含关键数值规则
+        alloc_options = page.locator("select.param-input[data-key='allocation_profile'] option").all_inner_texts()
+        assert any("PB≤1.3/PE≤13" in opt for opt in alloc_options), "Allocation profile option missing numerical anchor"
+
+        # 测试 L2 宏观仓位参数弹窗（规则、SVG 曲线图、真实三窗数据、穿透 L3 报告与采用此项）
+        guide_btn = page.locator(".btn-param-guide[data-guide-key='allocation_profile']")
+        assert "规则与实证" in guide_btn.inner_text()
+        guide_btn.click()
+        assert page.locator("#dashu-param-guide-modal-root").is_visible()
+        assert page.locator("#dashu-param-guide-modal-root svg").is_visible()
+        modal_text = page.locator("#dashu-param-guide-modal-root").inner_text()
+        assert "14.45%" in modal_text
+        assert "1.2216" in modal_text
+
+        # 穿透至 L3 原始报告阅读器并关闭
+        page.locator("#btn-guide-open-report").click()
+        assert page.locator("#dashu-report-reader-root").is_visible()
+        assert "原著整体配置方案" in page.locator("#evidence-reader-title").inner_text()
+        page.locator("#btn-reader-close").click()
+        assert not page.locator("#dashu-report-reader-root").is_visible()
+        assert page.locator("#dashu-param-guide-modal-root").is_visible()
+
+        # 在弹窗内点击「采用此项」选择方案三
+        page.locator(".btn-apply-param-opt[data-apply-val='ORIGINAL_SCHEME_3']").click()
+        assert not page.locator("#dashu-param-guide-modal-root").is_visible()
+        assert page.locator("select.param-input[data-key='allocation_profile']").input_value() == "ORIGINAL_SCHEME_3"
+        assert "已修改 1 项" in page.locator("#param-status-text").inner_text()
+
+        # 测试无独立消融报告参数（sell_scheme）弹窗的诚实提示与无报告按钮
+        sell_guide_btn = page.locator(".btn-param-guide[data-guide-key='sell_scheme']")
+        assert "规则说明" in sell_guide_btn.inner_text()
+        sell_guide_btn.click()
+        assert page.locator("#dashu-param-guide-modal-root").is_visible()
+        sell_modal_text = page.locator("#dashu-param-guide-modal-root").inner_text()
+        assert "暂无单因子历史回测对比" in sell_modal_text
+        assert not page.locator("#btn-guide-open-report").is_visible()
+        page.locator("#btn-close-param-guide").click()
+        assert not page.locator("#dashu-param-guide-modal-root").is_visible()
+
         # 修改常用参数 profit_reinvestment 验证状态条与高亮联动
         profit_select = page.locator("select.param-input[data-key='profit_reinvestment']")
         profit_select.select_option("false")
         profit_select.dispatch_event("change")
-        assert "已修改 1 项" in page.locator("#param-status-text").inner_text()
+        assert "已修改 2 项" in page.locator("#param-status-text").inner_text()
         assert page.locator("#field-box-profit_reinvestment").evaluate("el => el.classList.contains('param-modified')")
 
         # 验证超额卖出开关联动显示/隐藏缓冲比例
@@ -421,9 +460,16 @@ def main():
             mob_page.locator("#tab-btn-accounts").click()
             assert mob_page.locator("#accounts-mobile-list .m-card").count() == 3
 
-            # setup.html: 第三步模式卡单列大卡 (>=280px) + 输入字号 >=16px 防 iOS 缩放
+            # setup.html: 第二步参数弹窗无横向溢出 + 第三步模式卡单列大卡 (>=280px) + 输入字号 >=16px 防 iOS 缩放
             mob_page.goto(BASE + "setup.html", wait_until="domcontentloaded")
             mob_page.locator("#btn-next-step-1").click()
+            mob_page.locator(".btn-param-guide[data-guide-key='allocation_profile']").click()
+            assert mob_page.locator("#dashu-param-guide-modal-root").is_visible()
+            mob_modal_overflow = mob_page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+            assert not mob_modal_overflow, f"Mobile {vp['width']} param guide modal horizontal overflow"
+            mob_page.locator("#btn-close-param-guide").click()
+            assert not mob_page.locator("#dashu-param-guide-modal-root").is_visible()
+
             mob_page.locator("#btn-next-step-2").click()
             mode_w = mob_page.evaluate("document.querySelector('.mode-card-option').getBoundingClientRect().width")
             assert mode_w >= 280, f"Setup step3 mode card too narrow on mobile: {mode_w}"

@@ -115,13 +115,13 @@
         key: "allocation_profile",
         label: "宏观目标仓位方案",
         type: "select",
-        desc: "基于全市场估值插值计算整体目标仓位曲线（表3-1变体）",
+        desc: "高位统一按 PB≥2.5 或 PE≥25 降至 50%；差异在于低估满仓门槛与 90%/100% 上限（点击右侧查看曲线与实证）",
         options: [
-          { value: "ORIGINAL_SCHEME_4_P100", label: "方案四 100% (默认 · 极限低估达 100% 仓位)" },
-          { value: "ORIGINAL_SCHEME_4", label: "方案四 (目标仓位上限 90%)" },
-          { value: "ORIGINAL_SCHEME_3", label: "方案三 (偏稳健型目标仓位)" },
-          { value: "ORIGINAL_SCHEME_2", label: "方案二 (均衡型目标仓位)" },
-          { value: "ORIGINAL_SCHEME_1", label: "方案一 (原著经典目标仓位)" }
+          { value: "ORIGINAL_SCHEME_4_P100", label: "方案四 100% · 低估 PB≤1.5/PE≤15 达 100% (上限 100%，默认推荐)" },
+          { value: "ORIGINAL_SCHEME_4", label: "方案四 95% · 低估 PB≤1.5/PE≤15 达 95% (上限 90%)" },
+          { value: "ORIGINAL_SCHEME_3", label: "方案三 · 低估 PB≤1.3/PE≤13 达 95% (上限 90%，夏普最优)" },
+          { value: "ORIGINAL_SCHEME_2", label: "方案二 · 低估 PB≤1.2/PE≤12 达 95% (上限 90%)" },
+          { value: "ORIGINAL_SCHEME_1", label: "方案一 · 低估 PB≤1.0/PE≤10 达 95% (上限 90%，原著经典)" }
         ]
       },
       {
