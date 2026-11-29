@@ -66,7 +66,7 @@
         </div>
         <div class="cap-mode-switch" role="tablist" aria-label="资金全景视图切换">
           <button type="button" class="cap-mode-btn active" id="btn-cap-view-a" role="tab" aria-selected="true" aria-controls="cap-pane-a">方案 A · 资金水位条</button>
-          <button type="button" class="cap-mode-btn" id="btn-cap-view-b" role="tab" aria-selected="false" aria-controls="cap-pane-b">方案 B · 瀑布与表盘</button>
+          <button type="button" class="cap-mode-btn" id="btn-cap-view-b" role="tab" aria-selected="false" aria-controls="cap-pane-b">方案 B · 双柱与表盘</button>
         </div>
       </div>
 
@@ -169,15 +169,19 @@
         </div>
       </div>
 
-      <!-- 方案 B：三阶瀑布流向图 + 半圆仓位表盘 -->
+      <!-- 方案 B：来源与分配双柱对照图 + 半圆仓位表盘 -->
       <div id="cap-pane-b" role="tabpanel" aria-labelledby="btn-cap-view-b" hidden>
         <div class="cap-b-grid">
           <div class="cap-b-box">
             <div>
-              <h4>资金流向三阶瀑布图</h4>
-              <p class="cap-b-desc">来源形成总盘 ➔ 总盘拆解为已投成本、可买余量与仓位保护留存</p>
+              <h4>资金来源与分配双柱对照图</h4>
+              <p class="cap-b-desc">两柱总高严格相等 · 各分项按底部算式从左到右对应柱内从下到上排列</p>
             </div>
             <div id="cap-waterfall-svg-wrap"></div>
+            <div class="cap-b-formulas">
+              <div><strong>来源算式 (下→上)：</strong>当前规划 = <span class="cap-b-swatch" style="background:#3c6e61;"></span>固定预算 + <span class="cap-b-swatch" style="background:#28a745;"></span>盈利</div>
+              <div><strong>分配算式 (下→上)：</strong>当前规划 = <span class="cap-b-swatch" style="background:#176b55;"></span>已投成本 + <span class="cap-b-swatch" style="background:#c3e8d5;border:1px solid #8fc9ab;"></span>可买余量 <span style="color:var(--gold);font-weight:600;">(达 80% 水位线)</span> + <span class="cap-b-swatch" style="background:#e3e9e5;border:1px dashed #9aa8a3;"></span>保护留存</div>
+            </div>
           </div>
 
           <div class="cap-b-box">
@@ -449,74 +453,109 @@
       if (stratCount === 0 && exemptCount === 0) pillsHtml = `<div class="cap-pos-seg" style="background:#e0e5e2;text-align:center;font-size:10px;color:var(--muted);line-height:10px;">空仓</div>`;
       posPillsWrap.innerHTML = pillsHtml;
 
-      // 渲染方案 B：SVG 瀑布流向图 + 半圆弧仓位仪表盘
+      // 渲染方案 B：SVG 双柱对照图 + 半圆弧仓位仪表盘
       function renderPlanBSvg() {
-        // 1. 瀑布图
+        // 1. 双柱对照图 (五通道外引线 + 80% 水位线置顶)
         const wfWrap = document.getElementById("cap-waterfall-svg-wrap");
-        const W1 = 440, H1 = 180;
-        const bL = 36, bR = 16, bT = 20, bB = 28;
-        const pw = W1 - bL - bR, ph = H1 - bT - bB;
-        const maxVal = Math.max(totalCap * 1.1, 100000);
-        const yCoord = (v) => bT + (1 - (v / maxVal)) * ph;
+        const W1 = 460, H1 = 196;
+        const colW = 68;
+        const yTop = 28, yBot = 168, colH = 140; // 柱高 140px
+        const xL = 120; // 左柱 [120..188]
+        const xR = 272; // 右柱 [272..340]
+        const yLimit = yBot - colH * targetRatio; // 80% 水位线
 
-        // 4根柱子: 1.固定预算 2.历史盈利 3.当前总盘 4.已投+可买+留存
-        const colW = 60;
-        const gap = (pw - colW * 4) / 3;
-        const x1 = bL;
-        const x2 = x1 + colW + gap;
-        const x3 = x2 + colW + gap;
-        const x4 = x3 + colW + gap;
+        // 左柱各分段高 (下: 固定预算, 上: +盈利)
+        const hPrin = (colH * principalPct) / 100;
+        const hProf = colH - hPrin;
+        const yPrin = yBot - hPrin;
 
-        const yZero = yCoord(0);
-        const yPlan = yCoord(planningCap);
-        const yTot = yCoord(totalCap);
-        const yInv = yCoord(investedCost);
-        const yHead = yCoord(investedCost + headroom);
+        // 右柱各分段高 (下: 已投成本, 中: 可买余量, 上: 保护留存)
+        const hInv = (colH * investedPct) / 100;
+        const hHead = (colH * headroomPct) / 100;
+        const hRes = Math.max(0, colH - hInv - hHead);
+        const yInv = yBot - hInv;
+        const yHead = yBot - hInv - hHead; // 恰好落在 yLimit 水位线处
 
-        const svgWaterfall = `
-          <svg class="cap-b-svg" viewBox="0 0 ${W1} ${H1}" role="img" aria-label="资金瀑布流向图">
-            <!-- 80% 目标线 -->
-            <line x1="${bL}" y1="${yCoord(targetLimitAmt).toFixed(1)}" x2="${W1-bR}" y2="${yCoord(targetLimitAmt).toFixed(1)}" stroke="#a97824" stroke-width="1.2" stroke-dasharray="4 3" />
-            <text x="${W1-bR}" y="${(yCoord(targetLimitAmt) - 4).toFixed(1)}" text-anchor="end" font-size="9" fill="#a97824">80% 目标线 (${(targetLimitAmt/10000).toFixed(1)}w)</text>
+        // 标签 Y 坐标与最小间距平滑计算
+        const prinYMid = yBot - hPrin / 2;
+        const profYMid = Math.min(prinYMid - 26, yTop + Math.max(10, hProf / 2));
 
-            <!-- 柱1: 固定预算 -->
-            <rect x="${x1}" y="${yPlan.toFixed(1)}" width="${colW}" height="${(yZero - yPlan).toFixed(1)}" fill="#3c6e61" rx="4" />
-            <text x="${x1 + colW/2}" y="${(yPlan - 5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="#3c6e61">${(planningCap/10000).toFixed(0)}w</text>
-            <text x="${x1 + colW/2}" y="${H1 - 8}" text-anchor="middle" font-size="10" fill="#6f807c">固定预算</text>
+        const invYMid = yBot - Math.max(12, hInv / 2);
+        const headYMid = Math.min(invYMid - 28, yHead + Math.max(10, hHead / 2));
+        const resYMid = Math.min(headYMid - 28, yTop + Math.max(10, hRes / 2));
 
-            <!-- 连线 1 -> 2 -->
-            <line x1="${x1 + colW}" y1="${yPlan.toFixed(1)}" x2="${x2}" y2="${yPlan.toFixed(1)}" stroke="#b0c4b8" stroke-width="1" stroke-dasharray="2 2" />
+        const svgDualCol = `
+          <svg class="cap-b-svg" viewBox="0 0 ${W1} ${H1}" role="img" aria-label="资金来源与分配双柱对照图">
+            <defs>
+              <pattern id="pat-b-reserve" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="8" height="8" fill="#e8eee9" />
+                <line x1="0" y1="0" x2="0" y2="8" stroke="#cfdbd3" stroke-width="2.5" />
+              </pattern>
+            </defs>
 
-            <!-- 柱2: 历史盈利 (浮空柱) -->
-            <rect x="${x2}" y="${yTot.toFixed(1)}" width="${colW}" height="${Math.max(2, (yPlan - yTot)).toFixed(1)}" fill="#28a745" rx="4" />
-            <text x="${x2 + colW/2}" y="${(yTot - 5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="#28a745">+${(realizedProfit/10000).toFixed(1)}w</text>
-            <text x="${x2 + colW/2}" y="${H1 - 8}" text-anchor="middle" font-size="10" fill="#6f807c">+盈利</text>
+            <!-- 顶部等高连接辅助虚线与等号徽章 -->
+            <line x1="${xL + colW}" y1="${yTop}" x2="${xR}" y2="${yTop}" stroke="#c5d6cc" stroke-width="1.2" stroke-dasharray="3 3" />
+            <rect x="${(xL + colW + xR)/2 - 12}" y="${yTop - 9}" width="24" height="18" rx="4" fill="#fcfdfc" stroke="#c5d6cc" />
+            <text x="${(xL + colW + xR)/2}" y="${yTop + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#176b55">=</text>
 
-            <!-- 连线 2 -> 3 -->
-            <line x1="${x2 + colW}" y1="${yTot.toFixed(1)}" x2="${x3}" y2="${yTot.toFixed(1)}" stroke="#b0c4b8" stroke-width="1" stroke-dasharray="2 2" />
+            <!-- 柱底基线 -->
+            <line x1="40" y1="${yBot}" x2="${W1 - 40}" y2="${yBot}" stroke="#d3ded6" stroke-width="1.2" />
 
-            <!-- 柱3: 当前总规划资金 -->
-            <rect x="${x3}" y="${yTot.toFixed(1)}" width="${colW}" height="${(yZero - yTot).toFixed(1)}" fill="#104c3f" rx="4" />
-            <text x="${x3 + colW/2}" y="${(yTot - 5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#104c3f">${(totalCap/10000).toFixed(1)}w</text>
-            <text x="${x3 + colW/2}" y="${H1 - 8}" text-anchor="middle" font-size="10" font-weight="600" fill="#104c3f">当前规划</text>
+            <!-- 左柱：资金来源 (从下到上：固定预算 -> +盈利) -->
+            <!-- 段1：固定预算 -->
+            <rect x="${xL}" y="${yPrin.toFixed(1)}" width="${colW}" height="${hPrin.toFixed(1)}" fill="#3c6e61" rx="${hProf <= 0 ? 5 : '0 0 5 5'}" />
+            <!-- 段2：+盈利 -->
+            ${hProf > 0 ? `<rect x="${xL}" y="${yTop}" width="${colW}" height="${hProf.toFixed(1)}" fill="#28a745" rx="5 5 0 0" />` : ''}
 
-            <!-- 连线 3 -> 4 -->
-            <line x1="${x3 + colW}" y1="${yTot.toFixed(1)}" x2="${x4}" y2="${yTot.toFixed(1)}" stroke="#b0c4b8" stroke-width="1" stroke-dasharray="2 2" />
+            <!-- 右柱：资金分配 (从下到上：已投成本 -> 可买余量 -> 保护留存) -->
+            <!-- 段1：已投成本 -->
+            <rect x="${xR}" y="${yInv.toFixed(1)}" width="${colW}" height="${hInv.toFixed(1)}" fill="#176b55" rx="${(hHead <= 0 && hRes <= 0) ? 5 : '0 0 5 5'}" />
+            <!-- 段2：可买余量 -->
+            ${hHead > 0 ? `<rect x="${xR}" y="${yHead.toFixed(1)}" width="${colW}" height="${hHead.toFixed(1)}" fill="#c3e8d5" />` : ''}
+            <!-- 段3：保护留存 (80% 水位线以上) -->
+            ${hRes > 0 ? `<rect x="${xR}" y="${yTop}" width="${colW}" height="${hRes.toFixed(1)}" fill="url(#pat-b-reserve)" stroke="#c2d1c7" stroke-width="1" rx="5 5 0 0" />` : ''}
 
-            <!-- 柱4: 分解堆叠 (已投 + 可买 + 留存) -->
+            <!-- 柱顶总额标签 -->
+            <text x="${xL + colW/2}" y="${yTop - 12}" text-anchor="middle" font-size="11" font-weight="700" fill="#104c3f">¥${(totalCap/10000).toFixed(1)}w</text>
+            <text x="${xR + colW/2}" y="${yTop - 12}" text-anchor="middle" font-size="11" font-weight="700" fill="#104c3f">¥${(totalCap/10000).toFixed(1)}w</text>
+
+            <!-- 柱底名称标签 -->
+            <text x="${xL + colW/2}" y="${yBot + 18}" text-anchor="middle" font-size="11" font-weight="600" fill="#3c6e61">资金来源</text>
+            <text x="${xR + colW/2}" y="${yBot + 18}" text-anchor="middle" font-size="11" font-weight="600" fill="#176b55">资金去向与分配</text>
+
+            <!-- 左柱引线与文本标注 (指向左侧通道) -->
+            <!-- 固定预算 -->
+            <line x1="${xL - 4}" y1="${prinYMid.toFixed(1)}" x2="${xL - 18}" y2="${prinYMid.toFixed(1)}" stroke="#b0c4b8" stroke-width="1" />
+            <text x="${xL - 22}" y="${prinYMid - 3}" text-anchor="end" font-size="11" font-weight="600" fill="#3c6e61">固定计划预算</text>
+            <text x="${xL - 22}" y="${prinYMid + 11}" text-anchor="end" font-size="10" fill="#6f807c">¥${(planningCap/10000).toFixed(1)}w (${principalPct.toFixed(1)}%)</text>
+            <!-- 盈利 -->
+            <line x1="${xL - 4}" y1="${profYMid.toFixed(1)}" x2="${xL - 18}" y2="${profYMid.toFixed(1)}" stroke="#b0c4b8" stroke-width="1" />
+            <text x="${xL - 22}" y="${profYMid - 3}" text-anchor="end" font-size="11" font-weight="600" fill="#28a745">+已实现盈利</text>
+            <text x="${xL - 22}" y="${profYMid + 11}" text-anchor="end" font-size="10" fill="#6f807c">+¥${(realizedProfit/10000).toFixed(1)}w (${profitPct.toFixed(1)}%)</text>
+
+            <!-- 右柱引线与文本标注 (指向右侧通道) -->
             <!-- 保护留存 -->
-            <rect x="${x4}" y="${yTot.toFixed(1)}" width="${colW}" height="${Math.max(0, yHead - yTot).toFixed(1)}" fill="#e3e9e5" rx="4" />
+            <line x1="${xR + colW + 4}" y1="${resYMid.toFixed(1)}" x2="${xR + colW + 18}" y2="${resYMid.toFixed(1)}" stroke="#b0c4b8" stroke-width="1" />
+            <text x="${xR + colW + 22}" y="${resYMid - 3}" text-anchor="start" font-size="11" font-weight="600" fill="#6f807c">仓位保护留存</text>
+            <text x="${xR + colW + 22}" y="${resYMid + 11}" text-anchor="start" font-size="10" fill="#6f807c">¥${(reserveAmt/10000).toFixed(1)}w (${reservePct.toFixed(1)}%)</text>
             <!-- 可买余量 -->
-            <rect x="${x4}" y="${yHead.toFixed(1)}" width="${colW}" height="${Math.max(0, yInv - yHead).toFixed(1)}" fill="#c3e8d5" />
+            <line x1="${xR + colW + 4}" y1="${headYMid.toFixed(1)}" x2="${xR + colW + 18}" y2="${headYMid.toFixed(1)}" stroke="#75b394" stroke-width="1.2" />
+            <text x="${xR + colW + 22}" y="${headYMid - 3}" text-anchor="start" font-size="11" font-weight="700" fill="#176b55">今日可买余量</text>
+            <text x="${xR + colW + 22}" y="${headYMid + 11}" text-anchor="start" font-size="10" font-weight="600" fill="#176b55">¥${(headroom/10000).toFixed(1)}w (${headroomPct.toFixed(1)}%)</text>
             <!-- 已投成本 -->
-            <rect x="${x4}" y="${yInv.toFixed(1)}" width="${colW}" height="${Math.max(0, yZero - yInv).toFixed(1)}" fill="#176b55" />
-            <text x="${x4 + colW/2}" y="${(yTot - 5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="#176b55">拆解去向</text>
-            <text x="${x4 + colW/2}" y="${H1 - 8}" text-anchor="middle" font-size="10" fill="#6f807c">占用与余量</text>
+            <line x1="${xR + colW + 4}" y1="${invYMid.toFixed(1)}" x2="${xR + colW + 18}" y2="${invYMid.toFixed(1)}" stroke="#b0c4b8" stroke-width="1" />
+            <text x="${xR + colW + 22}" y="${invYMid - 3}" text-anchor="start" font-size="11" font-weight="600" fill="#176b55">已投入成本</text>
+            <text x="${xR + colW + 22}" y="${invYMid + 11}" text-anchor="start" font-size="10" fill="#6f807c">¥${(investedCost/10000).toFixed(1)}w (${investedPct.toFixed(1)}%)</text>
+
+            <!-- 80% 目标仓位水位线 (置于最顶层，彻底无遮挡) -->
+            <line x1="${xR - 16}" y1="${yLimit.toFixed(1)}" x2="${xR + colW + 10}" y2="${yLimit.toFixed(1)}" stroke="#a97824" stroke-width="2" stroke-dasharray="4 3" />
+            <rect x="${xR - 92}" y="${yLimit - 9}" width="72" height="18" rx="4" fill="#fbf5ea" stroke="#d5b87b" stroke-width="1" />
+            <text x="${xR - 56}" y="${yLimit + 4}" text-anchor="middle" font-size="10" font-weight="700" fill="#a97824">80% 水位线</text>
           </svg>
         `;
-        wfWrap.innerHTML = svgWaterfall;
+        wfWrap.innerHTML = svgDualCol;
 
-        // 2. 半圆仓位表盘
+        // 2. 半圆仓位表盘 (保持不变)
         const gaugeWrap = document.getElementById("cap-gauge-svg-wrap");
         const W2 = 280, H2 = 150;
         const cx = 140, cy = 125, r = 90, strokeW = 18;

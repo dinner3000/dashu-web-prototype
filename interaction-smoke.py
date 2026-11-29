@@ -106,6 +106,10 @@ def main():
         assert not page.locator("#cap-pane-a").is_visible()
         assert page.locator("#cap-waterfall-svg-wrap svg").count() == 1
         assert page.locator("#cap-gauge-svg-wrap svg").count() == 1
+        # 核验方案 B 双柱图 80% 水位线与底部算式
+        assert "80% 水位线" in page.locator("#cap-waterfall-svg-wrap").inner_text()
+        assert "当前规划 = 固定预算 + 盈利" in page.locator("#cap-pane-b").inner_text()
+        assert "当前规划 = 已投成本 + 可买余量" in page.locator("#cap-pane-b").inner_text()
         page.locator("#btn-cap-view-a").click()
         assert page.locator("#cap-pane-a").is_visible()
 

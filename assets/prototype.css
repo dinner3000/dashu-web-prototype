@@ -307,6 +307,9 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
 .cap-b-svg { width: 100%; height: auto; display: block; overflow: visible; }
 .cap-b-health-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 12px; }
 .cap-b-health-item { display: flex; justify-content: space-between; align-items: center; }
+.cap-b-formulas { margin-top: 10px; padding: 8px 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; line-height: 1.45; }
+.cap-b-formulas strong { color: var(--ink); }
+.cap-b-swatch { display: inline-block; width: 9px; height: 9px; border-radius: 2px; vertical-align: -1px; margin: 0 3px 0 2px; }
 
 @media (max-width: 860px) {
   html, body { overflow-x: hidden; width: 100%; }
