@@ -96,6 +96,22 @@ def main():
         assert "安全防线内" in page.locator("#kpi-cash-diff").inner_text()
         assert "自愈就绪" in page.locator("#kpi-policy-status").inner_text()
 
+        # (1.1) 组合净值曲线与执行偏差交互
+        assert page.locator("#nav-curve-section").is_visible()
+        assert page.locator("#nav-svg-container path[data-series='actual']").count() == 1
+        assert page.locator("#nav-svg-container path[data-series='shadow']").count() == 1
+        assert page.locator("#nav-svg-container path[data-series='hs300']").count() == 0
+        page.locator("#toggle-series-hs300").check()
+        assert page.locator("#nav-svg-container path[data-series='hs300']").count() == 1
+        page.locator("#toggle-series-shadow").uncheck()
+        assert page.locator("#nav-svg-container path[data-series='shadow']").count() == 0
+        page.locator("#toggle-series-shadow").check()
+        assert page.locator("#nav-svg-container path[data-series='shadow']").count() == 1
+        page.locator("#btn-refresh-shadow").click()
+        page.wait_for_function(
+            "document.getElementById('nav-shadow-badge')?.textContent?.includes('已缓存至最新')"
+        )
+
         # (2) 顶栏实例选择器切换
         switcher = page.locator("[data-global-instance-select]")
         assert switcher.count() == 1
@@ -103,6 +119,7 @@ def main():
         page.wait_for_url("**/home.html*instance=inst-empty*")
         assert "模拟跟单" in page.locator("#instance-header-title").inner_text()
         assert page.locator("#kpi-planning-capital").inner_text() == "¥1,000,000.00"
+        assert page.locator("#nav-empty-box").is_visible()
 
         # 切回晨星实盘
         page.locator("[data-global-instance-select]").select_option(value="inst-morning")
@@ -227,8 +244,11 @@ def main():
                 if overflow:
                     failures.append(f"mobile {vp['width']} {pname}: horizontal overflow detected")
 
-            # home.html: 顶栏胶囊 + Bottom Sheet 实例切换 + 移动卡片流（桌面表格隐藏）
+            # home.html: 顶栏胶囊 + Bottom Sheet 实例切换 + 移动卡片流（桌面表格隐藏）+ 净值曲线自适应
             mob_page.goto(BASE + "home.html", wait_until="domcontentloaded")
+            assert mob_page.locator("#nav-curve-section").is_visible()
+            nav_svg_box = mob_page.evaluate("document.querySelector('#nav-svg-container svg').getBoundingClientRect().width")
+            assert nav_svg_box <= vp["width"], f"Mobile NAV SVG overflow: {nav_svg_box} > {vp['width']}"
             assert mob_page.locator(".mobile-nav").is_visible()
             assert mob_page.locator(".mobile-nav a").count() == 4
             assert mob_page.locator(".mobile-instance-pill").is_visible()

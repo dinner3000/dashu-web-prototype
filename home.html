@@ -104,6 +104,81 @@
       </div>
     </section>
 
+    <!-- 组合净值曲线与执行偏差 -->
+    <section class="card-panel nav-chart-panel" id="nav-curve-section" aria-labelledby="nav-curve-title">
+      <div class="card-panel-header">
+        <div>
+          <h2 id="nav-curve-title">组合净值曲线与执行偏差</h2>
+          <p id="nav-curve-subtitle">自基线日 2026-07-13 起 · 单位净值基准 1.0000（后端异步计算与缓存）</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="badge badge-review" id="nav-shadow-badge">理论曲线待追补 (截至 2026-11-20)</span>
+          <button type="button" class="button button-secondary button-sm" id="btn-refresh-shadow">更新理论曲线 (--resume)</button>
+        </div>
+      </div>
+
+      <div class="nav-summary-strip" id="nav-summary-strip">
+        <div class="nav-stat-box">
+          <small>实际执行累计收益</small>
+          <strong id="nav-stat-actual" class="gain-text">+8.42%</strong>
+          <div class="nav-stat-sub" id="nav-stat-actual-dd">最大回撤 -4.15%</div>
+        </div>
+        <div class="nav-stat-box">
+          <small>严格按建议理论收益</small>
+          <strong id="nav-stat-shadow" style="color:var(--gold);">+9.35%</strong>
+          <div class="nav-stat-sub" id="nav-stat-shadow-dd">最大回撤 -3.62%</div>
+        </div>
+        <div class="nav-stat-box">
+          <small>执行偏差 (实际 − 理论)</small>
+          <strong id="nav-stat-gap" class="loss-text">-0.93%</strong>
+          <div class="nav-stat-sub">含漏单/滑点与非建议交易影响</div>
+        </div>
+        <div class="nav-stat-box">
+          <small>理论曲线缓存状态</small>
+          <strong id="nav-stat-cache-date" style="font-size:13px;">截至 2026-11-20</strong>
+          <div class="nav-stat-sub" id="nav-stat-cache-hint">读缓存秒出 · 点击右上角增量续跑</div>
+        </div>
+      </div>
+
+      <div id="nav-chart-body">
+        <div class="nav-toolbar">
+          <div class="nav-legend-group">
+            <label class="nav-legend-pill">
+              <input type="checkbox" id="toggle-series-actual" checked>
+              <span class="nav-legend-line"></span>
+              <span>实际执行净值</span>
+            </label>
+            <label class="nav-legend-pill">
+              <input type="checkbox" id="toggle-series-shadow" checked>
+              <span class="nav-legend-line shadow"></span>
+              <span>严格按建议 (理论影子)</span>
+            </label>
+            <label class="nav-legend-pill">
+              <input type="checkbox" id="toggle-series-hs300">
+              <span class="nav-legend-line bench"></span>
+              <span>沪深300 基准</span>
+            </label>
+          </div>
+          <span style="font-size:11px;color:var(--muted);">悬停或点击图表节点查看每日净值</span>
+        </div>
+
+        <div class="nav-readout-bar" id="nav-readout-bar">
+          <span>选择交易日查看明细</span>
+        </div>
+
+        <div class="nav-chart-stage" id="nav-svg-container"></div>
+      </div>
+
+      <div id="nav-empty-box" class="callout" hidden>
+        <span class="callout-icon">i</span>
+        <div>当前实例尚无足够交易日流水与理论影子缓存。完成首次实盘扫描后，可在此按需触发理论曲线生成（复用基线快照回测与 <code>--resume</code> 增量缓存）。</div>
+      </div>
+
+      <div class="nav-callout-note">
+        口径说明：① <strong>实际执行净值</strong> 基于 BrokerAccount 基线后全部真实成交（含非建议交易）与分红逐日重放，隔离出入金；② <strong>理论影子曲线</strong> 从实例基线快照起按绑定策略全自动独立回测（非历史建议拼凑），由后端 Huey 异步计算并缓存。
+      </div>
+    </section>
+
     <!-- 最新一期交易建议速览表 -->
     <section class="card-panel" aria-labelledby="latest-advice-title">
       <div class="card-panel-header">
@@ -379,6 +454,236 @@
         dialog.close();
         location.reload();
       });
+
+      // 组合净值曲线渲染与按需增量续跑交互
+      const navSection = document.getElementById("nav-curve-section");
+      const navData = currentInstance.navPerformance;
+      const chartBody = document.getElementById("nav-chart-body");
+      const emptyBox = document.getElementById("nav-empty-box");
+      const svgContainer = document.getElementById("nav-svg-container");
+      const readoutBar = document.getElementById("nav-readout-bar");
+      const shadowBadge = document.getElementById("nav-shadow-badge");
+      const refreshBtn = document.getElementById("btn-refresh-shadow");
+      const chkActual = document.getElementById("toggle-series-actual");
+      const chkShadow = document.getElementById("toggle-series-shadow");
+      const chkHs300 = document.getElementById("toggle-series-hs300");
+
+      let focusedIdx = -1;
+
+      function updateNavSummaryAndStatus() {
+        if (!navData || !navData.points || navData.points.length === 0) {
+          chartBody.hidden = true;
+          emptyBox.hidden = false;
+          shadowBadge.className = "badge badge-gray";
+          shadowBadge.textContent = "未生成理论曲线";
+          refreshBtn.textContent = "首次生成理论曲线";
+          document.getElementById("nav-stat-actual").textContent = "0.00%";
+          document.getElementById("nav-stat-actual-dd").textContent = "最大回撤 0.00%";
+          document.getElementById("nav-stat-shadow").textContent = "—";
+          document.getElementById("nav-stat-shadow-dd").textContent = "尚未触发回测";
+          document.getElementById("nav-stat-gap").textContent = "—";
+          document.getElementById("nav-stat-cache-date").textContent = "未缓存";
+          document.getElementById("nav-stat-cache-hint").textContent = "首次扫描后可按需触发";
+          return;
+        }
+
+        chartBody.hidden = false;
+        emptyBox.hidden = true;
+        document.getElementById("nav-curve-subtitle").textContent =
+          `自基线日 ${currentInstance.baselineDate} 起至 ${navData.actualAsOfDate} · 单位净值基准 1.0000（后端异步计算与缓存）`;
+
+        const m = navData.metrics;
+        document.getElementById("nav-stat-actual").textContent = m.actualReturn;
+        document.getElementById("nav-stat-actual-dd").textContent = `最大回撤 ${m.actualMaxDd}`;
+        document.getElementById("nav-stat-shadow").textContent = m.shadowReturn;
+        document.getElementById("nav-stat-shadow-dd").textContent = `最大回撤 ${m.shadowMaxDd}`;
+        document.getElementById("nav-stat-gap").textContent = m.executionGap;
+
+        if (navData.shadowStatus === "READY") {
+          shadowBadge.className = "badge badge-ready";
+          shadowBadge.textContent = `已缓存至最新 · ${navData.shadowAsOfDate}`;
+          document.getElementById("nav-stat-cache-date").textContent = `截至 ${navData.shadowAsOfDate}`;
+          document.getElementById("nav-stat-cache-hint").textContent = "已与实盘最新交易日对齐";
+          refreshBtn.textContent = "理论曲线已是最新";
+          refreshBtn.disabled = true;
+        } else if (navData.shadowStatus === "STALE") {
+          shadowBadge.className = "badge badge-review";
+          shadowBadge.textContent = `理论曲线待追补 (截至 ${navData.shadowAsOfDate})`;
+          document.getElementById("nav-stat-cache-date").textContent = `截至 ${navData.shadowAsOfDate}`;
+          document.getElementById("nav-stat-cache-hint").textContent = "读缓存秒出 · 点击右上角增量续跑";
+          refreshBtn.textContent = "更新理论曲线 (--resume)";
+          refreshBtn.disabled = false;
+        } else {
+          shadowBadge.className = "badge badge-gray";
+          shadowBadge.textContent = "未生成理论曲线";
+          document.getElementById("nav-stat-cache-date").textContent = "未缓存";
+          refreshBtn.textContent = "首次生成理论曲线";
+          refreshBtn.disabled = false;
+        }
+      }
+
+      function updateReadout(idx) {
+        if (!navData || !navData.points || !navData.points.length) return;
+        const p = navData.points[idx];
+        const diffHtml = p.shadow != null
+          ? `<span>偏差: <strong class="${p.actual - p.shadow >= 0 ? 'gain-text' : 'loss-text'}">${((p.actual - p.shadow) * 100).toFixed(2)}%</strong></span>`
+          : `<span>理论: <span style="color:var(--muted);">待追补</span></span>`;
+        const shadowHtml = p.shadow != null
+          ? `<span>理论影子: <strong style="color:var(--gold);">${p.shadow.toFixed(4)}</strong> (${p.shadowEquity})</span>`
+          : "";
+        const benchHtml = chkHs300.checked
+          ? `<span>沪深300: <strong>${p.hs300.toFixed(4)}</strong></span>`
+          : "";
+        readoutBar.innerHTML = `
+          <span>日期: <strong>${p.date}</strong></span>
+          <span>实际执行: <strong class="gain-text">${p.actual.toFixed(4)}</strong> (${p.actualEquity})</span>
+          ${shadowHtml}
+          ${diffHtml}
+          ${benchHtml}
+        `;
+      }
+
+      function renderNavChart() {
+        if (!navData || !navData.points || navData.points.length === 0) return;
+        const pts = navData.points;
+        if (focusedIdx < 0 || focusedIdx >= pts.length) focusedIdx = pts.length - 1;
+
+        const showActual = chkActual.checked;
+        const showShadow = chkShadow.checked;
+        const showHs300 = chkHs300.checked;
+
+        const vals = [];
+        pts.forEach(p => {
+          if (showActual && p.actual != null) vals.push(p.actual);
+          if (showShadow && p.shadow != null) vals.push(p.shadow);
+          if (showHs300 && p.hs300 != null) vals.push(p.hs300);
+        });
+        if (vals.length === 0) vals.push(0.98, 1.02);
+
+        const rawMin = Math.min(...vals);
+        const rawMax = Math.max(...vals);
+        const pad = Math.max((rawMax - rawMin) * 0.14, 0.01);
+        const yMin = rawMin - pad;
+        const yMax = rawMax + pad;
+
+        const W = 820, H = 250;
+        const L = 52, R = 18, T = 16, B = 28;
+        const pw = W - L - R, ph = H - T - B;
+        const xOf = (i) => L + (pts.length === 1 ? pw / 2 : (i / (pts.length - 1)) * pw);
+        const yOf = (v) => T + ((yMax - v) / (yMax - yMin)) * ph;
+
+        let gridSvg = "";
+        for (let k = 0; k <= 4; k++) {
+          const val = yMin + ((yMax - yMin) * k) / 4;
+          const y = yOf(val).toFixed(1);
+          gridSvg += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="#e5ece7" stroke-width="1" />`;
+          gridSvg += `<text x="${L - 8}" y="${Number(y) + 4}" text-anchor="end" font-size="10" fill="#6f807c">${val.toFixed(3)}</text>`;
+        }
+
+        const xIndices = [0, Math.floor((pts.length - 1) / 2), pts.length - 1];
+        let xLabelSvg = "";
+        xIndices.forEach(i => {
+          const x = xOf(i).toFixed(1);
+          xLabelSvg += `<text x="${x}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}" font-size="10" fill="#6f807c">${pts[i].date}</text>`;
+        });
+
+        const buildPath = (key) => {
+          let d = "";
+          pts.forEach((p, i) => {
+            if (p[key] == null) return;
+            d += (d === "" ? "M " : " L ") + `${xOf(i).toFixed(1)} ${yOf(p[key]).toFixed(1)}`;
+          });
+          return d;
+        };
+
+        let pathsSvg = "";
+        if (showHs300) {
+          pathsSvg += `<path data-series="hs300" d="${buildPath('hs300')}" fill="none" stroke="#8b9b95" stroke-width="1.6" stroke-dasharray="3 3" />`;
+        }
+        if (showShadow) {
+          pathsSvg += `<path data-series="shadow" d="${buildPath('shadow')}" fill="none" stroke="#a97824" stroke-width="2.2" stroke-dasharray="6 4" />`;
+        }
+        if (showActual) {
+          const dActual = buildPath("actual");
+          const areaD = `${dActual} L ${xOf(pts.length - 1).toFixed(1)} ${(T + ph).toFixed(1)} L ${xOf(0).toFixed(1)} ${(T + ph).toFixed(1)} Z`;
+          pathsSvg += `<path d="${areaD}" fill="rgba(23, 107, 85, 0.08)" />`;
+          pathsSvg += `<path data-series="actual" d="${dActual}" fill="none" stroke="#176b55" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />`;
+        }
+
+        const fx = xOf(focusedIdx).toFixed(1);
+        let focusSvg = `<line x1="${fx}" y1="${T}" x2="${fx}" y2="${T + ph}" stroke="#b9c9c0" stroke-width="1" stroke-dasharray="3 2" />`;
+        const fp = pts[focusedIdx];
+        if (showActual && fp.actual != null) {
+          focusSvg += `<circle cx="${fx}" cy="${yOf(fp.actual).toFixed(1)}" r="4.5" fill="#176b55" stroke="#fff" stroke-width="1.5" />`;
+        }
+        if (showShadow && fp.shadow != null) {
+          focusSvg += `<circle cx="${fx}" cy="${yOf(fp.shadow).toFixed(1)}" r="4.5" fill="#a97824" stroke="#fff" stroke-width="1.5" />`;
+        }
+        if (showHs300 && fp.hs300 != null) {
+          focusSvg += `<circle cx="${fx}" cy="${yOf(fp.hs300).toFixed(1)}" r="3.5" fill="#8b9b95" stroke="#fff" stroke-width="1.5" />`;
+        }
+
+        const sliceW = pw / Math.max(pts.length - 1, 1);
+        let hitSvg = "";
+        pts.forEach((p, i) => {
+          const hx = (xOf(i) - sliceW / 2).toFixed(1);
+          hitSvg += `<rect data-nav-idx="${i}" x="${hx}" y="${T}" width="${sliceW.toFixed(1)}" height="${ph}" fill="transparent" style="cursor:pointer;" />`;
+        });
+
+        svgContainer.innerHTML = `
+          <svg class="nav-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="组合净值对比折线图">
+            ${gridSvg}
+            ${xLabelSvg}
+            ${pathsSvg}
+            ${focusSvg}
+            ${hitSvg}
+          </svg>
+        `;
+
+        svgContainer.querySelectorAll("[data-nav-idx]").forEach(rect => {
+          const onPick = () => {
+            focusedIdx = Number(rect.dataset.navIdx);
+            renderNavChart();
+          };
+          rect.addEventListener("mouseenter", onPick);
+          rect.addEventListener("click", onPick);
+        });
+
+        updateReadout(focusedIdx);
+      }
+
+      [chkActual, chkShadow, chkHs300].forEach(el => {
+        el?.addEventListener("change", () => renderNavChart());
+      });
+
+      refreshBtn?.addEventListener("click", () => {
+        if (!navData || navData.shadowStatus === "READY") return;
+        refreshBtn.disabled = true;
+        refreshBtn.textContent = "Huey 增量续跑中...";
+        setTimeout(() => {
+          if (navData.shadowPendingPoints) {
+            navData.points.forEach(p => {
+              const patch = navData.shadowPendingPoints[p.date];
+              if (patch) {
+                p.shadow = patch.shadow;
+                p.shadowEquity = patch.shadowEquity;
+              }
+            });
+          }
+          if (navData.shadowReadyMetrics) {
+            Object.assign(navData.metrics, navData.shadowReadyMetrics);
+          }
+          navData.shadowStatus = "READY";
+          navData.shadowAsOfDate = navData.actualAsOfDate;
+          writeState(state);
+          updateNavSummaryAndStatus();
+          focusedIdx = navData.points.length - 1;
+          renderNavChart();
+        }, 500);
+      });
+
+      updateNavSummaryAndStatus();
+      renderNavChart();
     });
   </script>
 </body>

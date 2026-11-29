@@ -1,5 +1,5 @@
 (() => {
-  const stateKey = "dashu-prototype-state-v4";
+  const stateKey = "dashu-prototype-state-v5";
   const query = new URLSearchParams(window.location.search);
   const style = query.get("style") === "airy" ? "airy" : "dense";
   document.documentElement.dataset.style = style;
@@ -154,7 +154,47 @@
       unlinkedFills: [
         { fillId: "TRD-20261120-099", symbol: "600887.SH", name: "伊利股份", direction: "BUY", date: "2026-11-20", qty: 500, amount: "¥13,500.00", note: "用户自主买入 · 计入资金占用，不推进 S1" },
         { fillId: "TRD-20261115-045", symbol: "601899.SH", name: "紫金矿业", direction: "BUY", date: "2026-11-15", qty: 800, amount: "¥12,428.00", note: "用户自主买入 · 计入资金占用，不推进 S1" }
-      ]
+      ],
+      // 组合净值曲线（实际执行 vs 严格按建议理论影子 vs 沪深300基准）
+      navPerformance: {
+        shadowStatus: "STALE", // READY | STALE | NOT_GENERATED
+        shadowAsOfDate: "2026-11-20",
+        actualAsOfDate: "2026-11-27",
+        metrics: {
+          actualReturn: "+8.42%",
+          actualMaxDd: "-4.15%",
+          shadowReturn: "+9.35%",
+          shadowMaxDd: "-3.62%",
+          executionGap: "-0.93%",
+          benchmarkReturn: "+3.65%"
+        },
+        shadowReadyMetrics: {
+          shadowReturn: "+10.18%",
+          shadowMaxDd: "-3.62%",
+          executionGap: "-1.76%"
+        },
+        points: [
+          { date: "2026-07-13", actual: 1.0000, shadow: 1.0000, hs300: 1.0000, actualEquity: "¥500,000", shadowEquity: "¥500,000" },
+          { date: "2026-07-24", actual: 1.0120, shadow: 1.0145, hs300: 1.0090, actualEquity: "¥506,000", shadowEquity: "¥507,250" },
+          { date: "2026-08-03", actual: 1.0215, shadow: 1.0260, hs300: 1.0160, actualEquity: "¥510,750", shadowEquity: "¥513,000" },
+          { date: "2026-08-14", actual: 1.0310, shadow: 1.0375, hs300: 1.0225, actualEquity: "¥515,500", shadowEquity: "¥518,750" },
+          { date: "2026-08-25", actual: 1.0240, shadow: 1.0320, hs300: 1.0110, actualEquity: "¥512,000", shadowEquity: "¥516,000" },
+          { date: "2026-09-04", actual: 1.0385, shadow: 1.0460, hs300: 1.0195, actualEquity: "¥519,250", shadowEquity: "¥523,000" },
+          { date: "2026-09-15", actual: 1.0160, shadow: 1.0265, hs300: 0.9960, actualEquity: "¥508,000", shadowEquity: "¥513,250" },
+          { date: "2026-09-25", actual: 0.9954, shadow: 1.0082, hs300: 0.9840, actualEquity: "¥497,700", shadowEquity: "¥504,100" },
+          { date: "2026-10-09", actual: 1.0185, shadow: 1.0340, hs300: 1.0020, actualEquity: "¥509,250", shadowEquity: "¥517,000" },
+          { date: "2026-10-16", actual: 1.0350, shadow: 1.0510, hs300: 1.0145, actualEquity: "¥517,500", shadowEquity: "¥525,500" },
+          { date: "2026-10-23", actual: 1.0470, shadow: 1.0635, hs300: 1.0190, actualEquity: "¥523,500", shadowEquity: "¥531,750" },
+          { date: "2026-10-30", actual: 1.0410, shadow: 1.0590, hs300: 1.0120, actualEquity: "¥520,500", shadowEquity: "¥529,500" },
+          { date: "2026-11-06", actual: 1.0580, shadow: 1.0740, hs300: 1.0240, actualEquity: "¥529,000", shadowEquity: "¥537,000" },
+          { date: "2026-11-13", actual: 1.0695, shadow: 1.0845, hs300: 1.0295, actualEquity: "¥534,750", shadowEquity: "¥542,250" },
+          { date: "2026-11-20", actual: 1.0760, shadow: 1.0935, hs300: 1.0320, actualEquity: "¥538,000", shadowEquity: "¥546,750" },
+          { date: "2026-11-27", actual: 1.0842, shadow: null, hs300: 1.0365, actualEquity: "¥542,100", shadowEquity: null }
+        ],
+        shadowPendingPoints: {
+          "2026-11-27": { shadow: 1.1018, shadowEquity: "¥550,900" }
+        }
+      }
     },
     {
       id: "inst-empty",
@@ -184,7 +224,21 @@
       scans: [],
       candidateFills: [],
       associations: {},
-      unlinkedFills: []
+      unlinkedFills: [],
+      navPerformance: {
+        shadowStatus: "NOT_GENERATED",
+        shadowAsOfDate: null,
+        actualAsOfDate: "2026-11-20",
+        metrics: {
+          actualReturn: "0.00%",
+          actualMaxDd: "0.00%",
+          shadowReturn: "—",
+          shadowMaxDd: "—",
+          executionGap: "—",
+          benchmarkReturn: "—"
+        },
+        points: []
+      }
     }
   ];
 

@@ -222,6 +222,26 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
 .index-card small { font-size: 12px; color: var(--muted); }
 .index-links { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 12px; }
 
+/* 组合净值曲线与执行偏差模块 */
+.nav-chart-panel { position: relative; }
+.nav-summary-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+.nav-stat-box { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.nav-stat-box small { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+.nav-stat-box strong { display: block; font-size: 15px; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.nav-stat-box .nav-stat-sub { margin-top: 2px; font-size: 10px; color: #758681; }
+.nav-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.nav-legend-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.nav-legend-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 12px; font-weight: 500; cursor: pointer; user-select: none; }
+.nav-legend-pill input[type="checkbox"] { width: 14px; height: 14px; margin: 0; accent-color: var(--green); cursor: pointer; }
+.nav-legend-line { width: 14px; height: 0; border-top: 2.5px solid var(--green); display: inline-block; }
+.nav-legend-line.shadow { border-top-color: var(--gold); border-top-style: dashed; }
+.nav-legend-line.bench { border-top-color: #8b9b95; border-top-style: dotted; }
+.nav-readout-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px 12px; margin-bottom: 10px; background: #f8faf8; border: 1px solid var(--line); border-radius: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.nav-readout-bar strong { color: var(--ink); }
+.nav-chart-stage { width: 100%; border: 1px solid var(--line); border-radius: 10px; background: #fcfdfc; padding: 8px 8px 4px; overflow: hidden; }
+.nav-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.nav-callout-note { margin-top: 10px; font-size: 11px; color: var(--muted); line-height: 1.5; }
+
 @media (max-width: 860px) {
   html, body { overflow-x: hidden; width: 100%; }
 
@@ -279,6 +299,11 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
 
   /* 8格 KPI 与漏斗、向导栅格 */
   .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+  .nav-summary-strip { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .nav-stat-box { padding: 9px 10px; }
+  .nav-stat-box strong { font-size: 14px; }
+  .nav-legend-pill { min-height: 36px; font-size: 11px; padding: 4px 8px; }
+  .nav-readout-bar { font-size: 11px; padding: 7px 10px; gap: 4px 10px; }
   .kpi-card { padding: 11px 12px; }
   .kpi-card strong { font-size: 16px; font-variant-numeric: tabular-nums; }
   .funnel-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
