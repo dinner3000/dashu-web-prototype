@@ -37,7 +37,10 @@
     <div class="page-heading">
       <div>
         <p class="eyebrow">DAILY WORKBENCH</p>
-        <h1 id="instance-header-title">晨星实盘 · rc-v2</h1>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h1 id="instance-header-title" style="margin:0;">晨星实盘 · rc-v2</h1>
+          <span id="instance-param-badge-container"></span>
+        </div>
         <p class="lede" id="instance-header-meta">归属 国金主账户 (GK-2048) · 账户快照 2026-11-27 · 基线 2026-07-13</p>
       </div>
       <div>
@@ -373,6 +376,22 @@
       
       titleEl.textContent = `${currentInstance.name} · ${currentInstance.strategy}`;
       metaEl.textContent = `归属 ${account.name} (${account.externalId}) · 账户快照 ${currentInstance.snapshotDate} · 基线 ${currentInstance.baselineDate}`;
+
+      // 渲染自定义参数微调徽章
+      const diffCount = currentInstance.paramDiffs ? currentInstance.paramDiffs.length : 0;
+      const badgeBox = document.getElementById("instance-param-badge-container");
+      if (badgeBox) {
+        if (diffCount > 0) {
+          badgeBox.innerHTML = `<button type="button" class="badge badge-custom-param" id="btn-home-param-diffs" style="cursor:pointer;border:none;">微调 ${diffCount} 项 ↗</button>`;
+          document.getElementById("btn-home-param-diffs").addEventListener("click", () => {
+            if (window.DashuApp.openInstanceParamsModal) {
+              window.DashuApp.openInstanceParamsModal(currentInstance);
+            }
+          });
+        } else {
+          badgeBox.innerHTML = "";
+        }
+      }
 
       // 渲染策略资金全景（支持方案 A 水位条 / 方案 B 瀑布与表盘对比切换）
       const k = currentInstance.kpis || {};

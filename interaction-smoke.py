@@ -266,12 +266,57 @@ def main():
         assert not page.locator("#dashu-evidence-modal-root").is_visible()
         assert page.locator("input[name=strategy-choice][value='rc-v2']").is_checked()
 
-        # 步骤 1 ➔ 步骤 2
+        # 步骤 1 ➔ 步骤 2 (策略参数微调)
         page.locator("#btn-next-step-1").click()
         assert page.locator("#step-pane-2").is_visible()
-        # 保持默认空仓起步 ➔ 步骤 3
+        assert "完全沿用 rc-v2 标准实证参数" in page.locator("#param-status-text").inner_text()
+
+        # 修改常用参数 profit_reinvestment 验证状态条与高亮联动
+        profit_select = page.locator("select.param-input[data-key='profit_reinvestment']")
+        profit_select.select_option("false")
+        profit_select.dispatch_event("change")
+        assert "已修改 1 项" in page.locator("#param-status-text").inner_text()
+        assert page.locator("#field-box-profit_reinvestment").evaluate("el => el.classList.contains('param-modified')")
+
+        # 验证超额卖出开关联动显示/隐藏缓冲比例
+        sell_select = page.locator("select.param-input[data-key='rules.P.TARGET.SELL']")
+        sell_select.select_option("true")
+        sell_select.dispatch_event("change")
+        assert page.locator("#field-box-rebalance_sell_buffer_ratio").is_visible()
+        sell_select.select_option("false")
+        sell_select.dispatch_event("change")
+        assert not page.locator("#field-box-rebalance_sell_buffer_ratio").is_visible()
+
+        # 进阶算法折叠项展开与模式联动
+        adv_details = page.locator("#advanced-params-details")
+        adv_details.evaluate("el => el.open = true")
+        b2_mode_select = page.locator("select.param-input[data-key='b2_target_mode']")
+        b2_mode_select.select_option("EQUAL_SHARES")
+        b2_mode_select.dispatch_event("change")
+        assert not page.locator("#field-box-b2_fixed_notional").is_visible()
+        b2_mode_select.select_option("FIXED_NOTIONAL")
+        b2_mode_select.dispatch_event("change")
+        assert page.locator("#field-box-b2_fixed_notional").is_visible()
+
+        # 测试一键恢复默认值
+        page.locator("#btn-reset-params").click()
+        assert "完全沿用 rc-v2 标准实证参数" in page.locator("#param-status-text").inner_text()
+
+        # 再次微调两项 (profit_reinvestment + allocation_profile) 作为新实例的参数
+        page.locator("select.param-input[data-key='profit_reinvestment']").select_option("false")
+        page.locator("select.param-input[data-key='profit_reinvestment']").dispatch_event("change")
+        page.locator("select.param-input[data-key='allocation_profile']").select_option("ORIGINAL_SCHEME_3")
+        page.locator("select.param-input[data-key='allocation_profile']").dispatch_event("change")
+        assert "已修改 2 项" in page.locator("#param-status-text").inner_text()
+
+        # 步骤 2 ➔ 步骤 3 (选账户起点)
         page.locator("#btn-next-step-2").click()
         assert page.locator("#step-pane-3").is_visible()
+
+        # 保持默认空仓起步 ➔ 步骤 4 (定名与固定预算)
+        page.locator("#btn-next-step-3").click()
+        assert page.locator("#step-pane-4").is_visible()
+        assert "自定义微调 (2 项)" in page.locator("#summary-params-badge").inner_text()
 
         # 测试别名校验（纯十六进制拦截）
         page.locator("#inst-name-input").fill("7c2a")
@@ -281,10 +326,28 @@ def main():
         page.locator("#btn-submit-create").click()
 
         # 改为合法名称创建
-        page.locator("#inst-name-input").fill("自动化实盘三号")
+        page.locator("#inst-name-input").fill("微调实盘测试号")
         page.locator("#btn-submit-create").click()
         page.wait_for_url("**/home.html*")
-        assert "自动化实盘三号" in page.locator("#instance-header-title").inner_text()
+        assert "微调实盘测试号" in page.locator("#instance-header-title").inner_text()
+
+        # 验证工作台顶栏微调徽章并点击查看差异弹窗
+        assert page.locator("#instance-param-badge-container .badge-custom-param").is_visible()
+        assert "微调 2 项" in page.locator("#instance-param-badge-container").inner_text()
+        page.locator("#instance-param-badge-container .badge-custom-param").click()
+        assert page.locator("#dashu-instance-params-modal-root").is_visible()
+        assert "组合盈利再投资" in page.locator("#dashu-instance-params-modal-root").inner_text()
+        assert "宏观目标仓位方案" in page.locator("#dashu-instance-params-modal-root").inner_text()
+        page.locator("#btn-close-inst-params").click()
+        assert not page.locator("#dashu-instance-params-modal-root").is_visible()
+
+        # 验证实例列表页 (instances.html) 微调徽章与弹窗联动
+        page.goto(BASE + "instances.html")
+        assert page.locator(".btn-view-inst-params").first.is_visible()
+        page.locator(".btn-view-inst-params").first.click()
+        assert page.locator("#dashu-instance-params-modal-root").is_visible()
+        page.locator("#btn-close-inst-params").click()
+        assert not page.locator("#dashu-instance-params-modal-root").is_visible()
 
         # 3. 移动端原生体验专项测试 (375×812 & 390×844)
         for vp in [{"width": 375, "height": 812}, {"width": 390, "height": 844}]:
@@ -358,11 +421,12 @@ def main():
             mob_page.locator("#tab-btn-accounts").click()
             assert mob_page.locator("#accounts-mobile-list .m-card").count() == 3
 
-            # setup.html: 第二步模式卡单列大卡 (>=280px) + 输入字号 >=16px 防 iOS 缩放
+            # setup.html: 第三步模式卡单列大卡 (>=280px) + 输入字号 >=16px 防 iOS 缩放
             mob_page.goto(BASE + "setup.html", wait_until="domcontentloaded")
             mob_page.locator("#btn-next-step-1").click()
+            mob_page.locator("#btn-next-step-2").click()
             mode_w = mob_page.evaluate("document.querySelector('.mode-card-option').getBoundingClientRect().width")
-            assert mode_w >= 280, f"Setup step2 mode card too narrow on mobile: {mode_w}"
+            assert mode_w >= 280, f"Setup step3 mode card too narrow on mobile: {mode_w}"
             input_fs = mob_page.evaluate("parseFloat(getComputedStyle(document.querySelector('#empty-cash')).fontSize)")
             assert input_fs >= 16, f"Mobile input font-size < 16px: {input_fs}"
 

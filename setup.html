@@ -33,11 +33,13 @@
   <main class="page-shell" style="max-width:880px;">
     <!-- 步骤条 -->
     <div class="stepper" style="margin-bottom:24px;">
-      <span id="step-ind-1" class="current" style="font-size:13px;">1. 选择预置策略方案</span>
+      <span id="step-ind-1" class="current" style="font-size:13px;">1. 选择策略基准</span>
       <span style="color:var(--line);">➔</span>
-      <span id="step-ind-2" style="font-size:13px;">2. 账户起点与数据准备</span>
+      <span id="step-ind-2" style="font-size:13px;">2. 确认/微调参数</span>
       <span style="color:var(--line);">➔</span>
-      <span id="step-ind-3" style="font-size:13px;">3. 实例别名与固定计划预算</span>
+      <span id="step-ind-3" style="font-size:13px;">3. 账户起点与数据准备</span>
+      <span style="color:var(--line);">➔</span>
+      <span id="step-ind-4" style="font-size:13px;">4. 实例别名与固定计划预算</span>
     </div>
 
     <!-- 步骤 1：选择策略 -->
@@ -57,15 +59,66 @@
       </div>
 
       <div style="display:flex;justify-content:flex-end;">
-        <button type="button" class="button button-primary" id="btn-next-step-1">下一步：选择账户起点 ➔</button>
+        <button type="button" class="button button-primary" id="btn-next-step-1">下一步：确认或微调策略参数 ➔</button>
       </div>
     </section>
 
-    <!-- 步骤 2：账户起点与数据准备 -->
+    <!-- 步骤 2：确认或微调策略参数 -->
     <section id="step-pane-2" class="card-panel" hidden>
       <div class="card-panel-header">
         <div>
-          <h2>第二步：选择账户起点模式</h2>
+          <h2>第二步：确认或微调策略参数</h2>
+          <p>默认完全沿用所选预设的权威实证参数（可直接点击下一步）；亦可根据个人偏好微调资金与风控项。</p>
+        </div>
+      </div>
+
+      <!-- 偏离预设状态栏 -->
+      <div id="param-status-banner" class="param-status-banner is-default" style="margin-bottom:18px;">
+        <div class="banner-content">
+          <span class="status-icon" id="param-status-icon">✓</span>
+          <span id="param-status-text">当前配置：完全沿用 rc-v2 标准实证参数（0 项修改）</span>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-params" style="display:none;">恢复预设默认值</button>
+      </div>
+
+      <!-- 分组 A：常用资金与风控偏好 (默认展开) -->
+      <div class="param-group-box" style="margin-bottom:20px;">
+        <div class="param-group-header" style="margin-bottom:12px;">
+          <h3 style="margin:0 0 4px 0;font-size:15px;">常用资金与风控偏好</h3>
+          <small style="color:var(--muted);">决定资金再投循环、宏观仓位波动与可选风控开关</small>
+        </div>
+        <div id="common-params-container" class="param-grid">
+          <!-- 动态渲染常用参数控件 -->
+        </div>
+      </div>
+
+      <!-- 分组 B：进阶算法与选股分配 (默认折叠) -->
+      <details id="advanced-params-details" class="advanced-params-box" style="margin-bottom:20px;border:1px solid var(--line);border-radius:8px;padding:12px 16px;">
+        <summary class="advanced-params-summary" style="cursor:pointer;font-weight:600;font-size:14px;color:var(--ink);">
+          <span>进阶算法与选股分配（默认折叠）</span>
+          <small style="color:var(--muted);margin-left:8px;font-weight:normal;">包含 PE 口径、B1 行业分配模式及 S7 极值门禁等核心算法</small>
+        </summary>
+        <div class="advanced-params-inner" style="padding-top:14px;">
+          <div class="evidence-callout warning" style="margin-bottom:14px;font-size:12px;">
+            <strong>注意：</strong> 修改以下核心算法项将偏离所选预设的 21 年历史回测基线，建议在明确理解其业务含义后再行调整。
+          </div>
+          <div id="advanced-params-container" class="param-grid">
+            <!-- 动态渲染进阶参数控件 -->
+          </div>
+        </div>
+      </details>
+
+      <div class="wizard-actions">
+        <button type="button" class="button button-secondary" id="btn-back-step-2">⬅ 返回选择策略</button>
+        <button type="button" class="button button-primary" id="btn-next-step-2">下一步：选择账户起点 ➔</button>
+      </div>
+    </section>
+
+    <!-- 步骤 3：账户起点与数据准备 -->
+    <section id="step-pane-3" class="card-panel" hidden>
+      <div class="card-panel-header">
+        <div>
+          <h2>第三步：选择账户起点模式</h2>
           <p>支持从券商真实交割单初始化，或使用空仓/模拟现金起步（对齐 init-empty）。</p>
         </div>
       </div>
@@ -125,17 +178,17 @@
       </div>
 
       <div class="wizard-actions">
-        <button type="button" class="button button-secondary" id="btn-back-step-2">⬅ 返回修改策略</button>
-        <button type="button" class="button button-primary" id="btn-next-step-2">下一步：设置别名与预算 ➔</button>
+        <button type="button" class="button button-secondary" id="btn-back-step-3">⬅ 返回修改策略参数</button>
+        <button type="button" class="button button-primary" id="btn-next-step-3">下一步：设置别名与预算 ➔</button>
       </div>
     </section>
 
-    <!-- 步骤 3：实例别名与计划预算 -->
-    <section id="step-pane-3" class="card-panel" hidden>
+    <!-- 步骤 4：实例别名与计划预算 -->
+    <section id="step-pane-4" class="card-panel" hidden>
       <div class="card-panel-header">
         <div>
-          <h2>第三步：设置实例别名与固定计划预算</h2>
-          <p>核对前两步配置，确认固定计划预算。方案和预算创建后固定，严防实盘随意调参导致纪律漂移。</p>
+          <h2>第四步：设置实例别名与固定计划预算</h2>
+          <p>核对前三步配置，确认固定计划预算。方案、参数和预算创建后固定，严防实盘随意调参导致纪律漂移。</p>
         </div>
       </div>
 
@@ -144,9 +197,11 @@
           <span class="callout-icon">✓</span>
           <div>
             <strong>已选配置摘要</strong>：
-            策略方案 <span id="summary-strategy" class="badge badge-strat">rc-v2</span> · 
+            策略基准 <span id="summary-strategy" class="badge badge-strat">rc-v2</span> · 
+            参数状态 <span id="summary-params-badge" class="badge badge-ready">标准实证预设</span> · 
             起点模式 <span id="summary-mode" class="badge badge-ready">空仓起步</span> · 
             基线日期 <span id="summary-date">2026-11-20</span>
+            <div id="summary-params-diff-list" style="margin-top:6px;font-size:12px;color:var(--ink);" hidden></div>
           </div>
         </div>
 
@@ -165,12 +220,12 @@
         <div class="form-group" style="margin-top:16px;">
           <label style="display:flex;gap:8px;align-items:center;cursor:pointer;">
             <input type="checkbox" id="confirm-contract-checkbox" required>
-            <span>我已知悉：策略方案与计划预算将在创建后永久固定，后续如需更换需开立新实例。</span>
+            <span>我已知悉：策略方案、参数设定与计划预算将在创建后永久固定，后续如需更换需开立新实例。</span>
           </label>
         </div>
 
         <div class="wizard-actions">
-          <button type="button" class="button button-secondary" id="btn-back-step-3">⬅ 返回修改起点</button>
+          <button type="button" class="button button-secondary" id="btn-back-step-4">⬅ 返回修改起点</button>
           <button type="submit" class="button button-primary" id="btn-submit-create">立即创建实盘实例 ➔</button>
         </div>
       </form>
@@ -189,10 +244,21 @@
   <script src="assets/strategy-evidence.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
-      const { STRATEGIES, state, writeState, style, query } = window.DashuApp;
+      const {
+        STRATEGIES,
+        PRESET_PARAM_DEFAULTS,
+        STRATEGY_PARAM_META,
+        formatParamValue,
+        computeParamDiffs,
+        state,
+        writeState,
+        style,
+        query
+      } = window.DashuApp;
 
       let selectedStrategyCode = query.get("strategy") || "rc-v2";
       let accountMode = "empty";
+      let currentParams = JSON.parse(JSON.stringify(PRESET_PARAM_DEFAULTS[selectedStrategyCode] || PRESET_PARAM_DEFAULTS["rc-v2"]));
 
       function updateStrategyCardSelection(code) {
         selectedStrategyCode = code;
@@ -204,6 +270,8 @@
           l.style.borderColor = isTarget ? "var(--green)" : "var(--line)";
           l.style.background = isTarget ? "var(--green-soft)" : "#fff";
         });
+        // 切换基准策略时重置参数为该策略默认值
+        resetParamsToPreset(code);
       }
 
       // 渲染 Step 1 策略列表
@@ -266,22 +334,214 @@
         });
       }
 
+      // -------------------------------------------------------------
+      // Step 2 参数表单渲染与交互联动
+      // -------------------------------------------------------------
+      const commonContainer = document.getElementById("common-params-container");
+      const advancedContainer = document.getElementById("advanced-params-container");
+      const statusBanner = document.getElementById("param-status-banner");
+      const statusIcon = document.getElementById("param-status-icon");
+      const statusText = document.getElementById("param-status-text");
+      const resetParamsBtn = document.getElementById("btn-reset-params");
+
+      function renderParamField(field) {
+        const key = field.key;
+        const val = currentParams[key];
+        const isDep = !!field.dependsOn;
+        const isDis = field.disabledWhen && currentParams[field.disabledWhen.key] === field.disabledWhen.value;
+
+        let inputHtml = "";
+        if (field.type === "boolean") {
+          inputHtml = `
+            <select class="form-select param-input" data-key="${key}" data-type="boolean">
+              ${field.options.map(opt => `<option value="${opt.value}" ${val === opt.value ? 'selected' : ''}>${opt.label}</option>`).join("")}
+            </select>
+          `;
+        } else if (field.type === "select") {
+          inputHtml = `
+            <select class="form-select param-input" data-key="${key}" data-type="select" ${isDis ? 'disabled' : ''}>
+              ${field.options.map(opt => `<option value="${opt.value}" ${String(val) === String(opt.value) ? 'selected' : ''}>${opt.label}</option>`).join("")}
+            </select>
+          `;
+        } else if (field.type === "number") {
+          const displayVal = key === "rebalance_sell_buffer_ratio" ? (parseFloat(val) * 100 || 3) : (val || "");
+          inputHtml = `
+            <div style="display:flex;align-items:center;gap:6px;">
+              <input type="number" class="form-input param-input" data-key="${key}" data-type="number" value="${displayVal}" min="${field.min || 0}" max="${field.max || 1000000}" step="${field.step || 1}" style="flex:1;">
+              <span style="font-size:12px;color:var(--muted);">${field.unit || ""}</span>
+            </div>
+          `;
+        }
+
+        let depStyle = "";
+        if (field.dependsOn) {
+          const depParentVal = currentParams[field.dependsOn.key];
+          if (depParentVal !== field.dependsOn.value) depStyle = "display:none;";
+        }
+
+        return `
+          <div class="param-field" id="field-box-${key.replace(/\./g, '_')}" style="${depStyle}">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <label style="font-weight:600;font-size:13px;color:var(--ink);">${field.label}</label>
+              <span class="param-diff-tag" id="diff-tag-${key.replace(/\./g, '_')}" style="display:none;">已偏离</span>
+            </div>
+            ${inputHtml}
+            <small class="param-desc" style="display:block;margin-top:4px;color:var(--muted);font-size:11px;line-height:1.4;">
+              ${isDis ? `<span style="color:#e65100;">${field.disabledWhen.note}</span>` : field.desc}
+            </small>
+          </div>
+        `;
+      }
+
+      function initParamControls() {
+        commonContainer.innerHTML = STRATEGY_PARAM_META.common.map(renderParamField).join("");
+        advancedContainer.innerHTML = STRATEGY_PARAM_META.advanced.map(renderParamField).join("");
+
+        // 绑定所有控件的 change / input 事件
+        document.querySelectorAll(".param-input").forEach(input => {
+          input.addEventListener("change", handleParamChange);
+          if (input.dataset.type === "number") {
+            input.addEventListener("input", handleParamChange);
+          }
+        });
+
+        refreshParamStatus();
+      }
+
+      function handleParamChange(e) {
+        const key = e.target.dataset.key;
+        const type = e.target.dataset.type;
+        let val;
+
+        if (type === "boolean") {
+          val = e.target.value === "true";
+        } else if (type === "number") {
+          if (key === "rebalance_sell_buffer_ratio") {
+            val = (parseFloat(e.target.value) / 100).toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+          } else {
+            val = e.target.value ? Number(e.target.value) : "";
+          }
+        } else {
+          val = e.target.value;
+        }
+
+        currentParams[key] = val;
+
+        // 联动条件处理：
+        // 1. rules.P.TARGET.SELL === true 时显示 rebalance_sell_buffer_ratio
+        const sellBox = document.getElementById("field-box-rebalance_sell_buffer_ratio");
+        if (sellBox) {
+          sellBox.style.display = currentParams["rules.P.TARGET.SELL"] ? "block" : "none";
+        }
+
+        // 2. b2_target_mode === FIXED_NOTIONAL 时显示 b2_fixed_notional
+        const b2NotionalBox = document.getElementById("field-box-b2_fixed_notional");
+        if (b2NotionalBox) {
+          b2NotionalBox.style.display = currentParams.b2_target_mode === "FIXED_NOTIONAL" ? "block" : "none";
+          if (currentParams.b2_target_mode === "FIXED_NOTIONAL" && !currentParams.b2_fixed_notional) {
+            currentParams.b2_fixed_notional = 10000;
+            const notionalInput = b2NotionalBox.querySelector("input");
+            if (notionalInput) notionalInput.value = 10000;
+          }
+        }
+
+        // 3. b1_budget_mode === PER_COMPANY 时禁用 b1_minimum_opening_ratio
+        const ratioBox = document.getElementById("field-box-b1_minimum_opening_ratio");
+        if (ratioBox) {
+          const ratioSelect = ratioBox.querySelector("select");
+          const ratioDesc = ratioBox.querySelector(".param-desc");
+          const isPerCo = currentParams.b1_budget_mode === "PER_COMPANY";
+          if (ratioSelect) {
+            ratioSelect.disabled = isPerCo;
+            if (isPerCo) ratioSelect.value = "0";
+          }
+          if (ratioDesc) {
+            ratioDesc.innerHTML = isPerCo 
+              ? `<span style="color:#e65100;">逐公司独立预算模式不适用行业共享配额底线（已自动置为 0%）</span>` 
+              : "单只个股至少分得行业预算的最低比例（如 25% 对应最多选拔 4 只龙头）";
+          }
+        }
+
+        refreshParamStatus();
+      }
+
+      function refreshParamStatus() {
+        const diffs = computeParamDiffs(selectedStrategyCode, currentParams);
+        const isCustom = diffs.length > 0;
+
+        if (!isCustom) {
+          statusBanner.className = "param-status-banner is-default";
+          statusIcon.textContent = "✓";
+          statusText.textContent = `当前配置：完全沿用 ${selectedStrategyCode} 标准实证参数（0 项修改）`;
+          resetParamsBtn.style.display = "none";
+        } else {
+          statusBanner.className = "param-status-banner is-custom";
+          statusIcon.textContent = "!";
+          statusText.textContent = `基于 ${selectedStrategyCode} 自定义（已修改 ${diffs.length} 项）· 偏离预设的 21 年历史回测基线`;
+          resetParamsBtn.style.display = "inline-block";
+          resetParamsBtn.textContent = `恢复为 ${selectedStrategyCode} 默认值`;
+        }
+
+        // 高亮每个已修改的字段
+        const allFields = [...STRATEGY_PARAM_META.common, ...STRATEGY_PARAM_META.advanced];
+        allFields.forEach(f => {
+          const box = document.getElementById(`field-box-${f.key.replace(/\./g, '_')}`);
+          const tag = document.getElementById(`diff-tag-${f.key.replace(/\./g, '_')}`);
+          const diff = diffs.find(d => d.key === f.key);
+          if (box && tag) {
+            if (diff) {
+              box.classList.add("param-modified");
+              tag.style.display = "inline-block";
+              tag.textContent = `预设默认: ${diff.defaultLabel}`;
+            } else {
+              box.classList.remove("param-modified");
+              tag.style.display = "none";
+            }
+          }
+        });
+      }
+
+      function resetParamsToPreset(code) {
+        currentParams = JSON.parse(JSON.stringify(PRESET_PARAM_DEFAULTS[code] || PRESET_PARAM_DEFAULTS["rc-v2"]));
+        initParamControls();
+      }
+
+      resetParamsBtn.addEventListener("click", () => {
+        resetParamsToPreset(selectedStrategyCode);
+      });
+
+      // 初始化参数控件
+      initParamControls();
+
       // 渲染已登记账号下拉
       const accSelect = document.getElementById("select-existing-acc");
       accSelect.innerHTML = state.accounts.map(a => `<option value="${a.id}">${a.name} (${a.broker} · ${a.externalId})</option>`).join("");
 
-      // 步骤切换控制
+      // 步骤切换控制 (4 步)
       const stepInd1 = document.getElementById("step-ind-1");
       const stepInd2 = document.getElementById("step-ind-2");
       const stepInd3 = document.getElementById("step-ind-3");
+      const stepInd4 = document.getElementById("step-ind-4");
 
       const pane1 = document.getElementById("step-pane-1");
       const pane2 = document.getElementById("step-pane-2");
       const pane3 = document.getElementById("step-pane-3");
+      const pane4 = document.getElementById("step-pane-4");
 
       function gotoStep(step) {
-        [pane1, pane2, pane3].forEach(p => p.hidden = true);
-        [stepInd1, stepInd2, stepInd3].forEach(s => s.className = "");
+        // Step 2 校验
+        if (step > 2 && pane2 && !pane2.hidden) {
+          if (currentParams.b2_target_mode === "FIXED_NOTIONAL") {
+            const notionalVal = Number(currentParams.b2_fixed_notional);
+            if (!notionalVal || notionalVal < 1000) {
+              alert("固定名义补仓金额必须填写且不低于 1,000 元。");
+              return;
+            }
+          }
+        }
+
+        [pane1, pane2, pane3, pane4].forEach(p => p.hidden = true);
+        [stepInd1, stepInd2, stepInd3, stepInd4].forEach(s => s.className = "");
 
         if (step === 1) {
           pane1.hidden = false;
@@ -289,14 +549,42 @@
         } else if (step === 2) {
           pane2.hidden = false;
           stepInd2.className = "current";
+          refreshParamStatus();
         } else if (step === 3) {
           pane3.hidden = false;
           stepInd3.className = "current";
+        } else if (step === 4) {
+          pane4.hidden = false;
+          stepInd4.className = "current";
 
           // 更新摘要
           document.getElementById("summary-strategy").textContent = selectedStrategyCode;
-          document.getElementById("summary-mode").textContent = accountMode === "empty" ? "空仓现金起步" : accountMode === "upload" ? "交割单识别" : "复用已有账号";
+          document.getElementById("summary-mode").textContent = accountMode === "empty" ? "空仓起步" : accountMode === "upload" ? "交割单识别" : "复用已有账号";
           document.getElementById("summary-date").textContent = accountMode === "empty" ? document.getElementById("empty-as-of").value : "2026-11-27";
+
+          // 更新参数状态与差异摘要
+          const diffs = computeParamDiffs(selectedStrategyCode, currentParams);
+          const paramsBadge = document.getElementById("summary-params-badge");
+          const diffListEl = document.getElementById("summary-params-diff-list");
+
+          if (diffs.length === 0) {
+            paramsBadge.className = "badge badge-ready";
+            paramsBadge.textContent = "标准实证预设";
+            diffListEl.hidden = true;
+            diffListEl.innerHTML = "";
+          } else {
+            paramsBadge.className = "badge badge-review";
+            paramsBadge.textContent = `自定义微调 (${diffs.length} 项)`;
+            diffListEl.hidden = false;
+            diffListEl.innerHTML = `
+              <div style="background:#fff8e1;border:1px solid #ffe082;border-radius:6px;padding:8px 12px;margin-top:6px;">
+                <div style="font-weight:600;color:#e65100;margin-bottom:4px;">偏离预设参数清单：</div>
+                <ul style="margin:0;padding-left:18px;color:#5d4037;line-height:1.5;">
+                  ${diffs.map(d => `<li><strong>${d.label}</strong>：由「${d.defaultLabel}」调整为「<span style="color:#d32f2f;">${d.currentLabel}</span>」</li>`).join("")}
+                </ul>
+              </div>
+            `;
+          }
         }
       }
 
@@ -304,6 +592,8 @@
       document.getElementById("btn-back-step-2").addEventListener("click", () => gotoStep(1));
       document.getElementById("btn-next-step-2").addEventListener("click", () => gotoStep(3));
       document.getElementById("btn-back-step-3").addEventListener("click", () => gotoStep(2));
+      document.getElementById("btn-next-step-3").addEventListener("click", () => gotoStep(4));
+      document.getElementById("btn-back-step-4").addEventListener("click", () => gotoStep(3));
 
       // 模式切换
       const emptyBox = document.getElementById("mode-empty-box");
@@ -327,15 +617,19 @@
 
         // 别名规则校验：不能为纯十六进制
         if (/^[0-9a-fA-F]+$/.test(name)) {
-          alert("实例别名不能为纯十六进制字符（避免与系统内部 short ID 混淆），请输入含文字或常规字母的名称。");
+          alert("实例别名不能为纯十六进制字符（避免与系统内部 ID 混淆），请输入含文字或常规字母的名称。");
           return;
         }
 
+        const diffs = computeParamDiffs(selectedStrategyCode, currentParams);
         const newId = `inst-${Date.now()}`;
         const newInst = {
           id: newId,
           name: name,
           strategy: selectedStrategyCode,
+          strategyParams: JSON.parse(JSON.stringify(currentParams)),
+          paramDiffs: diffs,
+          paramOverrides: diffs.length > 0 ? diffs : null,
           accountId: accountMode === "existing" ? accSelect.value : "acct-gj",
           status: "RUNNING",
           createdDate: "2026-11-28",
@@ -367,7 +661,7 @@
         state.activeInstanceId = newId;
         writeState(state);
 
-        alert(`实例「${name} (${selectedStrategyCode})」创建成功！将直接进入今日工作台。`);
+        alert(`实例「${name} (${selectedStrategyCode}${diffs.length > 0 ? ` · 微调${diffs.length}项` : ''})」创建成功！将直接进入今日工作台。`);
         location.href = `home.html?style=${style}&instance=${newId}`;
       });
     });

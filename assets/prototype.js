@@ -48,6 +48,273 @@
     }
   ];
 
+  // 1.1 策略二类与三类参数权威默认值 (100% 对齐 configs/research/*.yaml)
+  const COMMON_PARAM_DEFAULTS = {
+    profit_reinvestment: true,
+    allocation_profile: "ORIGINAL_SCHEME_4_P100",
+    sell_scheme: "fixed",
+    b2_target_mode: "EQUAL_SHARES",
+    b2_fixed_notional: "",
+    capital_budget_model: "REALIZED_CAPITAL_COST",
+    rebalance_sell_buffer_ratio: "0.03",
+    "rules.G.ST": true,
+    "rules.P.TARGET.SELL": false
+  };
+
+  const PRESET_PARAM_DEFAULTS = {
+    "rc-v2": {
+      ...COMMON_PARAM_DEFAULTS,
+      individual_pe_metric: "pe_ttm",
+      b1_budget_mode: "INDUSTRY_SHARED_RANKED_COMPACT",
+      b1_minimum_opening_ratio: "0.25",
+      s7_b1_policy: "ALLOW_QUALIFIED_B1_BELOW_EXTREME"
+    },
+    "sme-v2": {
+      ...COMMON_PARAM_DEFAULTS,
+      individual_pe_metric: "pe_ttm",
+      b1_budget_mode: "INDUSTRY_SHARED_STRICT_SME_PRIORITY",
+      b1_minimum_opening_ratio: "0",
+      s7_b1_policy: "ALLOW_QUALIFIED_B1"
+    },
+    "rc-v1": {
+      ...COMMON_PARAM_DEFAULTS,
+      individual_pe_metric: "pe_ttm",
+      b1_budget_mode: "INDUSTRY_SHARED_RANKED_COMPACT",
+      b1_minimum_opening_ratio: "0.25",
+      s7_b1_policy: "ALLOW_QUALIFIED_B1"
+    },
+    "sme-v1": {
+      ...COMMON_PARAM_DEFAULTS,
+      individual_pe_metric: "pe",
+      b1_budget_mode: "INDUSTRY_SHARED_STRICT_SME_PRIORITY",
+      b1_minimum_opening_ratio: "0",
+      s7_b1_policy: "ALLOW_QUALIFIED_B1"
+    },
+    "orig-v1": {
+      ...COMMON_PARAM_DEFAULTS,
+      individual_pe_metric: "pe",
+      b1_budget_mode: "PER_COMPANY",
+      b1_minimum_opening_ratio: "0",
+      s7_b1_policy: "APPLY_INDUSTRY_MEDIAN"
+    }
+  };
+
+  const STRATEGY_PARAM_META = {
+    common: [
+      {
+        key: "profit_reinvestment",
+        label: "组合盈利再投资",
+        type: "boolean",
+        desc: "大数投资两分法：开启后落袋盈利滚入规划资金再投资；关闭则仅按固定计划预算投资",
+        options: [
+          { value: true, label: "开启 (盈利计入可买额度，复利滚存)" },
+          { value: false, label: "关闭 (仅使用本金预算，盈利落袋隔离)" }
+        ]
+      },
+      {
+        key: "allocation_profile",
+        label: "宏观目标仓位方案",
+        type: "select",
+        desc: "基于全市场估值插值计算整体目标仓位曲线（表3-1变体）",
+        options: [
+          { value: "ORIGINAL_SCHEME_4_P100", label: "方案四 100% (默认 · 极限低估达 100% 仓位)" },
+          { value: "ORIGINAL_SCHEME_4", label: "方案四 (目标仓位上限 90%)" },
+          { value: "ORIGINAL_SCHEME_3", label: "方案三 (偏稳健型目标仓位)" },
+          { value: "ORIGINAL_SCHEME_2", label: "方案二 (均衡型目标仓位)" },
+          { value: "ORIGINAL_SCHEME_1", label: "方案一 (原著经典目标仓位)" }
+        ]
+      },
+      {
+        key: "sell_scheme",
+        label: "减半卖出方案",
+        type: "select",
+        desc: "持仓个股盈利达标后的卖出一半规则（原著S1-S4）",
+        options: [
+          { value: "fixed", label: "固定倍数 S1 (翻倍减半，持有满5年免首档)" },
+          { value: "by_entry", label: "入场估值 S2 (按入场PB动态映射 50%~100% 目标)" },
+          { value: "by_market", label: "市场估值 S3 (按市场整体PB动态映射目标)" },
+          { value: "by_time", label: "持仓时间复利 S4 (按年复利增长率递进减半)" }
+        ]
+      },
+      {
+        key: "rules.G.ST",
+        label: "ST 股票买入门禁",
+        type: "boolean",
+        desc: "严格拦截 ST、*ST 及退市警示股票开仓信号（强烈建议开启）",
+        options: [
+          { value: true, label: "开启 (严格拦截 ST 股票买入，推荐)" },
+          { value: false, label: "关闭 (不拦截 ST 股票买入，风险极高)" }
+        ]
+      },
+      {
+        key: "rules.P.TARGET.SELL",
+        label: "组合超额卖出 (S6/S9)",
+        type: "boolean",
+        desc: "当股票总市值超出宏观目标仓位+缓冲线时，是否自动建议卖出平仓",
+        options: [
+          { value: false, label: "关闭 (默认 · 不因仓位超标主动减持)" },
+          { value: true, label: "开启 (当持仓超限时生成平仓卖出建议)" }
+        ]
+      },
+      {
+        key: "rebalance_sell_buffer_ratio",
+        label: "组合卖出触发缓冲比例",
+        type: "number",
+        desc: "仅在开启组合超额卖出时生效：实际仓位超过目标仓位该比例时触发卖出",
+        unit: "%",
+        min: 0,
+        max: 20,
+        step: 0.5,
+        dependsOn: { key: "rules.P.TARGET.SELL", value: true }
+      }
+    ],
+    advanced: [
+      {
+        key: "individual_pe_metric",
+        label: "个股市盈率 (PE) 口径",
+        type: "select",
+        desc: "个股低估判定与排序时所采用的市盈率口径",
+        options: [
+          { value: "pe_ttm", label: "滚动市盈率 pe_ttm (推荐 · 消除财报披露空窗期滞后)" },
+          { value: "pe", label: "静态市盈率 pe (原著历史基线口径 · 易受年报断崖影响)" }
+        ]
+      },
+      {
+        key: "b1_budget_mode",
+        label: "B1 行业预算分配模式",
+        type: "select",
+        desc: "决定同行业多个低估候选股票如何分配行业预算（核心算法差异项）",
+        options: [
+          { value: "INDUSTRY_SHARED_RANKED_COMPACT", label: "真实估值深度择优集中前 K 只 (推荐 · 杜绝碎股)" },
+          { value: "INDUSTRY_SHARED_STRICT_SME_PRIORITY", label: "行业共享 · 中小企业优先等权切分" },
+          { value: "PER_COMPANY", label: "逐公司独立预算 (原著理论锚点 · 资金利用偏保守)" },
+          { value: "INDUSTRY_SHARED_STRICT", label: "行业共享 · 严格等分切分" },
+          { value: "INDUSTRY_SHARED_TIERED", label: "行业共享 · 估值层级累进分享" }
+        ]
+      },
+      {
+        key: "b1_minimum_opening_ratio",
+        label: "单标的建仓配额底线",
+        type: "select",
+        desc: "单只个股至少分得行业预算的最低比例（如 25% 对应最多选拔 4 只龙头）",
+        options: [
+          { value: "0.25", label: "25% (单行业最多 4 只龙头，饱满建仓)" },
+          { value: "0.33", label: "33% (单行业最多 3 只龙头)" },
+          { value: "0.20", label: "20% (单行业最多 5 只龙头)" },
+          { value: "0", label: "0% (不设单股下限，合格候选全部参与等分)" }
+        ],
+        disabledWhen: { key: "b1_budget_mode", value: "PER_COMPANY", note: "逐公司独立预算模式不适用行业共享配额底线" }
+      },
+      {
+        key: "s7_b1_policy",
+        label: "S7 行业高估对 B1 策略",
+        type: "select",
+        desc: "当行业中位数处于高估时，个股若自身低估的准入处理策略",
+        options: [
+          { value: "ALLOW_QUALIFIED_B1_BELOW_EXTREME", label: "极值泡沫熔断 (行业PB≥4或PE≥50坚决阻断，推荐)" },
+          { value: "ALLOW_QUALIFIED_B1", label: "合格个股豁免 (只要个股低估即允许买入，无极值阻断)" },
+          { value: "APPLY_INDUSTRY_MEDIAN", label: "严格门控 (行业高估无条件拦截全部买入，原著严格门)" }
+        ]
+      },
+      {
+        key: "b2_target_mode",
+        label: "下跌补仓 (B2) 计算模式",
+        type: "select",
+        desc: "下跌触发补仓时，计算应补买入数量的算法模式",
+        options: [
+          { value: "EQUAL_SHARES", label: "等股数补仓 (默认 · 补仓股数等于当前持仓股数)" },
+          { value: "FIXED_NOTIONAL", label: "固定名义金额补仓 (按预设固定资金额度补仓)" }
+        ]
+      },
+      {
+        key: "b2_fixed_notional",
+        label: "固定名义补仓金额 (元)",
+        type: "number",
+        desc: "仅在选择固定名义金额补仓时生效，单次补仓目标金额",
+        unit: "元",
+        min: 1000,
+        step: 1000,
+        dependsOn: { key: "b2_target_mode", value: "FIXED_NOTIONAL" }
+      },
+      {
+        key: "capital_budget_model",
+        label: "买入资本预算口径",
+        type: "select",
+        desc: "计算可用可投额度与买入预算时对持仓资产的评估口径",
+        options: [
+          { value: "REALIZED_CAPITAL_COST", label: "实际发生资本成本法 (默认 · 严格基于持仓占用本金)" },
+          { value: "MARKET_VALUE", label: "持仓市值法 (按股票最新市值评估占用)" }
+        ]
+      }
+    ]
+  };
+
+  function formatParamValue(key, val) {
+    if (val === undefined || val === null || val === "") return "未设置";
+    if (key === "rebalance_sell_buffer_ratio") {
+      const num = parseFloat(val);
+      return isNaN(num) ? String(val) : `${(num * 100).toFixed(1).replace(/\.0$/, "")}%`;
+    }
+    if (key === "b2_fixed_notional") {
+      const num = parseFloat(val);
+      return isNaN(num) ? String(val) : `¥${num.toLocaleString("zh-CN")}`;
+    }
+    for (const group of [STRATEGY_PARAM_META.common, STRATEGY_PARAM_META.advanced]) {
+      const field = group.find(f => f.key === key);
+      if (field && field.options) {
+        const opt = field.options.find(o => o.value === val);
+        if (opt) return opt.label.split(" (")[0];
+      }
+    }
+    return String(val);
+  }
+
+  function computeParamDiffs(strategyCode, params) {
+    const defaults = PRESET_PARAM_DEFAULTS[strategyCode] || PRESET_PARAM_DEFAULTS["rc-v2"];
+    if (!params) return [];
+    const diffs = [];
+
+    const allFields = [...STRATEGY_PARAM_META.common, ...STRATEGY_PARAM_META.advanced];
+    for (const field of allFields) {
+      const key = field.key;
+      // 检查依赖关系
+      if (field.dependsOn) {
+        const parentVal = params[field.dependsOn.key];
+        if (parentVal !== field.dependsOn.value) continue;
+      }
+      // 检查禁用状态
+      if (field.disabledWhen) {
+        const disableParent = params[field.disabledWhen.key];
+        if (disableParent === field.disabledWhen.value) continue;
+      }
+
+      let currentVal = params[key];
+      let defaultVal = defaults[key];
+
+      // 数字字段归一化比较
+      if (key === "rebalance_sell_buffer_ratio") {
+        const cNum = parseFloat(currentVal);
+        const dNum = parseFloat(defaultVal);
+        if (!isNaN(cNum) && !isNaN(dNum) && Math.abs(cNum - dNum) < 0.0001) continue;
+      } else if (key === "b1_minimum_opening_ratio") {
+        if (String(currentVal) === String(defaultVal)) continue;
+      }
+
+      if (currentVal !== undefined && currentVal !== defaultVal) {
+        diffs.push({
+          key,
+          label: field.label,
+          defaultVal,
+          currentVal,
+          defaultLabel: formatParamValue(key, defaultVal),
+          currentLabel: formatParamValue(key, currentVal),
+          group: STRATEGY_PARAM_META.common.some(f => f.key === key) ? "common" : "advanced"
+        });
+      }
+    }
+    return diffs;
+  }
+
   // 2. 默认底层账号（严格不包含计划资金字段）
   const DEFAULT_ACCOUNTS = [
     { id: "acct-gj", name: "国金主账户", broker: "国金证券", externalId: "GK-2048", note: "日常实盘主力账户", coverage: "2025.12.01 — 2026.11.27" },
@@ -509,9 +776,111 @@
     });
   });
 
+  // 只读参数差异弹窗
+  function openInstanceParamsModal(inst) {
+    if (!inst) return;
+    const old = document.getElementById("dashu-instance-params-modal-root");
+    if (old) old.remove();
+
+    const diffs = inst.paramDiffs || (inst.strategyParams ? computeParamDiffs(inst.strategy, inst.strategyParams) : []);
+    const isCustom = diffs.length > 0;
+
+    const modalEl = document.createElement("div");
+    modalEl.id = "dashu-instance-params-modal-root";
+    modalEl.className = "evidence-modal-backdrop";
+    modalEl.innerHTML = `
+      <div class="evidence-modal-card" style="max-width:720px;" role="dialog" aria-modal="true" aria-labelledby="inst-params-title">
+        <div class="evidence-modal-header">
+          <div class="evidence-header-left">
+            <span class="evidence-tag">实例已锁定策略参数</span>
+            <h2 id="inst-params-title" class="evidence-modal-title">${inst.name} (${inst.strategy})</h2>
+          </div>
+          <button type="button" class="evidence-close-btn" id="btn-close-inst-params" aria-label="关闭">×</button>
+        </div>
+        <div class="evidence-modal-body" style="padding:20px 24px;">
+          <div class="evidence-callout ${isCustom ? 'warning' : 'success'}" style="margin-bottom:16px;">
+            <strong>参数状态：</strong> ${isCustom ? `基于预设 ${inst.strategy} 自定义微调了 ${diffs.length} 项参数（创建后已永久固化锁定）` : `完全沿用 ${inst.strategy} 标准实证预设（0 项修改）`}
+          </div>
+
+          ${isCustom ? `
+            <div class="evidence-sub-title">偏离预设参数清单 (${diffs.length} 项)</div>
+            <div class="evidence-table-wrap" style="margin-bottom:20px;">
+              <table class="evidence-subtable">
+                <thead>
+                  <tr>
+                    <th>参数项</th>
+                    <th>预设默认值</th>
+                    <th>实例锁定值</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${diffs.map(d => `
+                    <tr>
+                      <td><strong>${d.label}</strong><br><small style="font-family:monospace;color:var(--muted);">${d.key}</small></td>
+                      <td><span style="color:var(--muted);">${d.defaultLabel}</span></td>
+                      <td><strong style="color:var(--green);">${d.currentLabel}</strong></td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          ` : ''}
+
+          <div class="evidence-sub-title">当前完整生效参数一览</div>
+          <div class="evidence-table-wrap">
+            <table class="evidence-subtable">
+              <thead>
+                <tr>
+                  <th>参数项</th>
+                  <th>当前设定值</th>
+                  <th>分组</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${[...STRATEGY_PARAM_META.common, ...STRATEGY_PARAM_META.advanced].map(f => {
+                  const val = inst.strategyParams ? inst.strategyParams[f.key] : (PRESET_PARAM_DEFAULTS[inst.strategy] || {})[f.key];
+                  const isModified = diffs.some(d => d.key === f.key);
+                  return `
+                    <tr class="${isModified ? 'highlight-row' : ''}">
+                      <td>${f.label}</td>
+                      <td><strong>${formatParamValue(f.key, val)}</strong> ${isModified ? '<span class="badge-tag-current" style="background:#f57f17;margin-left:4px;">自定义</span>' : ''}</td>
+                      <td><small style="color:var(--muted);">${STRATEGY_PARAM_META.common.some(c => c.key === f.key) ? '常用偏好' : '进阶算法'}</small></td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="evidence-modal-footer">
+          <div class="evidence-footer-tip">创建后参数已作为契约锁定，保障实盘纪律不漂移。</div>
+          <button type="button" class="btn btn-secondary" id="btn-close-inst-params-bottom">关闭</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modalEl);
+    modalEl.style.display = "flex";
+    document.body.style.overflow = "hidden";
+
+    const closeFn = () => {
+      modalEl.remove();
+      document.body.style.overflow = "";
+    };
+    modalEl.querySelector("#btn-close-inst-params").addEventListener("click", closeFn);
+    modalEl.querySelector("#btn-close-inst-params-bottom").addEventListener("click", closeFn);
+    modalEl.addEventListener("click", (e) => {
+      if (e.target === modalEl) closeFn();
+    });
+  }
+
   // 导出全局命名空间供具体页面驱动使用
   window.DashuApp = {
     STRATEGIES,
+    PRESET_PARAM_DEFAULTS,
+    STRATEGY_PARAM_META,
+    formatParamValue,
+    computeParamDiffs,
+    openInstanceParamsModal,
     state,
     currentInstance,
     style,

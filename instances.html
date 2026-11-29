@@ -277,13 +277,17 @@
         instTbody.innerHTML = state.instances.map(inst => {
           const acc = state.accounts.find(a => a.id === inst.accountId) || { name: "未知账号", externalId: "—" };
           const isArchived = inst.status === "ARCHIVED";
+          const diffCount = inst.paramDiffs ? inst.paramDiffs.length : 0;
           return `
             <tr>
               <td>
                 <strong>${inst.name}</strong>
                 ${inst.id === state.activeInstanceId ? '<span class="badge badge-ready" style="margin-left:6px;">当前工作台</span>' : ''}
               </td>
-              <td><span class="badge badge-strat">${inst.strategy}</span></td>
+              <td>
+                <span class="badge badge-strat">${inst.strategy}</span>
+                ${diffCount > 0 ? `<button type="button" class="badge badge-custom-param btn-view-inst-params" data-id="${inst.id}" style="margin-left:4px;cursor:pointer;border:none;">微调 ${diffCount} 项</button>` : ''}
+              </td>
               <td>${acc.name} (${acc.externalId})</td>
               <td><strong>${inst.kpis?.planningCapital || "—"}</strong></td>
               <td>${inst.kpis?.currentCapital || "—"}</td>
@@ -304,12 +308,14 @@
         instMobList.innerHTML = state.instances.map(inst => {
           const acc = state.accounts.find(a => a.id === inst.accountId) || { name: "未知账号", externalId: "—" };
           const isArchived = inst.status === "ARCHIVED";
+          const diffCount = inst.paramDiffs ? inst.paramDiffs.length : 0;
           return `
             <article class="m-card">
               <div class="m-card-head">
                 <div class="m-card-title">
                   <span>${inst.name}</span>
                   <span class="badge badge-strat">${inst.strategy}</span>
+                  ${diffCount > 0 ? `<button type="button" class="badge badge-custom-param btn-view-inst-params" data-id="${inst.id}" style="cursor:pointer;border:none;">微调 ${diffCount} 项</button>` : ''}
                   ${inst.id === state.activeInstanceId ? '<span class="badge badge-ready">当前</span>' : ''}
                 </div>
                 <span class="badge ${isArchived ? 'badge-gray' : 'badge-ready'}">${isArchived ? '已归档' : '运行中'}</span>
@@ -356,6 +362,14 @@
           document.getElementById("delete-target-prompt").textContent = `请输入实例名称「${inst.name}」确认永久删除：`;
           document.getElementById("delete-confirm-input").value = "";
           document.getElementById("delete-dialog").showModal();
+        }));
+
+        instPane.querySelectorAll(".btn-view-inst-params").forEach(b => b.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const target = state.instances.find(i => i.id === b.dataset.id);
+          if (target && window.DashuApp.openInstanceParamsModal) {
+            window.DashuApp.openInstanceParamsModal(target);
+          }
         }));
       }
       renderInstances();
