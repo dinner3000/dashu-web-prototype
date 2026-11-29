@@ -108,11 +108,14 @@ def main():
         assert "当前规划 = 固定预算 + 盈利" in page.locator("#cap-pane-b").inner_text()
         assert "当前规划 = 已投成本 + 可买余量" in page.locator("#cap-pane-b").inner_text()
 
-        # 核验全页面正文不包含内部技术词汇
+        # 核验全页面正文不包含内部技术词汇，且已移除底部冗长建议表
         home_text = page.locator("body").inner_text()
         assert "政策自愈" not in home_text
         assert "自愈就绪" not in home_text
         assert "policy.yaml" not in home_text
+        assert page.locator("#home-advice-tbody").count() == 0
+        assert page.locator("#home-advice-mobile-list").count() == 0
+        assert page.locator("#next-action-card a[href*='scans.html']").is_visible()
 
         # (1.1) 组合净值曲线与执行偏差交互
         assert page.locator("#nav-curve-section").is_visible()
@@ -192,8 +195,26 @@ def main():
 
         # (5) 账单与批量成交关联 (association.html)
         page.goto(BASE + "association.html")
-        assert page.locator("#advice-split-list .split-list-item").count() == 5
-        assert page.locator("#candidate-fills-container label").count() > 0
+        assert page.locator("#advice-filter-summary").inner_text() == "共 3 笔建议"
+        assert page.locator("#advice-split-list .split-list-item").count() == 3
+
+        # 切换状态筛选至全部建议（验证按日分组与旧建议自动失效）
+        page.locator("#assoc-status-filter").select_option("all")
+        assert page.locator("#advice-split-list .split-list-item").count() == 7
+        assert page.locator("#advice-split-list .assoc-date-group-header").count() == 2
+        assert "已失效" in page.locator("[data-advice-id='adv-20261125-01']").inner_text()
+
+        # 点击已失效建议并检查提示条与成交独占置灰
+        page.locator("[data-advice-id='adv-20261125-01']").click()
+        assert page.locator("#advice-superseded-alert").is_visible()
+        assert "已有更新交易日" in page.locator("#advice-superseded-alert").inner_text()
+        fill_checkbox = page.locator("#candidate-fills-container input[value='TRD-20261128-001']")
+        assert fill_checkbox.is_disabled()
+        assert "不可重复占用" in page.locator("#candidate-fills-container").inner_text()
+
+        # 切回待关联筛选并进行勾选保存
+        page.locator("#assoc-status-filter").select_option("pending")
+        assert page.locator("#advice-split-list .split-list-item").count() == 3
 
         # 核验全页面正文不包含内部技术词汇
         assoc_text = page.locator("body").inner_text()
@@ -209,7 +230,7 @@ def main():
         assert not page.locator("#cash-diff-blocked-alert").is_visible()
 
         # 勾选关联并保存
-        first_box = page.locator("#candidate-fills-container input[type=checkbox]").first
+        first_box = page.locator("#candidate-fills-container input[type=checkbox]:not([disabled])").first
         first_box.check()
         page.locator("#save-assoc-btn").click()
         assert "已成功保存" in page.locator("#assoc-feedback").inner_text()
@@ -424,8 +445,8 @@ def main():
             assert mob_page.locator(".mobile-nav").is_visible()
             assert mob_page.locator(".mobile-nav a").count() == 4
             assert mob_page.locator(".mobile-instance-pill").is_visible()
-            assert not mob_page.locator(".desktop-only-table").first.is_visible()
-            assert mob_page.locator("#home-advice-mobile-list .m-card").count() == 5
+            assert mob_page.locator("#home-advice-mobile-list").count() == 0
+            assert mob_page.locator("#next-action-card a[href*='scans.html']").is_visible()
 
             # Bottom Sheet 切换实例
             mob_page.locator(".mobile-instance-pill").click()

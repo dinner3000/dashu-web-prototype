@@ -56,6 +56,7 @@
       </div>
       <div class="next-action-actions">
         <button type="button" class="button button-primary" id="open-scan-dialog-btn">手动触发扫描</button>
+        <a class="button button-secondary" href="scans.html">查看买卖建议</a>
         <a class="button button-secondary" href="association.html">上传交割单 / 核对关联</a>
       </div>
     </section>
@@ -189,42 +190,6 @@
       <div class="nav-callout-note">
         口径说明：① <strong>实际执行净值</strong> 基于 BrokerAccount 基线后全部真实成交（含非建议交易）与分红逐日重放，隔离出入金；② <strong>理论影子曲线</strong> 从实例基线快照起按绑定策略全自动独立回测（非历史建议拼凑），由后端 Huey 异步计算并缓存。
       </div>
-    </section>
-
-    <!-- 最新一期交易建议速览表 -->
-    <section class="card-panel" aria-labelledby="latest-advice-title">
-      <div class="card-panel-header">
-        <div>
-          <h2 id="latest-advice-title">最新交易建议速览 · 2026-11-27</h2>
-          <p>共 5 笔交易建议（仅买入/卖出，不包含持有建议；报价与实际成交以券商为准）</p>
-        </div>
-        <div>
-          <a class="button button-secondary button-sm" href="scans.html">查看完整报告与持仓全景 →</a>
-        </div>
-      </div>
-      <div class="table-wrap desktop-only-table">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">方向</th>
-              <th scope="col">代码</th>
-              <th scope="col">名称</th>
-              <th scope="col">申万行业</th>
-              <th scope="col">参考收盘</th>
-              <th scope="col">建议股数</th>
-              <th scope="col">预估金额</th>
-              <th scope="col">PB</th>
-              <th scope="col">PE(TTM)</th>
-              <th scope="col">状态</th>
-              <th scope="col">操作</th>
-            </tr>
-          </thead>
-          <tbody id="home-advice-tbody">
-            <!-- 动态渲染 -->
-          </tbody>
-        </table>
-      </div>
-      <div id="home-advice-mobile-list" class="mobile-card-list"></div>
     </section>
 
     <!-- 手动扫描模态框 (dialog) -->
@@ -453,69 +418,6 @@
       }
 
       renderPlanBSvg();
-
-      // 渲染最新建议速览（桌面表格 + 移动端卡片流）
-      const latestScan = currentInstance.scans?.[0];
-      const tbody = document.getElementById("home-advice-tbody");
-      const mobList = document.getElementById("home-advice-mobile-list");
-      if (latestScan && latestScan.advices?.length > 0) {
-        tbody.innerHTML = latestScan.advices.map(adv => {
-          const isBuy = adv.direction === "BUY";
-          const isReady = adv.status === "READY";
-          const assoc = currentInstance.associations?.[adv.id] || [];
-          return `
-            <tr>
-              <td><span class="badge ${isBuy ? "badge-buy" : "badge-sell"}">${isBuy ? "买入" : "卖出"}</span></td>
-              <td><code>${adv.symbol}</code></td>
-              <td><strong>${adv.name}</strong></td>
-              <td>${adv.industry}</td>
-              <td>¥${adv.refPrice}</td>
-              <td>${adv.qty} 股</td>
-              <td>${adv.amount}</td>
-              <td>${adv.pb}</td>
-              <td>${adv.peTtm}</td>
-              <td><span class="badge ${isReady ? "badge-ready" : "badge-review"}">${isReady ? "就绪" : "待核对"}</span></td>
-              <td>
-                <a class="button button-secondary button-sm" href="association.html?instance=${currentInstance.id}&advice=${adv.id}">
-                  ${assoc.length > 0 ? `已关联 ${assoc.length} 笔` : "去关联"}
-                </a>
-              </td>
-            </tr>
-          `;
-        }).join("");
-
-        mobList.innerHTML = latestScan.advices.map(adv => {
-          const isBuy = adv.direction === "BUY";
-          const isReady = adv.status === "READY";
-          const assoc = currentInstance.associations?.[adv.id] || [];
-          return `
-            <article class="m-card">
-              <div class="m-card-head">
-                <div class="m-card-title">
-                  <span class="badge ${isBuy ? "badge-buy" : "badge-sell"}">${isBuy ? "买入" : "卖出"}</span>
-                  <span>${adv.name}</span>
-                  <code>${adv.symbol}</code>
-                </div>
-                <span class="badge ${isReady ? "badge-ready" : "badge-review"}">${isReady ? "就绪" : "待核对"}</span>
-              </div>
-              <div class="m-card-metrics">
-                <div class="m-card-metric"><small>预估金额</small><strong>${adv.amount}</strong></div>
-                <div class="m-card-metric"><small>建议股数</small><strong>${adv.qty} 股</strong></div>
-                <div class="m-card-metric"><small>参考收盘</small><strong>¥${adv.refPrice}</strong></div>
-                <div class="m-card-metric"><small>${adv.industry} · PB/PE</small><strong>${adv.pb} / ${adv.peTtm}</strong></div>
-              </div>
-              <div class="m-card-actions">
-                <a class="button button-secondary button-sm" href="association.html?instance=${currentInstance.id}&advice=${adv.id}">
-                  ${assoc.length > 0 ? `已关联 ${assoc.length} 笔成交` : "去关联成交 →"}
-                </a>
-              </div>
-            </article>
-          `;
-        }).join("");
-      } else {
-        tbody.innerHTML = `<tr><td colspan="11" style="text-align:center;padding:24px;color:var(--muted);">当前实例暂无已发布的买卖建议。可点击右上角「手动触发扫描」进行首次分析。</td></tr>`;
-        mobList.innerHTML = `<div class="callout"><span class="callout-icon">i</span><div>当前实例暂无已发布的买卖建议。可点击上方「手动触发扫描」进行首次分析。</div></div>`;
-      }
 
       // 任务横幅模拟（若 state.lastTask 存在则渲染）
       const bannerContainer = document.getElementById("task-banner-container");

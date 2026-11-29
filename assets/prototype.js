@@ -403,6 +403,26 @@
               { reason: "INDUSTRY_VALUATION_TARGET_LIMIT", count: 12, desc: "申万一级行业估值加权上限限制" }
             ]
           }
+        },
+        {
+          date: "2026-11-25",
+          status: "COMPLETED",
+          summary: "2 笔历史买入建议",
+          evalCount: 5210,
+          signalsCount: 705,
+          adviceCount: 2,
+          advices: [
+            { id: "adv-20261125-01", direction: "BUY", symbol: "600036.SH", name: "招商银行", industry: "银行", refPrice: "38.20", qty: "300", amount: "¥11,460.00", pb: "0.84", peTtm: "5.78", rule: "B1 初始建仓", status: "READY", reviewNote: "历史估值前列建仓" },
+            { id: "adv-20261125-02", direction: "BUY", symbol: "601288.SH", name: "农业银行", industry: "银行", refPrice: "4.70", qty: "3,000", amount: "¥14,100.00", pb: "0.52", peTtm: "4.88", rule: "B1 初始建仓", status: "READY", reviewNote: "历史估值前列建仓" }
+          ],
+          holdings: [],
+          funnel: {
+            evaluated: 5210,
+            signals: 705,
+            gatePassed: 2,
+            intents: 2,
+            residuals: []
+          }
         }
       ],
       // 可关联标准成交流水（含系统交易编号）

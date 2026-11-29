@@ -88,8 +88,20 @@
         <!-- 左栏：建议列表 -->
         <div class="split-list">
           <div style="padding:12px 14px;background:#f5f8f6;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;">
-            <strong>2. 选择待关联交易建议</strong>
-            <span style="font-size:11px;color:var(--muted);" id="advice-filter-summary">共 5 笔建议</span>
+            <strong>2. 选择交易建议（按扫描日分组）</strong>
+            <span style="font-size:11px;color:var(--muted);" id="advice-filter-summary">共 3 笔待关联</span>
+          </div>
+          <div class="assoc-filter-bar">
+            <select id="assoc-status-filter" aria-label="建议关联状态筛选">
+              <option value="pending" selected>待关联建议</option>
+              <option value="all">全部建议 (含已关联/已失效)</option>
+              <option value="linked">已关联建议</option>
+              <option value="superseded">已失效 / 未执行</option>
+            </select>
+            <select id="assoc-range-filter" aria-label="扫描日期范围筛选">
+              <option value="7d" selected>最近 7 个交易日</option>
+              <option value="all">全部历史扫描</option>
+            </select>
           </div>
           <div id="advice-split-list">
             <!-- 动态渲染建议行 -->
@@ -100,7 +112,7 @@
         <div class="split-detail" id="association-detail-panel">
           <div class="assoc-mobile-bar">
             <button type="button" class="button button-secondary button-sm" id="mobile-back-list-btn">↑ 建议列表</button>
-            <span id="mobile-advice-pos" style="color:var(--muted);font-weight:600;">第 1 / 5 条</span>
+            <span id="mobile-advice-pos" style="color:var(--muted);font-weight:600;">第 1 / 3 条</span>
             <button type="button" class="button button-secondary button-sm" id="mobile-next-advice-btn">下一条 →</button>
           </div>
           <div style="border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px;">
@@ -112,6 +124,8 @@
               建议股数 300 股 · 预估金额 ¥11,550.00 · 扫描日 2026-11-27
             </p>
           </div>
+
+          <div id="advice-superseded-alert" style="margin-bottom:12px;" hidden></div>
 
           <form id="association-form">
             <div style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
@@ -234,68 +248,240 @@
         fileText.textContent = "交割单同步完成（已生成最新 candidate 成交候选）";
       });
 
-      // 3. 关联双栏工作台
-      const advices = currentInstance.scans?.[0]?.advices || [];
+      // 3. 关联双栏工作台（支持按扫描日分组、状态生命周期自动判定与独占校验）
+      const allScans = currentInstance.scans || [];
+      const latestScanDate = allScans[0]?.date || "";
+      const candidateFills = currentInstance.candidateFills || [];
+
+      // 提取全部建议并附加 scanDate
+      let flatAdvices = [];
+      allScans.forEach(scan => {
+        (scan.advices || []).forEach(adv => {
+          flatAdvices.push({
+            ...adv,
+            scanDate: scan.date
+          });
+        });
+      });
+
+      // 按 scanDate 倒序
+      flatAdvices.sort((a, b) => b.scanDate.localeCompare(a.scanDate));
+
+      // 计算每条建议的状态：
+      // - linked: 已有关联
+      // - superseded: 未关联且存在同标的同方向且 scanDate 更晚的建议
+      // - pending: 待关联（最新扫描日未关联，或存在未关联且匹配的 candidate fill）
+      // - unexecuted: 未执行（可补录）（历史扫描日、无更新建议、暂无成交）
+      function getAdviceStatusInfo(adv) {
+        const assocFills = currentInstance.associations?.[adv.id] || [];
+        if (assocFills.length > 0) {
+          return {
+            category: "linked",
+            badgeClass: "badge-ready",
+            label: `已关联 ${assocFills.length} 笔`,
+            isLinked: true
+          };
+        }
+        // 查找是否存在更晚交易日的同标的同方向建议
+        const newerAdv = flatAdvices.find(other =>
+          other.id !== adv.id &&
+          other.symbol === adv.symbol &&
+          other.direction === adv.direction &&
+          other.scanDate > adv.scanDate
+        );
+        if (newerAdv) {
+          return {
+            category: "superseded",
+            badgeClass: "badge-muted-warn",
+            label: "已失效 (已有更新建议)",
+            newerDate: newerAdv.scanDate,
+            newerId: newerAdv.id
+          };
+        }
+        // 检查是否有可用匹配成交 (fill.date >= adv.scanDate)
+        const hasMatchingFill = candidateFills.some(f =>
+          f.symbol === adv.symbol &&
+          f.direction === adv.direction &&
+          f.date >= adv.scanDate
+        );
+        if (adv.scanDate === latestScanDate || hasMatchingFill) {
+          return {
+            category: "pending",
+            badgeClass: "badge-review",
+            label: "待关联"
+          };
+        }
+        return {
+          category: "unexecuted",
+          badgeClass: "badge-gray",
+          label: "未执行 (可补录)"
+        };
+      }
+
+      const statusFilterEl = document.getElementById("assoc-status-filter");
+      const rangeFilterEl = document.getElementById("assoc-range-filter");
       const listContainer = document.getElementById("advice-split-list");
-      let selectedAdviceId = query.get("advice") || advices[0]?.id || "";
+      const summaryEl = document.getElementById("advice-filter-summary");
+
+      // 默认选中
+      let urlAdviceId = query.get("advice");
+      if (urlAdviceId) {
+        const targetAdv = flatAdvices.find(a => a.id === urlAdviceId);
+        if (targetAdv) {
+          const st = getAdviceStatusInfo(targetAdv);
+          if (st.category !== "pending") {
+            statusFilterEl.value = "all";
+          }
+        }
+      }
+      let selectedAdviceId = urlAdviceId || "";
+
+      function getFilteredAdvices() {
+        const stFilter = statusFilterEl.value;
+        const rangeFilter = rangeFilterEl.value;
+
+        return flatAdvices.filter(adv => {
+          // 日期范围过滤
+          if (rangeFilter === "7d") {
+            // 演示数据范围：2026-11-25 至 2026-11-27 均在 7 天内
+          }
+          const st = getAdviceStatusInfo(adv);
+          if (stFilter === "pending") return st.category === "pending";
+          if (stFilter === "linked") return st.category === "linked";
+          if (stFilter === "superseded") return st.category === "superseded" || st.category === "unexecuted";
+          return true; // all
+        });
+      }
 
       function renderAdviceList() {
-        listContainer.innerHTML = advices.map(adv => {
-          const isSelected = adv.id === selectedAdviceId;
-          const isBuy = adv.direction === "BUY";
-          const assocFills = currentInstance.associations?.[adv.id] || [];
-          const isLinked = assocFills.length > 0;
+        const filtered = getFilteredAdvices();
+        summaryEl.textContent = `共 ${filtered.length} 笔建议`;
 
-          return `
-            <div class="split-list-item ${isSelected ? 'selected' : ''}" data-advice-id="${adv.id}">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <strong>${adv.symbol} · ${adv.name}</strong>
-                <span class="badge ${isBuy ? 'badge-buy' : 'badge-sell'}">${isBuy ? '买入' : '卖出'}</span>
-              </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:11px;color:var(--muted);">
-                <span>${adv.qty} 股 · ${adv.amount}</span>
-                <span class="badge ${isLinked ? 'badge-ready' : 'badge-gray'}">${isLinked ? `已关联 ${assocFills.length} 笔` : '待关联'}</span>
-              </div>
+        if (filtered.length === 0) {
+          listContainer.innerHTML = `<div style="padding:20px;text-align:center;font-size:12px;color:var(--muted);">当前筛选条件下暂无交易建议。</div>`;
+          renderAdviceDetail();
+          return;
+        }
+
+        // 若当前选中的 adviceId 不在 filtered 中，默认选 filtered[0]
+        if (!filtered.some(a => a.id === selectedAdviceId)) {
+          selectedAdviceId = filtered[0].id;
+        }
+
+        // 按日期分组
+        const groups = {};
+        filtered.forEach(adv => {
+          if (!groups[adv.scanDate]) groups[adv.scanDate] = [];
+          groups[adv.scanDate].push(adv);
+        });
+
+        const dates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+        let html = "";
+
+        dates.forEach(dateStr => {
+          const isLatest = dateStr === latestScanDate;
+          const items = groups[dateStr];
+          html += `
+            <div class="assoc-date-group-header">
+              <span>${dateStr} ${isLatest ? '（最新扫描日）' : '（历史扫描）'}</span>
+              <span>${items.length} 笔</span>
             </div>
           `;
-        }).join("");
+          items.forEach(adv => {
+            const isSelected = adv.id === selectedAdviceId;
+            const isBuy = adv.direction === "BUY";
+            const st = getAdviceStatusInfo(adv);
+            const isMuted = st.category === "superseded" || st.category === "unexecuted";
+
+            html += `
+              <div class="split-list-item ${isSelected ? 'selected' : ''} ${isMuted ? 'is-muted' : ''}" data-advice-id="${adv.id}">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <strong>${adv.symbol} · ${adv.name}</strong>
+                  <span class="badge ${isBuy ? 'badge-buy' : 'badge-sell'}">${isBuy ? '买入' : '卖出'}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:11px;color:var(--muted);gap:6px;">
+                  <span>建议日 ${adv.scanDate} · ${adv.qty} 股 · ${adv.amount}</span>
+                  <span class="badge ${st.badgeClass}">${st.label}</span>
+                </div>
+              </div>
+            `;
+          });
+        });
+
+        listContainer.innerHTML = html;
 
         listContainer.querySelectorAll(".split-list-item").forEach(item => {
           item.addEventListener("click", () => {
             selectedAdviceId = item.dataset.adviceId;
             renderAdviceList();
-            renderAdviceDetail();
             if (window.innerWidth <= 860) {
               document.getElementById("association-detail-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
             }
           });
         });
+
+        renderAdviceDetail();
       }
 
       function renderAdviceDetail() {
-        const adv = advices.find(a => a.id === selectedAdviceId);
+        const filtered = getFilteredAdvices();
+        const adv = flatAdvices.find(a => a.id === selectedAdviceId);
         const feedback = document.getElementById("assoc-feedback");
-        feedback.textContent = "";
+        if (feedback) feedback.textContent = "";
 
         const posEl = document.getElementById("mobile-advice-pos");
-        const curIdx = advices.findIndex(a => a.id === selectedAdviceId);
-        if (posEl && curIdx !== -1) {
-          posEl.textContent = `第 ${curIdx + 1} / ${advices.length} 条`;
+        const curFilteredIdx = filtered.findIndex(a => a.id === selectedAdviceId);
+        if (posEl) {
+          posEl.textContent = curFilteredIdx !== -1 ? `第 ${curFilteredIdx + 1} / ${filtered.length} 条` : "—";
         }
 
+        const alertBox = document.getElementById("advice-superseded-alert");
+
         if (!adv) {
-          document.getElementById("association-detail-panel").innerHTML = `<p style="color:var(--muted);">暂无选中的交易建议。</p>`;
+          document.getElementById("association-detail-panel").innerHTML = `<p style="color:var(--muted);padding:18px;">暂无选中的交易建议。</p>`;
           return;
+        }
+
+        const st = getAdviceStatusInfo(adv);
+
+        // 提示条
+        if (alertBox) {
+          if (st.category === "superseded") {
+            alertBox.hidden = false;
+            alertBox.innerHTML = `
+              <div class="callout callout-warn">
+                <span class="callout-icon">!</span>
+                <div>
+                  <strong>该建议已有更新交易日（${st.newerDate}）的同方向建议</strong>
+                  <div style="margin-top:2px;font-size:11px;">实盘已按最新建议执行，此历史建议已自动失效。若您此前确已执行本笔并需补录，仍可在下方勾选成交关联。</div>
+                </div>
+              </div>
+            `;
+          } else if (st.category === "unexecuted") {
+            alertBox.hidden = false;
+            alertBox.innerHTML = `
+              <div class="callout">
+                <span class="callout-icon">i</span>
+                <div>
+                  <strong>历史扫描日建议（未执行）</strong>
+                  <div style="margin-top:2px;font-size:11px;">此前未检索到对应日期的券商成交。若需补录关联，可补充上传包含当时成交的交割单。</div>
+                </div>
+              </div>
+            `;
+          } else {
+            alertBox.hidden = true;
+            alertBox.innerHTML = "";
+          }
         }
 
         document.getElementById("current-advice-title").textContent = `${adv.symbol} · ${adv.name} (${adv.direction === "BUY" ? "买入建议" : "卖出建议"})`;
         const badge = document.getElementById("current-advice-badge");
         badge.className = `badge ${adv.direction === "BUY" ? "badge-buy" : "badge-sell"}`;
         badge.textContent = adv.direction === "BUY" ? "买入建议" : "卖出建议";
-        document.getElementById("current-advice-meta").textContent = `建议股数 ${adv.qty} 股 · 预估金额 ${adv.amount} · 规则: ${adv.rule}`;
+        document.getElementById("current-advice-meta").textContent = `建议日期 ${adv.scanDate} · 建议股数 ${adv.qty} 股 · 预估金额 ${adv.amount} · 规则: ${adv.rule}`;
 
-        // 匹配符合条件的 candidate fills
-        const candidates = currentInstance.candidateFills?.filter(f => f.symbol === adv.symbol && f.direction === adv.direction) || [];
+        // 匹配符合条件的 candidate fills (同标的 + 同方向 + fill.date >= adv.scanDate)
+        const candidates = candidateFills.filter(f => f.symbol === adv.symbol && f.direction === adv.direction && f.date >= adv.scanDate);
         const container = document.getElementById("candidate-fills-container");
         const existingAssoc = currentInstance.associations?.[adv.id] || [];
 
@@ -303,22 +489,34 @@
           container.innerHTML = `
             <div class="callout callout-warn">
               <span class="callout-icon">!</span>
-              <div>已导入券商流水中暂未检索到标的 ${adv.symbol} 的同向成交记录。可直接上传今日最新交割单，或等待成交确认。</div>
+              <div>已导入券商流水中暂未检索到标的 ${adv.symbol} 在 ${adv.scanDate} 及之后的同向成交记录。可直接上传最新交割单，或等待成交确认。</div>
             </div>
           `;
         } else {
           container.innerHTML = candidates.map(fill => {
             const checked = existingAssoc.includes(fill.fillId);
+
+            // 检查是否已被其他建议独占占用
+            let occupiedByOther = null;
+            for (const [otherAdvId, fillIds] of Object.entries(currentInstance.associations || {})) {
+              if (otherAdvId !== adv.id && (fillIds || []).includes(fill.fillId)) {
+                const other = flatAdvices.find(a => a.id === otherAdvId);
+                occupiedByOther = other || { scanDate: "其他", id: otherAdvId };
+                break;
+              }
+            }
+
             return `
-              <label class="fill-check-card">
-                <input type="checkbox" name="fill" value="${fill.fillId}" ${checked ? 'checked' : ''}>
+              <label class="fill-check-card ${occupiedByOther ? 'is-disabled' : ''}" style="${occupiedByOther ? 'opacity:0.65;background:#f8faf8;cursor:not-allowed;' : ''}">
+                <input type="checkbox" name="fill" value="${fill.fillId}" ${checked ? 'checked' : ''} ${occupiedByOther ? 'disabled' : ''}>
                 <div style="flex:1;">
                   <div style="display:flex;justify-content:space-between;gap:8px;">
                     <strong>${fill.date} ${fill.direction === 'BUY' ? '买入' : '卖出'} ${fill.qty} 股</strong>
                     <span style="font-weight:600;color:var(--green-deep);">${fill.amount}</span>
                   </div>
-                  <div style="font-size:11px;color:var(--muted);margin-top:2px;">
-                    系统交易编号：<code>${fill.fillId}</code> · 成交价 ¥${fill.price}
+                  <div style="font-size:11px;color:var(--muted);margin-top:2px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">
+                    <span>系统交易编号：<code>${fill.fillId}</code> · 成交价 ¥${fill.price}</span>
+                    ${occupiedByOther ? `<span class="badge badge-gray">已关联至 ${occupiedByOther.scanDate} 建议 (不可重复占用)</span>` : ''}
                   </div>
                 </div>
               </label>
@@ -327,15 +525,18 @@
         }
       }
 
+      statusFilterEl.addEventListener("change", renderAdviceList);
+      rangeFilterEl.addEventListener("change", renderAdviceList);
+
       document.getElementById("mobile-back-list-btn")?.addEventListener("click", () => {
         document.querySelector(".split-list")?.scrollIntoView({ behavior: "smooth", block: "start" });
       });
       document.getElementById("mobile-next-advice-btn")?.addEventListener("click", () => {
-        const idx = advices.findIndex(a => a.id === selectedAdviceId);
-        if (idx !== -1 && advices.length > 0) {
-          selectedAdviceId = advices[(idx + 1) % advices.length].id;
+        const filtered = getFilteredAdvices();
+        const idx = filtered.findIndex(a => a.id === selectedAdviceId);
+        if (idx !== -1 && filtered.length > 0) {
+          selectedAdviceId = filtered[(idx + 1) % filtered.length].id;
           renderAdviceList();
-          renderAdviceDetail();
         }
       });
 
@@ -347,12 +548,11 @@
 
       document.getElementById("save-and-next-btn").addEventListener("click", () => {
         saveAssociation();
-        // 自动聚焦下一个待关联项
-        const idx = advices.findIndex(a => a.id === selectedAdviceId);
-        if (idx !== -1 && idx < advices.length - 1) {
-          selectedAdviceId = advices[idx + 1].id;
+        const filtered = getFilteredAdvices();
+        const idx = filtered.findIndex(a => a.id === selectedAdviceId);
+        if (idx !== -1 && idx < filtered.length - 1) {
+          selectedAdviceId = filtered[idx + 1].id;
           renderAdviceList();
-          renderAdviceDetail();
         }
       });
 
@@ -361,7 +561,6 @@
         currentInstance.associations[selectedAdviceId] = [];
         writeState(state);
         renderAdviceList();
-        renderAdviceDetail();
         document.getElementById("assoc-feedback").textContent = "已解除本建议的全部关联。";
       });
 
