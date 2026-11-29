@@ -408,7 +408,7 @@
       drawer.setAttribute("aria-label", "移动端快捷功能菜单");
       drawer.innerHTML = `
         <div class="drawer-header">
-          <h3>DashuWeb 菜单</h3>
+          <h3>大数投资 菜单</h3>
           <button type="button" class="drawer-close" aria-label="关闭菜单">✕</button>
         </div>
         <div class="drawer-links">

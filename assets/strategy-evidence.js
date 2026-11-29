@@ -248,7 +248,7 @@ configurable:
   // 5. 四篇完整报告文章正文与章节锚点
   const FULL_REPORTS = {
     "param-tuning-plan": {
-      title: "大树B1分配与PE-TTM优化实施计划 (2026-11-25)",
+      title: "大数B1分配与PE-TTM优化实施计划 (2026-11-25)",
       meta: "状态：已实施并通过五年全周期实证验收 | 类别：技术实施计划",
       sourcePath: "plans/implementation/dashu-b1-allocation-and-pe-ttm-optimization-plan-20261125.md",
       nav: [
@@ -259,7 +259,7 @@ configurable:
       ],
       contentHtml: `
         <h3 id="sec-bg">1. 需求背景与设计目标</h3>
-        <p>Dashu 策略的核心设计假设是“<strong>依靠周期均值回归，不设主动止损退出机制</strong>”。但在历史实操与长周期实证中暴露了三项关键短板：</p>
+        <p>大数投资策略的核心设计假设是“<strong>依靠周期均值回归，不设主动止损退出机制</strong>”。但在历史实操与长周期实证中暴露了三项关键短板：</p>
         <ul>
           <li><strong>静态 PE 财报滞后缺陷</strong>：原著采用静态 PE（历史年度财报），但在上市公司业绩出现重大断崖或爆雷时，静态 PE 呈现“虚假低估”，诱使策略在退市前买入并永久锁死资金；</li>
           <li><strong>B1 仓位分配等权切分与微额订单</strong>：既有 <code>INDUSTRY_SHARED_SME</code> 强制等权分配，在银行等密集低估行业中，因 $PB \\le 1.0$ 与 $PE \\le 10$ 被截断为相同概率导致排序并列，退化为随机字母序选股，且每只股票仅能分到几百元微额碎股；</li>
@@ -513,7 +513,7 @@ PYTHONPATH=src .venv/bin/python -m dashu.cli describe-strategy \\
                 <select id="evidence-report-select" class="form-select form-select-sm">
                   <option value="multi-regime-audit-report">21年多体制与原著合规审计报告</option>
                   <option value="ablation-verification-report">五年消融与避雷名单比对报告</option>
-                  <option value="param-tuning-plan">大树B1分配与PE-TTM调优计划</option>
+                  <option value="param-tuning-plan">大数B1分配与PE-TTM调优计划</option>
                   <option value="preset-guide-manual">研报预设导航与配置白皮书</option>
                 </select>
               </div>
@@ -722,7 +722,7 @@ PYTHONPATH=src .venv/bin/python -m dashu.cli describe-strategy \\
       <div class="evidence-tab-pane">
         <div class="evidence-callout warning">
           <strong>退市常态化时代的生死考验：</strong>
-          Dashu 原著不设主动止损。在 2021–2025 注册制退市潮中，历史基线踩雷多达 15 只。通过 PE_TTM 动态化 + RANKED_COMPACT 集中前4龙头 + S7极值泡沫门禁，<strong>成功避开 12 只（暴雷率骤降 80%）</strong>，仅余 3 只（其中 1 只为央企吸收合并，无实际损失）。
+          大数投资原著不设主动止损。在 2021–2025 注册制退市潮中，历史基线踩雷多达 15 只。通过 PE_TTM 动态化 + RANKED_COMPACT 集中前4龙头 + S7极值泡沫门禁，<strong>成功避开 12 只（暴雷率骤降 80%）</strong>，仅余 3 只（其中 1 只为央企吸收合并，无实际损失）。
         </div>
 
         <div class="evidence-sub-title mt-3">五年全周期 15 只踩雷退市股穿透处置清单</div>
