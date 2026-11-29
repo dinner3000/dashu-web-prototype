@@ -85,6 +85,9 @@
           <h2>Top 5 策略 21 年跨周期与注册制五年权威实证</h2>
           <p>基于 2006–2026 全市场 5,072 交易日无未来函数严谨回测与 645 万条逐日决策审计流。</p>
         </div>
+        <div>
+          <button type="button" class="button button-secondary" id="btn-inst-open-reports">查阅调优计划与 21 年报告 ↗</button>
+        </div>
       </div>
 
       <div class="table-wrap desktop-only-table" style="margin-bottom:20px;">
@@ -224,6 +227,7 @@
   </main>
 
   <script src="assets/prototype.js"></script>
+  <script src="assets/strategy-evidence.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const { STRATEGIES, state, writeState } = window.DashuApp;
@@ -419,7 +423,10 @@
           <td><strong>${s.mult21y}</strong></td>
           <td><small style="color:var(--muted);">${s.usage}</small></td>
           <td>
-            <a class="button button-sm button-primary" href="setup.html?strategy=${s.code}">用此方案新建</a>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button type="button" class="button button-sm button-secondary btn-strat-evidence" data-strat="${s.code}">实证与参数</button>
+              <a class="button button-sm button-primary" href="setup.html?strategy=${s.code}">新建实例</a>
+            </div>
           </td>
         </tr>
       `).join("");
@@ -441,10 +448,35 @@
           </div>
           <div class="m-card-note">${s.features}</div>
           <div class="m-card-actions">
-            <a class="button button-sm button-primary" href="setup.html?strategy=${s.code}">用此方案新建实例</a>
+            <button type="button" class="button button-sm button-secondary btn-strat-evidence" data-strat="${s.code}">实证与参数</button>
+            <a class="button button-sm button-primary" href="setup.html?strategy=${s.code}">用此方案新建</a>
           </div>
         </article>
       `).join("");
+
+      // 绑定策略实证按钮点击
+      document.querySelectorAll(".btn-strat-evidence").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const code = btn.getAttribute("data-strat");
+          if (window.DashuEvidence) {
+            window.DashuEvidence.openStrategyModal(code, "regime", {
+              onSelect: (selectedCode) => {
+                window.location.href = `setup.html?strategy=${selectedCode}`;
+              }
+            });
+          }
+        });
+      });
+
+      // 绑定头部研报按钮
+      const instOpenReportsBtn = document.getElementById("btn-inst-open-reports");
+      if (instOpenReportsBtn) {
+        instOpenReportsBtn.addEventListener("click", () => {
+          if (window.DashuEvidence) {
+            window.DashuEvidence.openReportReader("multi-regime-audit-report");
+          }
+        });
+      }
 
       // 3. 渲染底层账号源（桌面表格 + 移动端卡片）
       const accTbody = document.getElementById("accounts-tbody");

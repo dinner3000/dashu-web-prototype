@@ -47,6 +47,9 @@
           <h2>第一步：选择策略方案</h2>
           <p>从大数投资 Top 5 预置方案中选择。创建后策略算法固定，建议实盘默认首选 rc-v2。</p>
         </div>
+        <div>
+          <button type="button" class="button button-secondary" id="btn-open-all-reports">查阅调优计划与 21 年报告 ↗</button>
+        </div>
       </div>
 
       <div id="strategy-options-container" style="display:flex;flex-direction:column;gap:10px;margin-bottom:20px;">
@@ -183,12 +186,25 @@
   </main>
 
   <script src="assets/prototype.js"></script>
+  <script src="assets/strategy-evidence.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const { STRATEGIES, state, writeState, style, query } = window.DashuApp;
 
       let selectedStrategyCode = query.get("strategy") || "rc-v2";
       let accountMode = "empty";
+
+      function updateStrategyCardSelection(code) {
+        selectedStrategyCode = code;
+        stratContainer.querySelectorAll("input[name=strategy-choice]").forEach(input => {
+          input.checked = input.value === code;
+        });
+        stratContainer.querySelectorAll("label").forEach(l => {
+          const isTarget = l.querySelector("input").checked;
+          l.style.borderColor = isTarget ? "var(--green)" : "var(--line)";
+          l.style.background = isTarget ? "var(--green-soft)" : "#fff";
+        });
+      }
 
       // 渲染 Step 1 策略列表
       const stratContainer = document.getElementById("strategy-options-container");
@@ -209,6 +225,10 @@
                 <span>踩雷退市: <strong>${s.delistCount}</strong></span>
                 <span>21年连乘: <strong>${s.mult21y}</strong></span>
               </div>
+              <div class="strategy-card-action-bar">
+                <small style="color:var(--muted);">${s.usage}</small>
+                <button type="button" class="btn-card-evidence" data-strat="${s.code}">查看实证与参数 ↗</button>
+              </div>
             </div>
           </label>
         `;
@@ -216,14 +236,35 @@
 
       stratContainer.querySelectorAll("input[name=strategy-choice]").forEach(r => {
         r.addEventListener("change", (e) => {
-          selectedStrategyCode = e.target.value;
-          stratContainer.querySelectorAll("label").forEach(l => {
-            const isTarget = l.querySelector("input").checked;
-            l.style.borderColor = isTarget ? "var(--green)" : "var(--line)";
-            l.style.background = isTarget ? "var(--green-soft)" : "#fff";
-          });
+          updateStrategyCardSelection(e.target.value);
         });
       });
+
+      // 绑定卡片内「查看实证与参数」按钮
+      stratContainer.querySelectorAll(".btn-card-evidence").forEach(btn => {
+        btn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const code = btn.getAttribute("data-strat");
+          if (window.DashuEvidence) {
+            window.DashuEvidence.openStrategyModal(code, "regime", {
+              onSelect: (selectedCode) => {
+                updateStrategyCardSelection(selectedCode);
+              }
+            });
+          }
+        });
+      });
+
+      // 绑定头部「查阅调优计划与 21 年报告 ↗」按钮
+      const openReportsBtn = document.getElementById("btn-open-all-reports");
+      if (openReportsBtn) {
+        openReportsBtn.addEventListener("click", () => {
+          if (window.DashuEvidence) {
+            window.DashuEvidence.openReportReader("multi-regime-audit-report", selectedStrategyCode);
+          }
+        });
+      }
 
       // 渲染已登记账号下拉
       const accSelect = document.getElementById("select-existing-acc");

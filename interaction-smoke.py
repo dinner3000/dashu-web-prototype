@@ -216,6 +216,18 @@ def main():
         assert page.locator("#strategies-tbody tr").count() == 5
         assert "rc-v2" in page.locator("#strategies-tbody").inner_text()
 
+        # (6.1) 测试 instances.html 中的策略实证大弹窗与报告阅读器
+        page.locator(".btn-strat-evidence").first.click()
+        assert page.locator("#dashu-evidence-modal-root").is_visible()
+        assert "rc-v2" in page.locator("#evidence-modal-title").inner_text()
+        page.locator("#btn-evidence-modal-close").click()
+        assert not page.locator("#dashu-evidence-modal-root").is_visible()
+
+        page.locator("#btn-inst-open-reports").click()
+        assert page.locator("#dashu-report-reader-root").is_visible()
+        page.locator("#btn-reader-close").click()
+        assert not page.locator("#dashu-report-reader-root").is_visible()
+
         # 切换到底层账号源，检查删除保护
         page.locator("#tab-btn-accounts").click()
         assert page.locator("#accounts-tbody tr").count() == 3
@@ -224,9 +236,36 @@ def main():
         # 无关联实例的备用账号删除按钮可用
         assert not page.locator("#accounts-tbody tr").last.locator(".btn-del-acc").is_disabled()
 
-        # (7) 新建实盘实例向导 (setup.html)
+        # (7) 新建实盘实例向导 (setup.html) 与实证交互
         page.goto(BASE + "setup.html?strategy=rc-v2")
         assert page.locator("#step-pane-1").is_visible()
+
+        # 测试 setup.html 头部「查阅调优计划与 21 年报告 ↗」
+        page.locator("#btn-open-all-reports").click()
+        assert page.locator("#dashu-report-reader-root").is_visible()
+        # 切换报告并关闭
+        page.locator("#evidence-report-select").select_option(value="ablation-verification-report")
+        assert "消融" in page.locator("#evidence-reader-title").inner_text()
+        page.locator("#btn-reader-close").click()
+        assert not page.locator("#dashu-report-reader-root").is_visible()
+
+        # 测试策略卡片内的「查看实证与参数」
+        page.locator(".btn-card-evidence").first.click()
+        assert page.locator("#dashu-evidence-modal-root").is_visible()
+        # 切换 4 个页签
+        page.locator(".evidence-tab-btn[data-tab='conformance']").click()
+        assert "6,453,953" in page.locator("#evidence-modal-body").inner_text()
+        page.locator(".evidence-tab-btn[data-tab='delist']").click()
+        assert "300630.SZ" in page.locator("#evidence-modal-body").inner_text()
+        page.locator(".evidence-tab-btn[data-tab='yaml']").click()
+        assert "INDUSTRY_SHARED_RANKED_COMPACT" in page.locator("#evidence-modal-body").inner_text()
+        page.locator(".evidence-tab-btn[data-tab='regime']").click()
+        assert "W1 (2006–2010)" in page.locator("#evidence-modal-body").inner_text()
+        # 点击「采用此策略」关闭并选中
+        page.locator("#btn-evidence-adopt").click()
+        assert not page.locator("#dashu-evidence-modal-root").is_visible()
+        assert page.locator("input[name=strategy-choice][value='rc-v2']").is_checked()
+
         # 步骤 1 ➔ 步骤 2
         page.locator("#btn-next-step-1").click()
         assert page.locator("#step-pane-2").is_visible()
