@@ -57,49 +57,146 @@
       </div>
     </section>
 
-    <!-- 资金重建与安全防线 8 格 KPI 矩阵 -->
-    <section aria-labelledby="kpi-heading">
-      <h2 id="kpi-heading" class="sr-only">资金指标与对账状态</h2>
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <small>固定计划预算</small>
-          <strong id="kpi-planning-capital">¥500,000.00</strong>
-          <div class="kpi-sub">创建时固定 · 策略投资底数</div>
+    <!-- 策略资金重建与安全防线图形化面板（支持方案 A / B 切换对比） -->
+    <section class="card-panel cap-panel" id="capital-overview-section" aria-labelledby="kpi-heading">
+      <div class="card-panel-header">
+        <div>
+          <h2 id="kpi-heading">策略资金全景与安全防线</h2>
+          <p>隔离券商出入金 · 按「计划预算 − 已投成本 + 历史盈利」实时重放</p>
         </div>
-        <div class="kpi-card">
-          <small>当前规划资金</small>
-          <strong id="kpi-current-capital">¥542,100.00</strong>
-          <div class="kpi-sub">计划预算 + 历史盈利 (再投开启)</div>
+        <div class="cap-mode-switch" role="tablist" aria-label="资金全景视图切换">
+          <button type="button" class="cap-mode-btn active" id="btn-cap-view-a" role="tab" aria-selected="true" aria-controls="cap-pane-a">方案 A · 资金水位条</button>
+          <button type="button" class="cap-mode-btn" id="btn-cap-view-b" role="tab" aria-selected="false" aria-controls="cap-pane-b">方案 B · 瀑布与表盘</button>
         </div>
-        <div class="kpi-card">
-          <small>已投入成本</small>
-          <strong id="kpi-invested-cost">¥415,200.00</strong>
-          <div class="kpi-sub">持仓实际占用计划本金</div>
+      </div>
+
+      <!-- 方案 A：双层堆叠资金水位条 + 80% 标尺 + 健康游标 -->
+      <div id="cap-pane-a" role="tabpanel" aria-labelledby="btn-cap-view-a">
+        <div class="cap-hero-row">
+          <div class="cap-hero-item">
+            <small>当前规划资金 (总盘)</small>
+            <strong id="kpi-current-capital">¥542,100.00</strong>
+            <div class="cap-hero-sub">固定预算 <span id="kpi-planning-capital">¥500,000.00</span> + 盈利 <span id="kpi-realized-profit" class="gain-text">+¥42,100.00</span></div>
+          </div>
+          <div class="cap-hero-item">
+            <small>已投入成本 (持仓占用)</small>
+            <strong id="kpi-invested-cost">¥335,180.00</strong>
+            <div class="cap-hero-sub">占当前规划资金 <span id="cap-invested-ratio">61.83%</span></div>
+          </div>
+          <div class="cap-hero-item highlight">
+            <small>今日实际可买余量 (目标 80%)</small>
+            <strong id="kpi-headroom" class="gain-text">¥98,500.00</strong>
+            <div class="cap-hero-sub">可投额度 <span id="kpi-available-budget">¥206,920.00</span> · 保护留存 <span id="cap-reserve-amt">¥108,420.00</span></div>
+          </div>
         </div>
-        <div class="kpi-card">
-          <small>累计已实现盈利 + 分红</small>
-          <strong id="kpi-realized-profit" class="gain-text">+¥42,100.00</strong>
-          <div class="kpi-sub">重放券商流水真实落袋收益</div>
+
+        <div class="cap-bars-box">
+          <div class="cap-bar-row">
+            <div class="cap-bar-header">
+              <span>① 资金来源结构</span>
+              <span>100% 规划资金 = 固定计划预算 + 累计已实现落袋盈利</span>
+            </div>
+            <div class="cap-source-track">
+              <div class="seg-principal" id="bar-seg-principal" style="width: 92.23%;" title="固定计划预算"></div>
+              <div class="seg-profit" id="bar-seg-profit" style="width: 7.77%;" title="累计落袋盈利与分红"></div>
+            </div>
+          </div>
+
+          <div class="cap-bar-row" style="margin-bottom:0;">
+            <div class="cap-bar-header">
+              <span>② 仓位占用与买入余量分配</span>
+              <span>受总体仓位上限与现金双约束</span>
+            </div>
+            <div class="cap-alloc-wrap">
+              <div class="cap-limit-marker" id="bar-limit-marker" style="left: 80%;">
+                <span class="cap-limit-label" id="bar-limit-label">80% 目标上限</span>
+              </div>
+              <div class="cap-alloc-track">
+                <div class="seg-invested" id="bar-seg-invested" style="width: 61.83%;" title="已投入成本">已投 61.8%</div>
+                <div class="seg-headroom" id="bar-seg-headroom" style="width: 18.17%;" title="今日可买余量">可买 18.2%</div>
+                <div class="seg-reserve" id="bar-seg-reserve" style="width: 20.00%;" title="80% 仓位保护留存 (不可买)"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cap-bar-legends">
+            <span class="cap-legend-item"><span class="cap-legend-box" style="background:#3c6e61;"></span> 固定预算</span>
+            <span class="cap-legend-item"><span class="cap-legend-box" style="background:#28a745;"></span> 落袋盈利</span>
+            <span class="cap-legend-item"><span class="cap-legend-box" style="background:#176b55;"></span> 已投持仓</span>
+            <span class="cap-legend-item"><span class="cap-legend-box" style="background:#c3e8d5;"></span> 可买余量</span>
+            <span class="cap-legend-item"><span class="cap-legend-box" style="background:#e3e9e5;border:1px dashed #b9c9c0;"></span> 仓位保护留存 (20%)</span>
+          </div>
         </div>
-        <div class="kpi-card">
-          <small>可投资额度</small>
-          <strong id="kpi-available-budget" class="gain-text">¥126,900.00</strong>
-          <div class="kpi-sub">计划预算 - 已投成本 + 盈利</div>
+
+        <div class="cap-health-row">
+          <div class="cap-health-card">
+            <div class="cap-health-head">
+              <span>券商资金对账与安全防线</span>
+              <strong id="kpi-cash-diff">差额 +¥18.50 (≤ ¥100 安全)</strong>
+            </div>
+            <div class="cap-gauge-slider">
+              <div class="cap-gauge-track">
+                <div class="cap-gauge-center"></div>
+                <div class="cap-gauge-dot" id="cap-gauge-dot" style="left: 59.25%;" title="当前差额 +¥18.50"></div>
+              </div>
+              <div class="cap-gauge-scale">
+                <span>-¥100 阻断线</span>
+                <span>0 完全守恒</span>
+                <span>+¥100 阻断线</span>
+              </div>
+            </div>
+            <div style="font-size:11px;color:var(--muted);margin-top:4px;">券商端现金事实：<strong id="kpi-broker-cash" style="color:var(--ink);">¥206,938.50</strong> (差额在 ±¥100 安全防线内自动自愈)</div>
+          </div>
+
+          <div class="cap-health-card">
+            <div class="cap-health-head">
+              <span>政策自愈与持仓构成</span>
+              <strong id="kpi-policy-status" class="gain-text">自愈就绪</strong>
+            </div>
+            <div class="cap-pos-pills" id="cap-pos-pills">
+              <div class="cap-pos-seg strat" title="策略范围A股"></div>
+              <div class="cap-pos-seg strat" title="策略范围A股"></div>
+              <div class="cap-pos-seg strat" title="策略范围A股"></div>
+              <div class="cap-pos-seg strat" title="策略范围A股"></div>
+              <div class="cap-pos-seg exempt" title="豁免标的/场内基金"></div>
+              <div class="cap-pos-seg exempt" title="豁免标的/场内基金"></div>
+            </div>
+            <div style="font-size:11px;color:var(--muted);display:flex;justify-content:space-between;margin-top:6px;">
+              <span id="kpi-pos-breakdown">策略A股 4只 / 豁免 2只</span>
+              <span style="color:#5a6268;">规则级免人工干预</span>
+            </div>
+          </div>
         </div>
-        <div class="kpi-card">
-          <small>组合买入余量 (目标仓位 80%)</small>
-          <strong id="kpi-headroom">¥98,500.00</strong>
-          <div class="kpi-sub">受总体仓位上限与现金双约束</div>
-        </div>
-        <div class="kpi-card">
-          <small>券商资金对账 (观察差额)</small>
-          <strong id="kpi-broker-cash">¥131,420.00</strong>
-          <div class="kpi-sub" id="kpi-cash-diff">差额 +¥18.50 (≤ ¥100 安全防线内)</div>
-        </div>
-        <div class="kpi-card">
-          <small>政策自愈与持仓构成</small>
-          <strong id="kpi-policy-status" style="font-size:15px;color:var(--green-deep);">自愈就绪</strong>
-          <div class="kpi-sub" id="kpi-pos-breakdown">策略A股 4只 / 豁免 2只</div>
+      </div>
+
+      <!-- 方案 B：三阶瀑布流向图 + 半圆仓位表盘 -->
+      <div id="cap-pane-b" role="tabpanel" aria-labelledby="btn-cap-view-b" hidden>
+        <div class="cap-b-grid">
+          <div class="cap-b-box">
+            <div>
+              <h4>资金流向三阶瀑布图</h4>
+              <p class="cap-b-desc">来源形成总盘 ➔ 总盘拆解为已投成本、可买余量与仓位保护留存</p>
+            </div>
+            <div id="cap-waterfall-svg-wrap"></div>
+          </div>
+
+          <div class="cap-b-box">
+            <div>
+              <h4>组合目标仓位仪表盘</h4>
+              <p class="cap-b-desc">目标上限 80.0% · 总体仓位与现金双重约束</p>
+            </div>
+            <div id="cap-gauge-svg-wrap"></div>
+            <div class="cap-b-health-list">
+              <div class="cap-b-health-item">
+                <span style="color:var(--muted);">券商资金对账</span>
+                <span id="cap-b-diff-text"><strong>¥206,938.50</strong> (差额 +¥18.50)</span>
+              </div>
+              <div class="cap-b-health-item">
+                <span style="color:var(--muted);">政策与持仓状态</span>
+                <span id="cap-b-pos-text"><span class="badge badge-ready">自愈就绪</span> 4只A股 + 2只豁免</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -262,7 +359,7 @@
   <script src="assets/prototype.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
-      const { currentInstance, STRATEGIES, state, writeState } = window.DashuApp;
+      const { currentInstance, STRATEGIES, state, writeState, query } = window.DashuApp;
       if (!currentInstance) return;
 
       // 渲染实例头部
@@ -273,8 +370,30 @@
       titleEl.textContent = `${currentInstance.name} · ${currentInstance.strategy}`;
       metaEl.textContent = `归属 ${account.name} (${account.externalId}) · 账户快照 ${currentInstance.snapshotDate} · 基线 ${currentInstance.baselineDate}`;
 
-      // 渲染 8 项资金重建 KPI
+      // 渲染策略资金全景（支持方案 A 水位条 / 方案 B 瀑布与表盘对比切换）
       const k = currentInstance.kpis || {};
+      function parseCny(str) {
+        if (!str || typeof str !== "string") return 0;
+        const cleaned = str.replace(/[^\d.-]/g, "");
+        const num = parseFloat(cleaned);
+        return isNaN(num) ? 0 : num;
+      }
+
+      const planningCap = parseCny(k.planningCapital) || 500000;
+      const currentCap = parseCny(k.currentCapital) || 500000;
+      const investedCost = parseCny(k.investedCost) || 0;
+      const realizedProfit = parseCny(k.realizedProfit) || 0;
+      const availBudget = parseCny(k.availableBudget) || 0;
+      const headroom = parseCny(k.portfolioHeadroom) || 0;
+      const brokerCash = parseCny(k.brokerCash) || 0;
+      const cashDiff = parseCny(k.cashDifference) || 0;
+      const targetRatio = (parseFloat(k.targetRatio) || 80) / 100;
+
+      const totalCap = Math.max(currentCap, 1);
+      const targetLimitAmt = totalCap * targetRatio;
+      const reserveAmt = Math.max(0, totalCap - targetLimitAmt);
+
+      // 文本值同步
       document.getElementById("kpi-planning-capital").textContent = k.planningCapital || "—";
       document.getElementById("kpi-current-capital").textContent = k.currentCapital || "—";
       document.getElementById("kpi-invested-cost").textContent = k.investedCost || "—";
@@ -282,9 +401,213 @@
       document.getElementById("kpi-available-budget").textContent = k.availableBudget || "—";
       document.getElementById("kpi-headroom").textContent = k.portfolioHeadroom || "—";
       document.getElementById("kpi-broker-cash").textContent = k.brokerCash || "—";
-      document.getElementById("kpi-cash-diff").textContent = `差额 ${k.cashDifference || "¥0.00"} (≤ ¥100 安全防线内)`;
+      document.getElementById("kpi-cash-diff").textContent = `差额 ${k.cashDifference || "¥0.00"} (≤ ¥100 安全)`;
       document.getElementById("kpi-policy-status").textContent = k.autoRepairStatus ? "自愈就绪" : "正常";
       document.getElementById("kpi-pos-breakdown").textContent = `策略A股 ${k.stratPosCount || 0}只 / 豁免 ${k.exemptPosCount || 0}只`;
+      document.getElementById("cap-invested-ratio").textContent = `${((investedCost / totalCap) * 100).toFixed(2)}%`;
+      document.getElementById("cap-reserve-amt").textContent = `¥${reserveAmt.toLocaleString('zh-CN', {minimumFractionDigits: 2})}`;
+
+      // 渲染方案 A：双层进度条比例与游标
+      const principalPct = Math.min(100, Math.max(0, (planningCap / totalCap) * 100));
+      const profitPct = Math.max(0, 100 - principalPct);
+      document.getElementById("bar-seg-principal").style.width = `${principalPct.toFixed(2)}%`;
+      document.getElementById("bar-seg-profit").style.width = `${profitPct.toFixed(2)}%`;
+
+      const investedPct = Math.min(100, Math.max(0, (investedCost / totalCap) * 100));
+      const headroomPct = Math.min(100 - investedPct, Math.max(0, (headroom / totalCap) * 100));
+      const reservePct = Math.max(0, 100 - investedPct - headroomPct);
+
+      document.getElementById("bar-seg-invested").style.width = `${investedPct.toFixed(2)}%`;
+      document.getElementById("bar-seg-invested").textContent = investedPct >= 8 ? `已投 ${investedPct.toFixed(1)}%` : "";
+      document.getElementById("bar-seg-headroom").style.width = `${headroomPct.toFixed(2)}%`;
+      document.getElementById("bar-seg-headroom").textContent = headroomPct >= 8 ? `可买 ${headroomPct.toFixed(1)}%` : "";
+      document.getElementById("bar-seg-reserve").style.width = `${reservePct.toFixed(2)}%`;
+      document.getElementById("bar-limit-marker").style.left = `${(targetRatio * 100).toFixed(1)}%`;
+      document.getElementById("bar-limit-label").textContent = `${(targetRatio * 100).toFixed(0)}% 目标上限`;
+
+      // 对账游标点定位 (范围 -100 到 +100，映射到 0% - 100%)
+      const clampedDiff = Math.max(-100, Math.min(100, cashDiff));
+      const gaugeDotPct = ((clampedDiff + 100) / 200) * 100;
+      const gaugeDot = document.getElementById("cap-gauge-dot");
+      gaugeDot.style.left = `${gaugeDotPct.toFixed(2)}%`;
+      gaugeDot.title = `对账差额 ${k.cashDifference || "¥0.00"}`;
+      if (Math.abs(cashDiff) > 100) {
+        gaugeDot.className = "cap-gauge-dot danger";
+      } else if (Math.abs(cashDiff) > 50) {
+        gaugeDot.className = "cap-gauge-dot warn";
+      } else {
+        gaugeDot.className = "cap-gauge-dot";
+      }
+
+      // 持仓构成点阵
+      const stratCount = k.stratPosCount || 0;
+      const exemptCount = k.exemptPosCount || 0;
+      const posPillsWrap = document.getElementById("cap-pos-pills");
+      let pillsHtml = "";
+      for (let i = 0; i < stratCount; i++) pillsHtml += `<div class="cap-pos-seg strat" title="策略范围A股 #${i+1}"></div>`;
+      for (let j = 0; j < exemptCount; j++) pillsHtml += `<div class="cap-pos-seg exempt" title="豁免标的 #${j+1}"></div>`;
+      if (stratCount === 0 && exemptCount === 0) pillsHtml = `<div class="cap-pos-seg" style="background:#e0e5e2;text-align:center;font-size:10px;color:var(--muted);line-height:10px;">空仓</div>`;
+      posPillsWrap.innerHTML = pillsHtml;
+
+      // 渲染方案 B：SVG 瀑布流向图 + 半圆弧仓位仪表盘
+      function renderPlanBSvg() {
+        // 1. 瀑布图
+        const wfWrap = document.getElementById("cap-waterfall-svg-wrap");
+        const W1 = 440, H1 = 180;
+        const bL = 36, bR = 16, bT = 20, bB = 28;
+        const pw = W1 - bL - bR, ph = H1 - bT - bB;
+        const maxVal = Math.max(totalCap * 1.1, 100000);
+        const yCoord = (v) => bT + (1 - (v / maxVal)) * ph;
+
+        // 4根柱子: 1.固定预算 2.历史盈利 3.当前总盘 4.已投+可买+留存
+        const colW = 60;
+        const gap = (pw - colW * 4) / 3;
+        const x1 = bL;
+        const x2 = x1 + colW + gap;
+        const x3 = x2 + colW + gap;
+        const x4 = x3 + colW + gap;
+
+        const yZero = yCoord(0);
+        const yPlan = yCoord(planningCap);
+        const yTot = yCoord(totalCap);
+        const yInv = yCoord(investedCost);
+        const yHead = yCoord(investedCost + headroom);
+
+        const svgWaterfall = `
+          <svg class="cap-b-svg" viewBox="0 0 ${W1} ${H1}" role="img" aria-label="资金瀑布流向图">
+            <!-- 80% 目标线 -->
+            <line x1="${bL}" y1="${yCoord(targetLimitAmt).toFixed(1)}" x2="${W1-bR}" y2="${yCoord(targetLimitAmt).toFixed(1)}" stroke="#a97824" stroke-width="1.2" stroke-dasharray="4 3" />
+            <text x="${W1-bR}" y="${(yCoord(targetLimitAmt) - 4).toFixed(1)}" text-anchor="end" font-size="9" fill="#a97824">80% 目标线 (${(targetLimitAmt/10000).toFixed(1)}w)</text>
+
+            <!-- 柱1: 固定预算 -->
+            <rect x="${x1}" y="${yPlan.toFixed(1)}" width="${colW}" height="${(yZero - yPlan).toFixed(1)}" fill="#3c6e61" rx="4" />
+            <text x="${x1 + colW/2}" y="${(yPlan - 5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="#3c6e61">${(planningCap/10000).toFixed(0)}w</text>
+            <text x="${x1 + colW/2}" y="${H1 - 8}" text-anchor="middle" font-size="10" fill="#6f807c">固定预算</text>
+
+            <!-- 连线 1 -> 2 -->
+            <line x1="${x1 + colW}" y1="${yPlan.toFixed(1)}" x2="${x2}" y2="${yPlan.toFixed(1)}" stroke="#b0c4b8" stroke-width="1" stroke-dasharray="2 2" />
+
+            <!-- 柱2: 历史盈利 (浮空柱) -->
+            <rect x="${x2}" y="${yTot.toFixed(1)}" width="${colW}" height="${Math.max(2, (yPlan - yTot)).toFixed(1)}" fill="#28a745" rx="4" />
+            <text x="${x2 + colW/2}" y="${(yTot - 5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="#28a745">+${(realizedProfit/10000).toFixed(1)}w</text>
+            <text x="${x2 + colW/2}" y="${H1 - 8}" text-anchor="middle" font-size="10" fill="#6f807c">+盈利</text>
+
+            <!-- 连线 2 -> 3 -->
+            <line x1="${x2 + colW}" y1="${yTot.toFixed(1)}" x2="${x3}" y2="${yTot.toFixed(1)}" stroke="#b0c4b8" stroke-width="1" stroke-dasharray="2 2" />
+
+            <!-- 柱3: 当前总规划资金 -->
+            <rect x="${x3}" y="${yTot.toFixed(1)}" width="${colW}" height="${(yZero - yTot).toFixed(1)}" fill="#104c3f" rx="4" />
+            <text x="${x3 + colW/2}" y="${(yTot - 5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="#104c3f">${(totalCap/10000).toFixed(1)}w</text>
+            <text x="${x3 + colW/2}" y="${H1 - 8}" text-anchor="middle" font-size="10" font-weight="600" fill="#104c3f">当前规划</text>
+
+            <!-- 连线 3 -> 4 -->
+            <line x1="${x3 + colW}" y1="${yTot.toFixed(1)}" x2="${x4}" y2="${yTot.toFixed(1)}" stroke="#b0c4b8" stroke-width="1" stroke-dasharray="2 2" />
+
+            <!-- 柱4: 分解堆叠 (已投 + 可买 + 留存) -->
+            <!-- 保护留存 -->
+            <rect x="${x4}" y="${yTot.toFixed(1)}" width="${colW}" height="${Math.max(0, yHead - yTot).toFixed(1)}" fill="#e3e9e5" rx="4" />
+            <!-- 可买余量 -->
+            <rect x="${x4}" y="${yHead.toFixed(1)}" width="${colW}" height="${Math.max(0, yInv - yHead).toFixed(1)}" fill="#c3e8d5" />
+            <!-- 已投成本 -->
+            <rect x="${x4}" y="${yInv.toFixed(1)}" width="${colW}" height="${Math.max(0, yZero - yInv).toFixed(1)}" fill="#176b55" />
+            <text x="${x4 + colW/2}" y="${(yTot - 5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="#176b55">拆解去向</text>
+            <text x="${x4 + colW/2}" y="${H1 - 8}" text-anchor="middle" font-size="10" fill="#6f807c">占用与余量</text>
+          </svg>
+        `;
+        wfWrap.innerHTML = svgWaterfall;
+
+        // 2. 半圆仓位表盘
+        const gaugeWrap = document.getElementById("cap-gauge-svg-wrap");
+        const W2 = 280, H2 = 150;
+        const cx = 140, cy = 125, r = 90, strokeW = 18;
+
+        // 半圆角度从 180° 到 360° (即从左至右)
+        // 目标上限 80% 对应的弧度为 180 + 180 * 0.8 = 324°
+        const polarToX = (deg) => cx + r * Math.cos((deg * Math.PI) / 180);
+        const polarToY = (deg) => cy + r * Math.sin((deg * Math.PI) / 180);
+
+        // 背景灰色整半圆 (180 到 360)
+        const bgPath = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`;
+
+        // 已投弧度
+        const invAngle = 180 + 180 * Math.min(1, (investedCost / totalCap));
+        const invPath = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${polarToX(invAngle)} ${polarToY(invAngle)}`;
+
+        // 可买弧度
+        const headAngle = 180 + 180 * Math.min(1, (investedCost + headroom) / totalCap);
+        const headPath = `M ${polarToX(invAngle)} ${polarToY(invAngle)} A ${r} ${r} 0 0 1 ${polarToX(headAngle)} ${polarToY(headAngle)}`;
+
+        // 80% 标线针
+        const limitDeg = 180 + 180 * targetRatio;
+        const needleX1 = cx + (r - strokeW/2 - 4) * Math.cos((limitDeg * Math.PI) / 180);
+        const needleY1 = cy + (r - strokeW/2 - 4) * Math.sin((limitDeg * Math.PI) / 180);
+        const needleX2 = cx + (r + strokeW/2 + 6) * Math.cos((limitDeg * Math.PI) / 180);
+        const needleY2 = cy + (r + strokeW/2 + 6) * Math.sin((limitDeg * Math.PI) / 180);
+
+        const svgGauge = `
+          <svg class="cap-b-svg" viewBox="0 0 ${W2} ${H2}" role="img" aria-label="仓位半圆仪表盘">
+            <!-- 底弧 (留存区) -->
+            <path d="${bgPath}" fill="none" stroke="#e3e9e5" stroke-width="${strokeW}" stroke-linecap="round" />
+            <!-- 可买余量弧 -->
+            <path d="${headPath}" fill="none" stroke="#c3e8d5" stroke-width="${strokeW}" />
+            <!-- 已投成本弧 -->
+            <path d="${invPath}" fill="none" stroke="#176b55" stroke-width="${strokeW}" stroke-linecap="round" />
+            <!-- 80% 目标线刻度 -->
+            <line x1="${needleX1.toFixed(1)}" y1="${needleY1.toFixed(1)}" x2="${needleX2.toFixed(1)}" y2="${needleY2.toFixed(1)}" stroke="#a97824" stroke-width="2.5" />
+            <text x="${needleX2 > cx ? needleX2 + 4 : needleX2 - 4}" y="${needleY2 - 2}" text-anchor="${needleX2 > cx ? 'start' : 'end'}" font-size="9" font-weight="700" fill="#a97824">80%上限</text>
+
+            <!-- 中心数值 -->
+            <text x="${cx}" y="${cy - 24}" text-anchor="middle" font-size="11" fill="#6f807c">今日可买余量</text>
+            <text x="${cx}" y="${cy - 2}" text-anchor="middle" font-size="19" font-weight="700" fill="#176b55" letter-spacing="-0.03em">${k.portfolioHeadroom || '—'}</text>
+            <text x="${cx}" y="${cy + 16}" text-anchor="middle" font-size="10" fill="#6f807c">已占仓位 ${((investedCost/totalCap)*100).toFixed(1)}%</text>
+
+            <text x="${cx - r}" y="${cy + 14}" text-anchor="start" font-size="9" fill="#6f807c">0%</text>
+            <text x="${cx + r}" y="${cy + 14}" text-anchor="end" font-size="9" fill="#6f807c">100%</text>
+          </svg>
+        `;
+        gaugeWrap.innerHTML = svgGauge;
+        document.getElementById("cap-b-diff-text").innerHTML = `<strong>${k.brokerCash}</strong> (差额 ${k.cashDifference})`;
+        document.getElementById("cap-b-pos-text").innerHTML = `<span class="badge badge-ready">自愈就绪</span> ${stratCount}只A股 + ${exemptCount}只豁免`;
+      }
+
+      renderPlanBSvg();
+
+      // 切换模式控制（方案 A vs 方案 B）
+      const btnViewA = document.getElementById("btn-cap-view-a");
+      const btnViewB = document.getElementById("btn-cap-view-b");
+      const paneA = document.getElementById("cap-pane-a");
+      const paneB = document.getElementById("cap-pane-b");
+
+      function setCapitalView(mode) {
+        if (mode === "b") {
+          btnViewB.classList.add("active");
+          btnViewB.setAttribute("aria-selected", "true");
+          btnViewA.classList.remove("active");
+          btnViewA.setAttribute("aria-selected", "false");
+          paneA.hidden = true;
+          paneB.hidden = false;
+          renderPlanBSvg();
+        } else {
+          btnViewA.classList.add("active");
+          btnViewA.setAttribute("aria-selected", "true");
+          btnViewB.classList.remove("active");
+          btnViewB.setAttribute("aria-selected", "false");
+          paneA.hidden = false;
+          paneB.hidden = true;
+        }
+        state.capitalViewMode = mode;
+        writeState(state);
+      }
+
+      btnViewA.addEventListener("click", () => setCapitalView("a"));
+      btnViewB.addEventListener("click", () => setCapitalView("b"));
+
+      const urlCapView = query.get("capView");
+      if (urlCapView === "b" || state.capitalViewMode === "b") {
+        setCapitalView("b");
+      } else {
+        setCapitalView("a");
+      }
 
       // 渲染最新建议速览（桌面表格 + 移动端卡片流）
       const latestScan = currentInstance.scans?.[0];

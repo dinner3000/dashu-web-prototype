@@ -1,5 +1,5 @@
 (() => {
-  const stateKey = "dashu-prototype-state-v5";
+  const stateKey = "dashu-prototype-state-v6";
   const query = new URLSearchParams(window.location.search);
   const style = query.get("style") === "airy" ? "airy" : "dense";
   document.documentElement.dataset.style = style;
@@ -71,11 +71,11 @@
       kpis: {
         planningCapital: "¥500,000.00",
         currentCapital: "¥542,100.00",
-        investedCost: "¥415,200.00",
+        investedCost: "¥335,180.00",
         realizedProfit: "+¥42,100.00",
-        availableBudget: "¥126,900.00",
+        availableBudget: "¥206,920.00",
         portfolioHeadroom: "¥98,500.00",
-        brokerCash: "¥131,420.00",
+        brokerCash: "¥206,938.50",
         cashDifference: "+¥18.50",
         autoRepairStatus: "≤ ¥100 自动自愈 (已更新 policy.yaml)",
         targetRatio: "80.00%",

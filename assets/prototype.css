@@ -242,6 +242,72 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
 .nav-svg { width: 100%; height: auto; display: block; overflow: visible; }
 .nav-callout-note { margin-top: 10px; font-size: 11px; color: var(--muted); line-height: 1.5; }
 
+/* 策略资金全景面板与方案 A/B 切换样式 */
+.cap-panel { position: relative; margin-bottom: 20px; }
+.cap-mode-switch { display: inline-flex; padding: 3px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; gap: 2px; }
+.cap-mode-btn { border: 0; background: transparent; color: var(--muted); padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.15s ease; }
+.cap-mode-btn.active { background: var(--surface); color: var(--green-deep); font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+
+/* 方案 A：双层堆叠资金水位条 + 80% 标尺 + 健康游标 */
+.cap-hero-row { display: grid; grid-template-columns: 1.15fr 1fr 1.15fr; gap: 12px; margin-bottom: 14px; }
+.cap-hero-item { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.cap-hero-item small { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+.cap-hero-item strong { display: block; font-size: 21px; letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cap-hero-item .cap-hero-sub { margin-top: 3px; font-size: 11px; color: #758681; }
+.cap-hero-item.highlight { background: var(--green-soft); border-color: #c5dfd0; }
+.cap-hero-item.highlight small { color: var(--green-deep); font-weight: 600; }
+.cap-hero-item.highlight strong { color: var(--green-deep); }
+.cap-hero-item.highlight .cap-hero-sub { color: #2c594c; }
+
+.cap-bars-box { background: #fcfdfc; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.cap-bar-row { margin-bottom: 12px; }
+.cap-bar-header { display: flex; justify-content: space-between; align-items: center; font-size: 11px; margin-bottom: 5px; color: var(--muted); }
+.cap-bar-header strong { color: var(--ink); }
+
+.cap-source-track { height: 14px; border-radius: 7px; overflow: hidden; display: flex; background: #e9efec; }
+.cap-source-track .seg-principal { background: #3c6e61; height: 100%; transition: width 0.3s; }
+.cap-source-track .seg-profit { background: #28a745; height: 100%; transition: width 0.3s; }
+
+.cap-alloc-wrap { position: relative; padding-top: 18px; padding-bottom: 4px; }
+.cap-limit-marker { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--gold); z-index: 2; pointer-events: none; }
+.cap-limit-label { position: absolute; top: 0; transform: translateX(-50%); font-size: 10px; font-weight: 700; color: var(--gold); white-space: nowrap; background: #fcfdfc; padding: 0 4px; }
+
+.cap-alloc-track { height: 26px; border-radius: 8px; overflow: hidden; display: flex; background: #eef2ef; border: 1px solid var(--line); }
+.cap-alloc-track .seg-invested { background: #176b55; height: 100%; transition: width 0.3s; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.cap-alloc-track .seg-headroom { background: #c3e8d5; height: 100%; transition: width 0.3s; display: flex; align-items: center; justify-content: center; color: var(--green-deep); font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; }
+.cap-alloc-track .seg-reserve { background: repeating-linear-gradient(-45deg, #eef2ef, #eef2ef 5px, #e3e9e5 5px, #e3e9e5 10px); height: 100%; transition: width 0.3s; }
+
+.cap-bar-legends { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 11px; color: var(--muted); margin-top: 8px; }
+.cap-legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.cap-legend-box { width: 10px; height: 10px; border-radius: 2px; }
+
+.cap-health-row { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.cap-health-card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.cap-health-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 11px; color: var(--muted); }
+.cap-health-head strong { color: var(--ink); }
+
+.cap-gauge-slider { position: relative; margin: 10px 4px 6px; }
+.cap-gauge-track { height: 8px; border-radius: 4px; background: #e2e8e4; position: relative; overflow: visible; }
+.cap-gauge-center { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: #b0c2b8; }
+.cap-gauge-dot { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: #28a745; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.2); transform: translate(-50%, -50%); transition: left 0.3s; }
+.cap-gauge-dot.warn { background: var(--gold); }
+.cap-gauge-dot.danger { background: var(--red); }
+.cap-gauge-scale { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+.cap-pos-pills { display: flex; gap: 3px; margin: 8px 0 4px; height: 10px; }
+.cap-pos-seg { flex: 1; border-radius: 3px; }
+.cap-pos-seg.strat { background: var(--green); }
+.cap-pos-seg.exempt { background: #9aa8a3; }
+
+/* 方案 B：三阶瀑布流向图 + 半圆仓位表盘 */
+.cap-b-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px; align-items: stretch; }
+.cap-b-box { border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: #fcfdfc; display: flex; flex-direction: column; justify-content: space-between; }
+.cap-b-box h4 { margin: 0 0 4px; font-size: 13px; color: var(--ink); }
+.cap-b-box p.cap-b-desc { margin: 0 0 10px; font-size: 11px; color: var(--muted); }
+.cap-b-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.cap-b-health-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 12px; }
+.cap-b-health-item { display: flex; justify-content: space-between; align-items: center; }
+
 @media (max-width: 860px) {
   html, body { overflow-x: hidden; width: 100%; }
 
@@ -299,6 +365,11 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
 
   /* 8格 KPI 与漏斗、向导栅格 */
   .kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+  .cap-hero-row { grid-template-columns: 1fr; gap: 8px; }
+  .cap-health-row { grid-template-columns: 1fr; gap: 10px; }
+  .cap-b-grid { grid-template-columns: 1fr; gap: 12px; }
+  .cap-mode-switch { width: 100%; display: flex; }
+  .cap-mode-btn { flex: 1; min-height: 36px; font-size: 12px; text-align: center; }
   .nav-summary-strip { grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .nav-stat-box { padding: 9px 10px; }
   .nav-stat-box strong { font-size: 14px; }
