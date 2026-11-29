@@ -351,6 +351,8 @@ def main():
         # 步骤 2 ➔ 步骤 3 (选账户起点)
         page.locator("#btn-next-step-2").click()
         assert page.locator("#step-pane-3").is_visible()
+        # 验证空仓模式零额外多余输入框
+        assert page.locator("#mode-empty-box").count() == 0
 
         # 保持默认空仓起步 ➔ 步骤 4 (定名与固定预算)
         page.locator("#btn-next-step-3").click()
@@ -473,7 +475,10 @@ def main():
             mob_page.locator("#btn-next-step-2").click()
             mode_w = mob_page.evaluate("document.querySelector('.mode-card-option').getBoundingClientRect().width")
             assert mode_w >= 280, f"Setup step3 mode card too narrow on mobile: {mode_w}"
-            input_fs = mob_page.evaluate("parseFloat(getComputedStyle(document.querySelector('#empty-cash')).fontSize)")
+
+            # 步骤 3 ➔ 步骤 4 验证预算输入框字号 >=16px 防 iOS 缩放
+            mob_page.locator("#btn-next-step-3").click()
+            input_fs = mob_page.evaluate("parseFloat(getComputedStyle(document.querySelector('#inst-budget-input')).fontSize)")
             assert input_fs >= 16, f"Mobile input font-size < 16px: {input_fs}"
 
             mob_page.close()
