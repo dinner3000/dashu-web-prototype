@@ -87,31 +87,32 @@ def main():
                     failures.append(f"{filename}: out-of-form button missing type: {button.inner_text().strip()[:40]}")
 
         # 2. 桌面端核心交互测试
-        # (1) 今日工作台与真实资金全景 (方案 A/B 切换)
+        # (1) 今日工作台与真实资金全景 (定稿方案 B 精简版：双柱对照图 + 核心指标卡)
         page.goto(BASE + "home.html")
         assert "今日工作台" in page.title()
         assert page.locator("#kpi-planning-capital").inner_text() == "¥500,000.00"
         assert page.locator("#kpi-current-capital").inner_text() == "¥542,100.00"
         assert page.locator("#kpi-invested-cost").inner_text() == "¥335,180.00"
-        assert page.locator("#kpi-available-budget").inner_text() == "¥206,920.00"
+        assert page.locator("#kpi-broker-cash").inner_text() == "¥206,938.50"
         assert page.locator("#kpi-headroom").inner_text() == "¥98,500.00"
-        assert "安全" in page.locator("#kpi-cash-diff").inner_text()
-        assert "自愈就绪" in page.locator("#kpi-policy-status").inner_text()
+        assert "共 6 只" in page.locator("#kpi-pos-total").inner_text()
+        assert "策略 A 股 4 只" in page.locator("#kpi-pos-breakdown").inner_text()
 
-        # 方案 A 与方案 B 切换测试
-        assert page.locator("#cap-pane-a").is_visible()
-        assert not page.locator("#cap-pane-b").is_visible()
-        page.locator("#btn-cap-view-b").click()
+        # 方案 B 默认直接展示，方案 A 与半圆仪表盘不存在
         assert page.locator("#cap-pane-b").is_visible()
-        assert not page.locator("#cap-pane-a").is_visible()
+        assert page.locator("#cap-pane-a").count() == 0
+        assert page.locator("#cap-gauge-svg-wrap").count() == 0
         assert page.locator("#cap-waterfall-svg-wrap svg").count() == 1
-        assert page.locator("#cap-gauge-svg-wrap svg").count() == 1
         # 核验方案 B 双柱图 80% 水位线与底部算式
         assert "80% 水位线" in page.locator("#cap-waterfall-svg-wrap").inner_text()
         assert "当前规划 = 固定预算 + 盈利" in page.locator("#cap-pane-b").inner_text()
         assert "当前规划 = 已投成本 + 可买余量" in page.locator("#cap-pane-b").inner_text()
-        page.locator("#btn-cap-view-a").click()
-        assert page.locator("#cap-pane-a").is_visible()
+
+        # 核验全页面正文不包含内部技术词汇
+        home_text = page.locator("body").inner_text()
+        assert "政策自愈" not in home_text
+        assert "自愈就绪" not in home_text
+        assert "policy.yaml" not in home_text
 
         # (1.1) 组合净值曲线与执行偏差交互
         assert page.locator("#nav-curve-section").is_visible()
@@ -194,10 +195,16 @@ def main():
         assert page.locator("#advice-split-list .split-list-item").count() == 5
         assert page.locator("#candidate-fills-container label").count() > 0
 
+        # 核验全页面正文不包含内部技术词汇
+        assoc_text = page.locator("body").inner_text()
+        assert "政策自愈" not in assoc_text
+        assert "自愈就绪" not in assoc_text
+        assert "policy.yaml" not in assoc_text
+
         # 测试阻断开关切换
         page.locator("#toggle-blocked-demo-btn").click()
         assert page.locator("#cash-diff-blocked-alert").is_visible()
-        assert "ACCOUNT_CASH_DIFFERENCE_EXCEEDS_THRESHOLD" in page.locator("#cash-diff-blocked-alert").inner_text()
+        assert "账户现金核对异常" in page.locator("#cash-diff-blocked-alert").inner_text()
         page.locator("#toggle-blocked-demo-btn").click()
         assert not page.locator("#cash-diff-blocked-alert").is_visible()
 
@@ -409,14 +416,11 @@ def main():
             assert mob_page.locator("#nav-curve-section").is_visible()
             nav_svg_box = mob_page.evaluate("document.querySelector('#nav-svg-container svg').getBoundingClientRect().width")
             assert nav_svg_box <= vp["width"], f"Mobile NAV SVG overflow: {nav_svg_box} > {vp['width']}"
-            assert mob_page.locator("#cap-pane-a").is_visible()
-            # 移动端切换至方案 B 并断言无横向溢出
-            mob_page.locator("#btn-cap-view-b").click()
+            # 移动端方案 B 双柱图与指标卡严格无横向溢出
             assert mob_page.locator("#cap-pane-b").is_visible()
+            assert mob_page.locator("#cap-pane-a").count() == 0
             mob_cap_b_overflow = mob_page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
             assert not mob_cap_b_overflow, f"Mobile {vp['width']} capital Plan B horizontal overflow"
-            mob_page.locator("#btn-cap-view-a").click()
-            assert mob_page.locator("#cap-pane-a").is_visible()
             assert mob_page.locator(".mobile-nav").is_visible()
             assert mob_page.locator(".mobile-nav a").count() == 4
             assert mob_page.locator(".mobile-instance-pill").is_visible()

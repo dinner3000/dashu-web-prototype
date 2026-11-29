@@ -42,15 +42,15 @@
       </div>
     </div>
 
-    <!-- 顶部：账单上传与政策自愈安全防线 -->
+    <!-- 顶部：交割单上传与对账 -->
     <section class="card-panel" aria-labelledby="upload-heading">
       <div class="card-panel-header">
         <div>
-          <h2 id="upload-heading">1. 账单同步与对账自愈防线</h2>
-          <p>上传最新交割单（.csv / .xls / .xlsx）。系统自动识别流水、全自动推导 policy.yaml，差额 ≤ ¥100 自动自愈，> ¥100 触发安全阻断守护资金底线。</p>
+          <h2 id="upload-heading">1. 交割单同步与对账</h2>
+          <p>上传最新券商交割单（.csv / .xls / .xlsx），系统自动识别流水并核对账户资金。</p>
         </div>
         <div style="display:flex;gap:8px;">
-          <button type="button" class="button button-sm button-secondary" id="toggle-blocked-demo-btn">模拟测试：差额 > ¥100 阻断态</button>
+          <button type="button" class="button button-sm button-secondary" id="toggle-blocked-demo-btn">模拟测试：差额核对异常态</button>
         </div>
       </div>
 
@@ -58,16 +58,16 @@
       <div id="cash-diff-blocked-alert" class="callout callout-danger" hidden>
         <span class="callout-icon">✕</span>
         <div>
-          <strong>ACCOUNT_CASH_DIFFERENCE_EXCEEDS_THRESHOLD (安全阻断)</strong>
-          <div style="margin-top:2px;">最新对账单计算现金差额为 <strong>¥1,250.00</strong>（超出 ≤ ¥100.00 自动修复安全红线）。已安全阻断自动覆写，防止因漏导对账单导致资金底数错误。请补充前序遗漏账单后再试。</div>
+          <strong>账户现金核对异常（已暂停更新）</strong>
+          <div style="margin-top:2px;">最新交割单与历史流水存在 <strong>¥1,250.00</strong> 现金缺口，可能存在遗漏的对账单。请补充中间日期的券商交割单后再重新上传。</div>
         </div>
       </div>
 
-      <!-- 正常自愈就绪提示 -->
+      <!-- 正常态提示条 -->
       <div id="cash-diff-normal-box" class="callout">
         <span class="callout-icon">i</span>
         <div>
-          <strong>账户政策自愈就绪</strong> · 当前对账差额 <strong>+¥18.50</strong> (≤ ¥100)；流水覆盖至 2026-11-27；单文件关联工作簿单一事实处于只读锁保护中。
+          <strong>账单对账正常</strong> · 流水覆盖至 2026-11-27
         </div>
       </div>
 
@@ -201,12 +201,12 @@
         if (state.demoBlockedMode) {
           blockedBox.hidden = false;
           normalBox.hidden = true;
-          toggleBlockedBtn.textContent = "恢复正常自愈就绪态";
+          toggleBlockedBtn.textContent = "恢复账单对账正常态";
           toggleBlockedBtn.classList.add("button-primary");
         } else {
           blockedBox.hidden = true;
           normalBox.hidden = false;
-          toggleBlockedBtn.textContent = "模拟测试：差额 > ¥100 阻断态";
+          toggleBlockedBtn.textContent = "模拟测试：差额核对异常态";
           toggleBlockedBtn.classList.remove("button-primary");
         }
       }
@@ -229,7 +229,7 @@
 
       document.getElementById("upload-statement-form").addEventListener("submit", (e) => {
         e.preventDefault();
-        alert(`交割单已成功上传！后台任务已触发对账重放，已自愈推导更新 policy.yaml。`);
+        alert(`交割单已成功上传，系统已自动完成对账更新。`);
         submitUploadBtn.disabled = true;
         fileText.textContent = "交割单同步完成（已生成最新 candidate 成交候选）";
       });

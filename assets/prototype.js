@@ -322,7 +322,7 @@
     { id: "acct-unused", name: "备用中性账号", broker: "中性 CSV", externalId: "CSV-STANDBY", note: "暂无绑定实例的备用账号", coverage: "暂无流水" }
   ];
 
-  // 3. 默认实盘实例数据（对齐真实资金重建与对账自愈防线）
+  // 3. 默认实盘实例数据（对齐真实资金重建与对账防线）
   const DEFAULT_INSTANCES = [
     {
       id: "inst-morning",
@@ -344,7 +344,7 @@
         portfolioHeadroom: "¥98,500.00",
         brokerCash: "¥206,938.50",
         cashDifference: "+¥18.50",
-        autoRepairStatus: "≤ ¥100 自动自愈 (已更新 policy.yaml)",
+        autoRepairStatus: "正常 (差额 ≤ ¥100)",
         targetRatio: "80.00%",
         stratPosCount: 4,
         exemptPosCount: 2

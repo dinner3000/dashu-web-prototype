@@ -311,6 +311,14 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
 .cap-b-formulas strong { color: var(--ink); }
 .cap-b-swatch { display: inline-block; width: 9px; height: 9px; border-radius: 2px; vertical-align: -1px; margin: 0 3px 0 2px; }
 
+/* 核心资金与持仓指标卡组 (方案 B 精简版右栏) */
+.cap-kpi-stack { display: flex; flex-direction: column; gap: 8px; justify-content: space-between; height: 100%; }
+.cap-kpi-card { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.cap-kpi-card.highlight { background: #f0f8f4; border-color: #badccb; }
+.cap-kpi-card small { font-size: 11px; color: var(--muted); }
+.cap-kpi-card strong { font-size: 17px; font-weight: 700; color: var(--ink); letter-spacing: -0.02em; }
+.cap-kpi-card .cap-kpi-sub { font-size: 11px; color: var(--muted); }
+
 @media (max-width: 860px) {
   html, body { overflow-x: hidden; width: 100%; }
 
