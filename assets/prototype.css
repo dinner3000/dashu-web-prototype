@@ -423,12 +423,12 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
 /* 方案 B：1 横向高亮主卡 + 4 行紧凑清单 */
 .cap-kpi-layout-b { display: flex; flex-direction: column; gap: 10px; flex: 1; justify-content: space-between; }
 .cap-kv-list { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 2px 14px; flex: 1; display: flex; flex-direction: column; justify-content: center; }
-.cap-kv-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--line); font-size: 12px; }
+.cap-kv-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
 .cap-kv-row:last-child { border-bottom: 0; }
-.cap-kv-label-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
-.cap-kv-label { color: var(--ink); font-weight: 500; font-size: 12px; }
+.cap-kv-label-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.cap-kv-label { color: var(--ink); font-weight: 600; font-size: 14px; line-height: 1.3; }
 .cap-kv-sub { font-size: 10px; color: var(--muted); font-weight: 400; line-height: 1.3; }
-.cap-kv-val { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; flex-shrink: 0; }
+.cap-kv-val { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; flex-shrink: 0; }
 
 /* 净值双曲线进度行 */
 .nav-progress-rows { display: flex; flex-direction: column; gap: 3px; margin: 4px 0; }
@@ -511,7 +511,9 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
   .cap-hero-val { font-size: 19px; }
   .cap-sub-card { padding: 10px; }
   .cap-sub-card strong { font-size: 15px; }
-  .cap-kv-row { font-size: 11px; padding: 8px 0; }
+  .cap-kv-row { padding: 9px 0; }
+  .cap-kv-label { font-size: 13px; }
+  .cap-kv-val { font-size: 15px; }
   .cap-mode-switch { width: 100%; display: flex; }
   .cap-mode-btn { flex: 1; min-height: 36px; font-size: 12px; text-align: center; }
   .nav-summary-strip { grid-template-columns: repeat(2, 1fr); gap: 8px; }
