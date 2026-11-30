@@ -84,60 +84,49 @@
             </div>
           </div>
 
-          <div class="cap-b-box" id="cap-right-box" data-date-mode="1">
+          <div class="cap-b-box" id="cap-right-box">
             <div class="cap-right-head">
-              <div>
-                <h4>实盘账户与持仓概况</h4>
-                <small id="cap-right-sub-mode1" class="cap-m1-only" style="font-size:11px;color:var(--muted);margin-top:2px;display:block;">对账截至 2026-11-27 · 行情已对齐</small>
-              </div>
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                <div class="cap-layout-toggle" role="group" aria-label="对账日期展示切换">
-                  <button type="button" class="cap-layout-btn active" id="btn-date-mode-1" data-date-mode="1">模式 1：紧凑口径</button>
-                  <button type="button" class="cap-layout-btn" id="btn-date-mode-2" data-date-mode="2">模式 2：双行来源</button>
-                </div>
-                <a class="cap-foot-link" href="scans.html#holdings">持仓明细 →</a>
-              </div>
+              <h4>实盘账户与持仓概况</h4>
+              <a class="cap-foot-link" href="scans.html#holdings">查看持仓明细 →</a>
             </div>
 
-            <!-- 定稿布局 B：1 横向高亮主卡 + 4 行清单（单套唯一 ID，通过 data-date-mode 切换口径标注样式） -->
+            <!-- 定稿布局 B：1 横向高亮主卡 + 4 行紧凑清单（左侧标题+来源说明 / 右侧纯数值） -->
             <div id="cap-right-plan-b" class="cap-kpi-layout-b">
               <div class="cap-hero-hcard">
                 <div class="cap-hero-meta">
                   <small>券商账户总资产</small>
-                  <div class="cap-kpi-sub cap-m1-only" id="kpi-total-assets-sub-m1">交割单可用现金 + 2026-11-27 收盘市值</div>
-                  <div class="cap-kpi-sub cap-m2-only" id="kpi-total-assets-sub-m2">现金对账与持仓收盘均截至 2026-11-27</div>
+                  <div class="cap-kpi-sub" id="kpi-total-assets-sub">现金对账与持仓收盘均截至 2026-11-27</div>
                 </div>
                 <strong id="kpi-total-assets" class="cap-hero-val">¥745,478.50</strong>
               </div>
               <div class="cap-kv-list">
                 <div class="cap-kv-row">
-                  <span class="cap-kv-label">券商可用现金 <span class="cap-kv-inline-tag cap-m1-only">(对账单期末余额)</span></span>
-                  <div class="cap-kv-stacked">
-                    <strong class="cap-kv-val" id="kpi-broker-cash">¥206,938.50</strong>
-                    <span class="cap-kv-sub cap-m2-only" id="kpi-broker-cash-sub">截至交割单 2026-11-27</span>
+                  <div class="cap-kv-label-stack">
+                    <span class="cap-kv-label">券商可用现金</span>
+                    <span class="cap-kv-sub" id="kpi-broker-cash-sub">截至交割单 2026-11-27</span>
                   </div>
+                  <strong class="cap-kv-val" id="kpi-broker-cash">¥206,938.50</strong>
                 </div>
                 <div class="cap-kv-row">
-                  <span class="cap-kv-label">当前持仓市值 <span class="cap-kv-inline-tag cap-m1-only" id="kpi-mktval-tag-m1">(2026-11-27 收盘)</span></span>
-                  <div class="cap-kv-stacked">
-                    <strong class="cap-kv-val" id="kpi-holdings-mktval">¥538,540.00</strong>
-                    <span class="cap-kv-sub cap-m2-only" id="kpi-holdings-mktval-sub">按 2026-11-27 收盘价核算</span>
+                  <div class="cap-kv-label-stack">
+                    <span class="cap-kv-label">当前持仓市值</span>
+                    <span class="cap-kv-sub" id="kpi-holdings-mktval-sub">按 2026-11-27 收盘价核算</span>
                   </div>
+                  <strong class="cap-kv-val" id="kpi-holdings-mktval">¥538,540.00</strong>
                 </div>
                 <div class="cap-kv-row">
-                  <span class="cap-kv-label">持仓浮动盈亏 <span class="cap-kv-inline-tag cap-m1-only" id="kpi-pnl-tag-m1">(较对账单成本)</span></span>
-                  <div class="cap-kv-stacked">
-                    <strong class="cap-kv-val gain-text" id="kpi-holdings-pnl">+¥20,470.00</strong>
-                    <span class="cap-kv-sub cap-m2-only" id="kpi-holdings-pnl-sub">较对账单持仓成本</span>
+                  <div class="cap-kv-label-stack">
+                    <span class="cap-kv-label">持仓浮动盈亏</span>
+                    <span class="cap-kv-sub" id="kpi-holdings-pnl-sub">较对账单持仓成本</span>
                   </div>
+                  <strong class="cap-kv-val gain-text" id="kpi-holdings-pnl">+¥20,470.00</strong>
                 </div>
                 <div class="cap-kv-row">
-                  <span class="cap-kv-label">当前持仓构成</span>
-                  <div class="cap-kv-stacked">
-                    <strong class="cap-kv-val cap-m1-only" id="kpi-pos-summary">共 6 只（策略 A 股 4 · 策略外 2）</strong>
-                    <strong class="cap-kv-val cap-m2-only" id="kpi-pos-total-m2">共 6 只</strong>
-                    <span class="cap-kv-sub cap-m2-only" id="kpi-pos-sub-m2">策略 A 股 4 只 · 策略外资产 2 只</span>
+                  <div class="cap-kv-label-stack">
+                    <span class="cap-kv-label">当前持仓构成</span>
+                    <span class="cap-kv-sub" id="kpi-pos-sub">策略 A 股 4 只 · 策略外资产 2 只</span>
                   </div>
+                  <strong class="cap-kv-val" id="kpi-pos-summary">共 6 只</strong>
                 </div>
               </div>
             </div>
@@ -369,80 +358,31 @@
       const hasScanDate = Boolean(currentInstance.latestScanDate && currentInstance.latestScanDate !== "—");
       const quoteDate = hasScanDate ? currentInstance.latestScanDate : statementDate;
 
-      const rightSubMode1 = document.getElementById("cap-right-sub-mode1");
-      if (rightSubMode1) {
-        if (!hasScanDate) {
-          rightSubMode1.textContent = `对账截至 ${statementDate}`;
-        } else if (statementDate === quoteDate) {
-          rightSubMode1.textContent = `对账截至 ${statementDate} · 行情已对齐`;
-        } else {
-          rightSubMode1.textContent = `对账截至 ${statementDate} · 行情截至 ${quoteDate}`;
-        }
-      }
-
-      const totalSubM1 = document.getElementById("kpi-total-assets-sub-m1");
-      if (totalSubM1) {
-        totalSubM1.textContent = totalPosCount > 0
-          ? `交割单可用现金 + ${quoteDate} 收盘市值`
-          : "交割单可用现金（当前空仓）";
-      }
-
-      const totalSubM2 = document.getElementById("kpi-total-assets-sub-m2");
-      if (totalSubM2) {
+      const totalSub = document.getElementById("kpi-total-assets-sub");
+      if (totalSub) {
         if (totalPosCount > 0) {
-          totalSubM2.textContent = statementDate === quoteDate
+          totalSub.textContent = statementDate === quoteDate
             ? `现金对账与持仓收盘均截至 ${statementDate}`
             : `对账单截至 ${statementDate} · 行情截至 ${quoteDate}`;
         } else {
-          totalSubM2.textContent = `对账单可用现金截至 ${statementDate}`;
+          totalSub.textContent = `对账单可用现金截至 ${statementDate}`;
         }
       }
 
       const brokerCashSub = document.getElementById("kpi-broker-cash-sub");
       if (brokerCashSub) brokerCashSub.textContent = `截至交割单 ${statementDate}`;
 
-      const mktValTagM1 = document.getElementById("kpi-mktval-tag-m1");
-      if (mktValTagM1) mktValTagM1.textContent = totalPosCount > 0 ? `(${quoteDate} 收盘)` : "(暂无持仓)";
+      const mktValSub = document.getElementById("kpi-holdings-mktval-sub");
+      if (mktValSub) mktValSub.textContent = totalPosCount > 0 ? `按 ${quoteDate} 收盘价核算` : "暂无持仓";
 
-      const mktValSubM2 = document.getElementById("kpi-holdings-mktval-sub");
-      if (mktValSubM2) mktValSubM2.textContent = totalPosCount > 0 ? `按 ${quoteDate} 收盘价核算` : "暂无持仓";
+      const pnlSub = document.getElementById("kpi-holdings-pnl-sub");
+      if (pnlSub) pnlSub.textContent = totalPosCount > 0 ? "较对账单持仓成本" : "暂无持仓";
 
-      const pnlTagM1 = document.getElementById("kpi-pnl-tag-m1");
-      if (pnlTagM1) pnlTagM1.textContent = totalPosCount > 0 ? "(较对账单成本)" : "(暂无持仓)";
+      const posSummary = document.getElementById("kpi-pos-summary");
+      if (posSummary) posSummary.textContent = totalPosCount > 0 ? `共 ${totalPosCount} 只` : "空仓";
 
-      const pnlSubM2 = document.getElementById("kpi-holdings-pnl-sub");
-      if (pnlSubM2) pnlSubM2.textContent = totalPosCount > 0 ? "较对账单持仓成本" : "暂无持仓";
-
-      const posTotalM2 = document.getElementById("kpi-pos-total-m2");
-      if (posTotalM2) posTotalM2.textContent = totalPosCount > 0 ? `共 ${totalPosCount} 只` : "空仓";
-
-      const posSubM2 = document.getElementById("kpi-pos-sub-m2");
-      if (posSubM2) posSubM2.textContent = totalPosCount > 0 ? `策略 A 股 ${stratCount} 只 · 策略外资产 ${exemptCount} 只` : "暂无持仓";
-
-      // 日期展示模式切换交互
-      const rightBox = document.getElementById("cap-right-box");
-      const btnDateM1 = document.getElementById("btn-date-mode-1");
-      const btnDateM2 = document.getElementById("btn-date-mode-2");
-
-      function setDateAttributionMode(mode) {
-        const activeMode = mode === "2" ? "2" : "1";
-        if (rightBox) rightBox.dataset.dateMode = activeMode;
-        if (activeMode === "2") {
-          btnDateM1?.classList.remove("active");
-          btnDateM2?.classList.add("active");
-        } else {
-          btnDateM2?.classList.remove("active");
-          btnDateM1?.classList.add("active");
-        }
-        try { localStorage.setItem("dashu_account_date_mode", activeMode); } catch (_) {}
-      }
-
-      btnDateM1?.addEventListener("click", () => setDateAttributionMode("1"));
-      btnDateM2?.addEventListener("click", () => setDateAttributionMode("2"));
-
-      let savedDateMode = "1";
-      try { savedDateMode = localStorage.getItem("dashu_account_date_mode") || "1"; } catch (_) {}
-      setDateAttributionMode(savedDateMode);
+      const posSub = document.getElementById("kpi-pos-sub");
+      if (posSub) posSub.textContent = totalPosCount > 0 ? `策略 A 股 ${stratCount} 只 · 策略外资产 ${exemptCount} 只` : "暂无持仓";
 
       // 渲染方案 B：SVG 双柱对照图
       function renderPlanBSvg() {
