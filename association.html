@@ -35,9 +35,8 @@
   <main class="page-shell">
     <div class="page-heading">
       <div>
-        <p class="eyebrow">TRADE ASSOCIATIONS & STATEMENTS</p>
         <h1 id="assoc-page-title">账单同步与成交关联工作台</h1>
-        <p class="lede" id="assoc-page-meta">晨星实盘 (rc-v2) · 维护策略建议与券商实际成交的权威关联事实</p>
+        <p class="lede" id="assoc-page-meta">晨星实盘 (rc-v2) · 上传券商交割单，将实际成交与策略建议一一对应</p>
       </div>
       <div>
         <a class="button button-secondary" href="home.html">返回工作台</a>
@@ -198,7 +197,7 @@
 
           <form id="association-form">
             <div style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
-              <strong style="font-size:12px;">符合条件的标准成交流水（同标的 + 同方向）</strong>
+              <strong style="font-size:12px;">可关联的券商成交记录（同股票、同方向）</strong>
               <small style="color:var(--muted);">一条建议可关联多笔成交</small>
             </div>
 
@@ -221,8 +220,8 @@
     <section class="card-panel" aria-labelledby="unlinked-heading">
       <div class="card-panel-header">
         <div>
-          <h2 id="unlinked-heading">3. 非建议交易披露（未关联实际成交）</h2>
-          <p>以下买卖未关联到任何策略建议，按规则作为「非建议交易」计入资金占用与持仓，但不推进 S1 档位，亦不阻断后续日常扫描。</p>
+          <h2 id="unlinked-heading">3. 自主交易记录（未关联策略建议）</h2>
+          <p>以下成交为您自行操作，未关联策略建议。系统会正常计入持仓与资金占用，不影响后续策略扫描。</p>
         </div>
         <span class="badge badge-gray" id="unlinked-count-badge">2 笔自主交易</span>
       </div>
@@ -231,14 +230,14 @@
         <table>
           <thead>
             <tr>
-              <th scope="col">系统交易编号</th>
+              <th scope="col">成交编号</th>
               <th scope="col">证券代码</th>
               <th scope="col">证券名称</th>
               <th scope="col">方向</th>
               <th scope="col">成交日期</th>
               <th scope="col">成交数量</th>
               <th scope="col">成交金额</th>
-              <th scope="col">策略账务处理说明</th>
+              <th scope="col">处理说明</th>
             </tr>
           </thead>
           <tbody id="unlinked-tbody">
@@ -267,7 +266,7 @@
       const titleEl = document.getElementById("assoc-page-title");
       const metaEl = document.getElementById("assoc-page-meta");
       titleEl.textContent = `${currentInstance.name} · 账单同步与成交关联`;
-      metaEl.textContent = `策略 ${currentInstance.strategy} · 单文件关联工作簿：advices/associations.xlsx`;
+      metaEl.textContent = `晨星实盘 (${currentInstance.strategy}) · 上传券商交割单，将实际成交与策略建议一一对应`;
 
       // 1. 模拟阻断态开关
       const toggleBlockedBtn = document.getElementById("toggle-blocked-demo-btn");
@@ -714,7 +713,7 @@
                     <span style="font-weight:600;color:var(--green-deep);">${fill.amount}</span>
                   </div>
                   <div style="font-size:11px;color:var(--muted);margin-top:2px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">
-                    <span>系统交易编号：<code>${fill.fillId}</code> · 成交价 ¥${fill.price}</span>
+                    <span>成交编号：<code>${fill.fillId}</code> · 成交价 ¥${fill.price}</span>
                     ${occupiedByOther ? `<span class="badge badge-gray">已关联至 ${occupiedByOther.scanDate} 建议 (不可重复占用)</span>` : ''}
                   </div>
                 </div>

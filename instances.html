@@ -35,9 +35,7 @@
   <main class="page-shell">
     <div class="page-heading">
       <div>
-        <p class="eyebrow">INSTANCE & STRATEGY MANAGEMENT</p>
         <h1>实例与策略管理</h1>
-        <p class="lede">管理实盘策略组合、查阅 Top 5 预置方案 21 年权威实证，及维护底层资金账号源。</p>
       </div>
       <div>
         <a class="button button-primary" href="setup.html">＋ 新建实盘实例</a>
@@ -48,7 +46,7 @@
     <div class="view-tabs" role="tablist">
       <button type="button" class="active" id="tab-btn-inst-list" role="tab" aria-selected="true" aria-controls="tab-pane-inst-list">我的实盘实例 (<span id="count-instances">2</span>)</button>
       <button type="button" id="tab-btn-strategies" role="tab" aria-selected="false" aria-controls="tab-pane-strategies">Top 5 预置策略与实证对照</button>
-      <button type="button" id="tab-btn-accounts" role="tab" aria-selected="false" aria-controls="tab-pane-accounts">底层资金账号源 (<span id="count-accounts">3</span>)</button>
+      <button type="button" id="tab-btn-accounts" role="tab" aria-selected="false" aria-controls="tab-pane-accounts">资金账号 (<span id="count-accounts">3</span>)</button>
     </div>
 
     <!-- 子页签 1：我的实盘实例 -->
@@ -66,10 +64,10 @@
             <tr>
               <th scope="col">实例别名</th>
               <th scope="col">绑定策略</th>
-              <th scope="col">底层资金账号</th>
+              <th scope="col">资金账号</th>
               <th scope="col">计划预算 (固定)</th>
               <th scope="col">当前规划资金</th>
-              <th scope="col">基线快照日</th>
+              <th scope="col">启用日期</th>
               <th scope="col">运行状态</th>
               <th scope="col">快捷操作</th>
             </tr>
@@ -84,8 +82,8 @@
     <section id="tab-pane-strategies" class="card-panel" role="tabpanel" aria-labelledby="tab-btn-strategies" hidden>
       <div class="card-panel-header">
         <div>
-          <h2>Top 5 策略 21 年跨周期与注册制五年权威实证</h2>
-          <p>基于 2006–2026 全市场 5,072 交易日无未来函数严谨回测与 645 万条逐日决策审计流。</p>
+          <h2>Top 5 预置策略表现</h2>
+          <p>基于 2006–2026 年（21 年）A 股全市场历史数据回测对照。</p>
         </div>
         <div>
           <button type="button" class="button button-secondary" id="btn-inst-open-reports">查阅调优计划与 21 年报告 ↗</button>
@@ -112,15 +110,15 @@
       <div id="strategies-mobile-list" class="mobile-card-list"></div>
     </section>
 
-    <!-- 子页签 3：底层资金账号源 -->
+    <!-- 子页签 3：资金账号 -->
     <section id="accounts" class="card-panel" role="tabpanel" aria-labelledby="tab-btn-accounts" hidden>
       <div class="card-panel-header">
         <div>
-          <h2>底层资金账号管理</h2>
-          <p>维护券商流水数据源；<strong>严禁在此设置计划预算</strong>（预算仅由策略实例拥有，避免双重账目矛盾）。无实例关联的账号允许删除。</p>
+          <h2>资金账号管理</h2>
+          <p>用于归集券商交割单流水。相同资金账号可开设多个不同策略的实盘实例；未关联实例的账号可直接删除。</p>
         </div>
         <div>
-          <button type="button" class="button button-secondary button-sm" id="btn-add-account">＋ 新增资金账号源</button>
+          <button type="button" class="button button-secondary button-sm" id="btn-add-account">＋ 新增资金账号</button>
         </div>
       </div>
 
@@ -270,7 +268,7 @@
         <div class="form-group">
           <label for="rename-input">新实例别名</label>
           <input type="text" id="rename-input" required maxlength="50">
-          <small>别名在同一资金账号下唯一，且不能为纯十六进制字符。</small>
+          <small>别名在同一资金账号下需唯一，便于日常区分。</small>
         </div>
         <div class="modal-actions">
           <button type="button" class="button button-secondary" id="cancel-rename-btn">取消</button>
@@ -299,7 +297,7 @@
     <dialog class="modal-sheet" id="delete-dialog">
       <form method="dialog" id="delete-form">
         <h2>永久删除实例确认</h2>
-        <p style="color:var(--red);">警告：仅已归档的实例允许删除。底层券商账单与流水事实将继续保留。</p>
+        <p style="color:var(--red);">警告：仅已归档的实例允许删除。绑定的券商交割单与历史流水记录仍会保留。</p>
         <div class="form-group">
           <label for="delete-confirm-input" id="delete-target-prompt">请输入实例名称以确认删除：</label>
           <input type="text" id="delete-confirm-input" required placeholder="输入实例名称">
@@ -311,11 +309,11 @@
       </form>
     </dialog>
 
-    <!-- 弹窗 4：新增/编辑资金账号源 -->
+    <!-- 弹窗 4：新增/编辑资金账号 -->
     <dialog class="modal-sheet" id="account-dialog">
       <form method="dialog" id="account-form">
-        <h2 id="account-dialog-title">新增资金账号源</h2>
-        <p>登记券商对账单来源身份。<strong>无计划资金字段</strong>。</p>
+        <h2 id="account-dialog-title">新增资金账号</h2>
+        <p>登记券商账号信息，便于后续导入交割单时自动匹配。</p>
         <div class="form-group">
           <label for="acc-name-input">账号显示名称</label>
           <input type="text" id="acc-name-input" required placeholder="例如：国金证券实盘">
@@ -445,8 +443,8 @@
               <div class="m-card-metrics">
                 <div class="m-card-metric"><small>计划预算 (固定)</small><strong>${inst.kpis?.planningCapital || "—"}</strong></div>
                 <div class="m-card-metric"><small>当前规划资金</small><strong>${inst.kpis?.currentCapital || "—"}</strong></div>
-                <div class="m-card-metric"><small>底层资金账号</small><strong>${acc.name}</strong></div>
-                <div class="m-card-metric"><small>基线快照日</small><strong>${inst.baselineDate}</strong></div>
+                <div class="m-card-metric"><small>资金账号</small><strong>${acc.name}</strong></div>
+                <div class="m-card-metric"><small>启用日期</small><strong>${inst.baselineDate}</strong></div>
               </div>
               <div class="m-card-actions">
                 <button type="button" class="button button-sm button-primary btn-switch" data-id="${inst.id}">设为当前</button>

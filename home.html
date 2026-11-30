@@ -38,12 +38,11 @@
 
     <div class="page-heading">
       <div>
-        <p class="eyebrow">DAILY WORKBENCH</p>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <h1 id="instance-header-title" style="margin:0;">晨星实盘 · rc-v2</h1>
           <span id="instance-param-badge-container"></span>
         </div>
-        <p class="lede" id="instance-header-meta">归属 国金主账户 (GK-2048) · 账户快照 2026-11-27 · 基线 2026-07-13</p>
+        <p class="lede" id="instance-header-meta">关联账户：国金主账户 (GK-2048) · 数据更新至 2026-11-27</p>
       </div>
       <div>
         <a class="button button-secondary" href="setup.html">＋ 新建实盘实例</a>
@@ -53,8 +52,8 @@
     <!-- 下一步行动引导卡片 -->
     <section class="next-action-hero" id="next-action-card">
       <div>
-        <h3 id="next-action-title">今日行动引导：查阅最新买卖建议</h3>
-        <p id="next-action-desc">最新扫描已完成（2026-11-27），生成 5 笔交易建议；请核对券商实际成交并完成关联。</p>
+        <h3 id="next-action-title">2026-11-27 扫描已完成，生成 5 笔交易建议</h3>
+        <p id="next-action-desc">请核对券商实际成交，并上传交割单完成关联。</p>
       </div>
       <div class="next-action-actions">
         <button type="button" class="button button-primary" id="open-scan-dialog-btn">手动触发扫描</button>
@@ -68,7 +67,6 @@
       <div class="card-panel-header">
         <div>
           <h2 id="kpi-heading">策略资金全景</h2>
-          <p>隔离券商出入金 · 按「计划预算 − 已投成本 + 历史盈利」实时重放</p>
         </div>
       </div>
 
@@ -78,7 +76,6 @@
           <div class="cap-b-box">
             <div>
               <h4>资金来源与分配双柱对照图</h4>
-              <p class="cap-b-desc">两柱总高严格相等 · 各分项按底部算式从左到右对应柱内从下到上排列</p>
             </div>
             <div id="cap-waterfall-svg-wrap"></div>
             <div class="cap-b-formulas">
@@ -90,7 +87,6 @@
           <div class="cap-b-box">
             <div>
               <h4>核心资金与持仓指标</h4>
-              <p class="cap-b-desc">实时资产核算 · 严格仓位上限与持仓结构</p>
             </div>
             <div class="cap-kpi-stack">
               <div class="cap-kpi-card highlight">
@@ -124,11 +120,11 @@
       <div class="card-panel-header">
         <div>
           <h2 id="nav-curve-title">组合净值曲线与执行偏差</h2>
-          <p id="nav-curve-subtitle">自基线日 2026-07-13 起 · 单位净值基准 1.0000（后端异步计算与缓存）</p>
+          <p id="nav-curve-subtitle">统计区间：2026-07-13 至 2026-11-27 · 起始净值 1.0000</p>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span class="badge badge-review" id="nav-shadow-badge">理论曲线待追补 (截至 2026-11-20)</span>
-          <button type="button" class="button button-secondary button-sm" id="btn-refresh-shadow">更新理论曲线 (--resume)</button>
+          <span class="badge badge-review" id="nav-shadow-badge">理论曲线待更新 (截至 2026-11-20)</span>
+          <button type="button" class="button button-secondary button-sm" id="btn-refresh-shadow">更新理论曲线</button>
         </div>
       </div>
 
@@ -149,9 +145,9 @@
           <div class="nav-stat-sub">含漏单/滑点与非建议交易影响</div>
         </div>
         <div class="nav-stat-box">
-          <small>理论曲线缓存状态</small>
+          <small>理论曲线更新进度</small>
           <strong id="nav-stat-cache-date" style="font-size:13px;">截至 2026-11-20</strong>
-          <div class="nav-stat-sub" id="nav-stat-cache-hint">读缓存秒出 · 点击右上角增量续跑</div>
+          <div class="nav-stat-sub" id="nav-stat-cache-hint">点击右上角按钮同步至最新交易日</div>
         </div>
       </div>
 
@@ -166,7 +162,7 @@
             <label class="nav-legend-pill">
               <input type="checkbox" id="toggle-series-shadow" checked>
               <span class="nav-legend-line shadow"></span>
-              <span>严格按建议 (理论影子)</span>
+              <span>严格按建议执行</span>
             </label>
             <label class="nav-legend-pill">
               <input type="checkbox" id="toggle-series-hs300">
@@ -186,11 +182,11 @@
 
       <div id="nav-empty-box" class="callout" hidden>
         <span class="callout-icon">i</span>
-        <div>当前实例尚无足够交易日流水与理论影子缓存。完成首次实盘扫描后，可在此按需触发理论曲线生成（复用基线快照回测与 <code>--resume</code> 增量缓存）。</div>
+        <div>完成首次扫描并积累交易记录后，可在此对比实际收益与策略理论收益。</div>
       </div>
 
       <div class="nav-callout-note">
-        口径说明：① <strong>实际执行净值</strong> 基于 BrokerAccount 基线后全部真实成交（含非建议交易）与分红逐日重放，隔离出入金；② <strong>理论影子曲线</strong> 从实例基线快照起按绑定策略全自动独立回测（非历史建议拼凑），由后端 Huey 异步计算并缓存。
+        说明：① <strong>实际执行净值</strong> 按组合启动后的真实成交与分红计算，已剔除银证转账影响；② <strong>严格按建议曲线</strong> 模拟从同一天起完全按策略买卖的理论收益，用于对照执行偏差。
       </div>
     </section>
 
@@ -198,7 +194,7 @@
     <dialog class="modal-sheet" id="scan-dialog">
       <form method="dialog" id="scan-modal-form">
         <h2>手动触发实盘扫描</h2>
-        <p>核对扫描目标交易日与最新账户快照。扫描将执行行情检查、流水重放、门禁校验并生成新建议。</p>
+        <p>选择目标交易日，系统将结合最新持仓与行情自动生成交易建议。</p>
 
         <div class="form-group">
           <label for="scan-target-date">目标交易日</label>
@@ -217,8 +213,8 @@
         </div>
 
         <div id="scan-overwrite-section" class="form-group" hidden>
-          <label for="overwrite-confirm-input" style="color:var(--red);">同日重扫确认（覆盖防线）</label>
-          <small style="color:var(--muted);margin-bottom:6px;">本日已有完成建议。覆盖将备份 associations.xlsx 并替换当日建议。请输入当前实例名称确认：</small>
+          <label for="overwrite-confirm-input" style="color:var(--red);">重新扫描确认</label>
+          <small style="color:var(--muted);margin-bottom:6px;">本日已有扫描结果，重新扫描将自动备份原有记录并更新当日建议。请输入当前实例名称确认：</small>
           <input type="text" id="overwrite-confirm-input" placeholder="输入当前实例名称">
         </div>
 
@@ -250,7 +246,7 @@
       const account = state.accounts.find(a => a.id === currentInstance.accountId) || { name: "默认账号", externalId: "—" };
       
       titleEl.textContent = `${currentInstance.name} · ${currentInstance.strategy}`;
-      metaEl.textContent = `归属 ${account.name} (${account.externalId}) · 账户快照 ${currentInstance.snapshotDate} · 基线 ${currentInstance.baselineDate}`;
+      metaEl.textContent = `关联账户：${account.name} (${account.externalId}) · 数据更新至 ${currentInstance.snapshotDate}`;
 
       // 渲染自定义参数微调徽章
       const diffCount = currentInstance.paramDiffs ? currentInstance.paramDiffs.length : 0;
@@ -439,11 +435,10 @@
             <div>
               <strong>${t.title} [${t.status === 'RUNNING' ? '处理中' : t.status === 'BLOCKED' ? '安全阻断' : '已完成'}]</strong>
               <div class="task-steps">
-                <span class="${t.step >= 1 ? 'done' : ''}">1.数据预检</span>
-                <span class="${t.step >= 2 ? 'done' : ''}">2.行情就绪</span>
+                <span class="${t.step >= 1 ? 'done' : ''}">1.数据检查</span>
+                <span class="${t.step >= 2 ? 'done' : ''}">2.行情核对</span>
                 <span class="${t.step >= 3 ? 'done' : ''}">3.策略计算</span>
-                <span class="${t.step >= 4 ? 'done' : ''}">4.缓存核验</span>
-                <span class="${t.step >= 5 ? 'done' : ''}">5.建议生成</span>
+                <span class="${t.step >= 4 ? 'done' : ''}">4.生成建议</span>
               </div>
             </div>
             <div>
@@ -491,7 +486,7 @@
         // 1. 若选取的日期早于最新已完成日期（倒流拦截）
         if (latestDone && latestDone !== "—" && val < latestDone) {
           blockBox.hidden = false;
-          blockText.textContent = `LIVE_SCAN_OVERWRITE_BLOCKED_NEWER_SCAN：已存在更晚交易日 (${latestDone}) 的扫描记录，禁止覆盖早期日常记录以保护重放时间线。`;
+          blockText.textContent = `已存在更晚交易日 (${latestDone}) 的扫描记录，不支持回退重扫历史日期，以免打乱后续账目。`;
           confirmBtn.disabled = true;
           return;
         }
@@ -500,7 +495,7 @@
         if (latestDone && val === latestDone) {
           overwriteSec.hidden = false;
           warnBox.hidden = false;
-          warnText.textContent = `检测到 ${val} 已存在扫描结果。继续将执行 --overwrite 覆盖并备份关联工作簿。`;
+          warnText.textContent = `提示：${val} 已有扫描结果，继续将备份原有记录并更新当日建议。`;
           return;
         }
 
@@ -571,7 +566,7 @@
         chartBody.hidden = false;
         emptyBox.hidden = true;
         document.getElementById("nav-curve-subtitle").textContent =
-          `自基线日 ${currentInstance.baselineDate} 起至 ${navData.actualAsOfDate} · 单位净值基准 1.0000（后端异步计算与缓存）`;
+          `统计区间：${currentInstance.baselineDate} 至 ${navData.actualAsOfDate} · 起始净值 1.0000`;
 
         const m = navData.metrics;
         document.getElementById("nav-stat-actual").textContent = m.actualReturn;
@@ -582,23 +577,23 @@
 
         if (navData.shadowStatus === "READY") {
           shadowBadge.className = "badge badge-ready";
-          shadowBadge.textContent = `已缓存至最新 · ${navData.shadowAsOfDate}`;
+          shadowBadge.textContent = `已更新至最新 · ${navData.shadowAsOfDate}`;
           document.getElementById("nav-stat-cache-date").textContent = `截至 ${navData.shadowAsOfDate}`;
-          document.getElementById("nav-stat-cache-hint").textContent = "已与实盘最新交易日对齐";
+          document.getElementById("nav-stat-cache-hint").textContent = "已与最新实盘交易日对齐";
           refreshBtn.textContent = "理论曲线已是最新";
           refreshBtn.disabled = true;
         } else if (navData.shadowStatus === "STALE") {
           shadowBadge.className = "badge badge-review";
-          shadowBadge.textContent = `理论曲线待追补 (截至 ${navData.shadowAsOfDate})`;
+          shadowBadge.textContent = `理论曲线待更新 (截至 ${navData.shadowAsOfDate})`;
           document.getElementById("nav-stat-cache-date").textContent = `截至 ${navData.shadowAsOfDate}`;
-          document.getElementById("nav-stat-cache-hint").textContent = "读缓存秒出 · 点击右上角增量续跑";
-          refreshBtn.textContent = "更新理论曲线 (--resume)";
+          document.getElementById("nav-stat-cache-hint").textContent = "点击右上角按钮同步至最新交易日";
+          refreshBtn.textContent = "更新理论曲线";
           refreshBtn.disabled = false;
         } else {
           shadowBadge.className = "badge badge-gray";
           shadowBadge.textContent = "未生成理论曲线";
-          document.getElementById("nav-stat-cache-date").textContent = "未缓存";
-          refreshBtn.textContent = "首次生成理论曲线";
+          document.getElementById("nav-stat-cache-date").textContent = "未生成";
+          refreshBtn.textContent = "生成理论曲线";
           refreshBtn.disabled = false;
         }
       }
@@ -608,9 +603,9 @@
         const p = navData.points[idx];
         const diffHtml = p.shadow != null
           ? `<span>偏差: <strong class="${p.actual - p.shadow >= 0 ? 'gain-text' : 'loss-text'}">${((p.actual - p.shadow) * 100).toFixed(2)}%</strong></span>`
-          : `<span>理论: <span style="color:var(--muted);">待追补</span></span>`;
+          : `<span>理论: <span style="color:var(--muted);">待更新</span></span>`;
         const shadowHtml = p.shadow != null
-          ? `<span>理论影子: <strong style="color:var(--gold);">${p.shadow.toFixed(4)}</strong> (${p.shadowEquity})</span>`
+          ? `<span>严格按建议: <strong style="color:var(--gold);">${p.shadow.toFixed(4)}</strong> (${p.shadowEquity})</span>`
           : "";
         const benchHtml = chkHs300.checked
           ? `<span>沪深300: <strong>${p.hs300.toFixed(4)}</strong></span>`

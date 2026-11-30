@@ -149,7 +149,7 @@ def main():
         assert page.locator("#nav-svg-container path[data-series='shadow']").count() == 1
         page.locator("#btn-refresh-shadow").click()
         page.wait_for_function(
-            "document.getElementById('nav-shadow-badge')?.textContent?.includes('已缓存至最新')"
+            "document.getElementById('nav-shadow-badge')?.textContent?.includes('已更新至最新')"
         )
 
         # (2) 顶栏实例选择器切换
@@ -177,12 +177,12 @@ def main():
         # 测试同日覆盖提示
         page.locator("#scan-target-date").fill("2026-11-27")
         assert page.locator("#scan-overwrite-section").is_visible()
-        assert "覆盖并备份" in page.locator("#scan-dialog-warning-text").inner_text()
+        assert "备份原有记录" in page.locator("#scan-dialog-warning-text").inner_text()
 
         # 测试历史倒流硬拦截
         page.locator("#scan-target-date").fill("2026-11-20")
         assert page.locator("#scan-dialog-block-box").is_visible()
-        assert "LIVE_SCAN_OVERWRITE_BLOCKED_NEWER_SCAN" in page.locator("#scan-dialog-block-text").inner_text()
+        assert "不支持回退重扫历史日期" in page.locator("#scan-dialog-block-text").inner_text()
         assert page.locator("#confirm-scan-dialog-btn").is_disabled()
 
         # 关闭弹窗

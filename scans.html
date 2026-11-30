@@ -35,9 +35,8 @@
   <main class="page-shell">
     <div class="page-heading">
       <div>
-        <p class="eyebrow">SCAN REPORT & HOLDINGS</p>
         <h1 id="scan-report-title">扫描与持仓报告 · 2026-11-27</h1>
-        <p class="lede" id="scan-report-meta">晨星实盘 (rc-v2) · 评估全市场 5,216 只标的 · 触发 744 条买入信号</p>
+        <p class="lede" id="scan-report-meta">晨星实盘 (rc-v2) · 覆盖沪深 A 股（主板/创业板/科创板）正常交易股票</p>
       </div>
       <div class="action-row-responsive">
         <label for="scan-date-select" class="sr-only">选择扫描日期</label>
@@ -52,8 +51,8 @@
     <!-- 三大视图页签 -->
     <div class="view-tabs" role="tablist">
       <button type="button" class="active" id="tab-btn-advice" role="tab" aria-selected="true" aria-controls="tab-pane-advice">今日交易建议 (<span id="count-advice">5</span>)</button>
-      <button type="button" id="tab-btn-holdings" role="tab" aria-selected="false" aria-controls="tab-pane-holdings">当前持仓全景 (<span id="count-holdings">6</span>)</button>
-      <button type="button" id="tab-btn-diagnostics" role="tab" aria-selected="false" aria-controls="tab-pane-diagnostics">信号漏斗与合规诊断</button>
+      <button type="button" id="tab-btn-holdings" role="tab" aria-selected="false" aria-controls="tab-pane-holdings">账户持仓明细 (<span id="count-holdings">6</span>)</button>
+      <button type="button" id="tab-btn-diagnostics" role="tab" aria-selected="false" aria-controls="tab-pane-diagnostics">筛选过程说明</button>
     </div>
 
     <!-- 页签 1：今日交易建议 -->
@@ -79,7 +78,7 @@
         <span class="callout-icon">i</span>
         <div>
           <strong>今日无交易建议（0 笔买入 / 0 笔卖出）</strong>
-          <div style="margin-top:4px;">候选信号未获分配的主要原因：申万一级行业估值加权上限限制 (12 项)。此状态表明策略门禁正在有效防止组合被单一行业填满。</div>
+          <div style="margin-top:4px;">候选标的未生成买入建议的主要原因：相关行业仓位已达上限（涉及 12 只标的）。这表明风控规则正在有效防止单一行业过度集中。</div>
         </div>
       </div>
 
@@ -118,21 +117,21 @@
       <div id="advice-mobile-list" class="mobile-card-list"></div>
     </section>
 
-    <!-- 页签 2：当前持仓全景 -->
+    <!-- 页签 2：账户持仓明细 -->
     <section id="tab-pane-holdings" class="card-panel" role="tabpanel" aria-labelledby="tab-btn-holdings" hidden>
       <div class="card-panel-header">
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
-          <h2>账户持仓全景（含规则自动豁免分类）</h2>
+          <h2>账户持仓明细</h2>
           <label style="font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center;">
             标的分类:
             <select id="filter-holdings-category" style="font-size:11px;padding:2px 6px;">
               <option value="ALL">全部分类</option>
-              <option value="STRAT">策略范围A股</option>
-              <option value="EXEMPT">非A股/场内ETF/港股通豁免</option>
+              <option value="STRAT">策略范围 A 股</option>
+              <option value="EXEMPT">策略外资产 (ETF/港股等)</option>
             </select>
           </label>
         </div>
-        <div style="font-size:11px;color:var(--muted);">非A股标的依据交易所号段全自动分类，不占用策略额度且不触发误卖</div>
+        <div style="font-size:11px;color:var(--muted);">场内 ETF、港股通等非 A 股持仓由系统自动归为策略外资产，不占用策略额度，也不会触发卖出建议。</div>
       </div>
 
       <div class="table-wrap desktop-only-table">
@@ -169,11 +168,10 @@
       <div id="holdings-mobile-list" class="mobile-card-list"></div>
     </section>
 
-    <!-- 页签 3：信号漏斗与合规诊断 -->
+    <!-- 页签 3：筛选过程说明 -->
     <section id="tab-pane-diagnostics" class="card-panel" role="tabpanel" aria-labelledby="tab-btn-diagnostics" hidden>
       <div class="card-panel-header">
-        <h2>信号漏斗与未分配残余诊断</h2>
-        <div style="font-size:11px;color:var(--muted);">透明披露从全市场筛选到最终交易建议的严谨裁决漏斗</div>
+        <h2>今日筛选过程</h2>
       </div>
 
       <div class="funnel-grid">
@@ -188,25 +186,25 @@
           <div class="kpi-sub">满足低估值与基本筛选</div>
         </div>
         <div class="kpi-card">
-          <small>3. 通过风险与极值门禁</small>
-          <strong>18 项</strong>
-          <div class="kpi-sub">ST 拦截 702 条、S7 极值熔断 24 条</div>
+          <small>3. 通过风控筛选</small>
+          <strong>18 只</strong>
+          <div class="kpi-sub">排除 ST 风险股 702 只、高估值泡沫行业 24 只</div>
         </div>
         <div class="kpi-card">
-          <small>4. 最终分配形成建议</small>
+          <small>4. 最终生成买入建议</small>
           <strong class="gain-text">5 笔</strong>
-          <div class="kpi-sub">预算上限与行业集中度约束</div>
+          <div class="kpi-sub">结合行业分散与计划资金上限</div>
         </div>
       </div>
 
-      <h3 style="font-size:13px;margin:16px 0 8px;">未分配计划残余原因说明（为什么有候选信号却未给买入建议）</h3>
+      <h3 style="font-size:13px;margin:16px 0 8px;">为什么部分达标股票未生成买入建议</h3>
       <div class="table-wrap desktop-only-table">
         <table>
           <thead>
             <tr>
-              <th scope="col">残余原因代码</th>
-              <th scope="col">影响证券数</th>
-              <th scope="col">原因解析与保护目的</th>
+              <th scope="col">未生成原因</th>
+              <th scope="col">涉及股票</th>
+              <th scope="col">规则保护目的</th>
             </tr>
           </thead>
           <tbody id="residuals-tbody"></tbody>
@@ -422,21 +420,33 @@
         const residualsTbody = document.getElementById("residuals-tbody");
         const residualsMobList = document.getElementById("residuals-mobile-list");
         const residuals = scan?.funnel?.residuals || [];
+
+        const REASON_MAP = {
+          "INDUSTRY_VALUATION_TARGET_LIMIT": "行业仓位已达上限",
+          "PORTFOLIO_LIMIT": "组合总仓位已达上限",
+          "CAPITAL_LIMIT": "可用计划资金不足"
+        };
+        const REASON_PROTECT_MAP = {
+          "INDUSTRY_VALUATION_TARGET_LIMIT": "为防止单一行业仓位过重集中风险，该行业分配已达预设比例上限。",
+          "PORTFOLIO_LIMIT": "当前持仓总市值已接近规划上限，优先保障已有持仓运行。",
+          "CAPITAL_LIMIT": "当前批次可用计划资金已充分使用，未分配多余零散额度。"
+        };
+
         residualsTbody.innerHTML = residuals.map(r => `
           <tr>
-            <td><code>${r.reason}</code></td>
-            <td><strong>${r.count} 项</strong></td>
-            <td>${r.desc}</td>
+            <td><strong>${REASON_MAP[r.reason] || r.reason}</strong></td>
+            <td>${r.count} 只</td>
+            <td>${REASON_PROTECT_MAP[r.reason] || r.desc}</td>
           </tr>
         `).join("");
 
         residualsMobList.innerHTML = residuals.map(r => `
           <article class="m-card">
             <div class="m-card-head">
-              <code>${r.reason}</code>
-              <span class="badge badge-review">${r.count} 项</span>
+              <strong>${REASON_MAP[r.reason] || r.reason}</strong>
+              <span class="badge badge-review">${r.count} 只</span>
             </div>
-            <div class="m-card-note">${r.desc}</div>
+            <div class="m-card-note">${REASON_PROTECT_MAP[r.reason] || r.desc}</div>
           </article>
         `).join("");
       }

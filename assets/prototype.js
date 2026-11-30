@@ -541,8 +541,8 @@
       },
       // 非建议交易披露（未关联成交）
       unlinkedFills: [
-        { fillId: "TRD-20261120-099", symbol: "600887.SH", name: "伊利股份", direction: "BUY", date: "2026-11-20", qty: 500, amount: "¥13,500.00", note: "用户自主买入 · 计入资金占用，不推进 S1" },
-        { fillId: "TRD-20261115-045", symbol: "601899.SH", name: "紫金矿业", direction: "BUY", date: "2026-11-15", qty: 800, amount: "¥12,428.00", note: "用户自主买入 · 计入资金占用，不推进 S1" }
+        { fillId: "TRD-20261120-099", symbol: "600887.SH", name: "伊利股份", direction: "BUY", date: "2026-11-20", qty: 500, amount: "¥13,500.00", note: "自主买入 · 正常计入持仓与资金占用" },
+        { fillId: "TRD-20261115-045", symbol: "601899.SH", name: "紫金矿业", direction: "BUY", date: "2026-11-15", qty: 800, amount: "¥12,428.00", note: "自主买入 · 正常计入持仓与资金占用" }
       ],
       // 组合净值曲线（实际执行 vs 严格按建议理论影子 vs 沪深300基准）
       navPerformance: {

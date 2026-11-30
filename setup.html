@@ -98,7 +98,7 @@
       <details id="advanced-params-details" class="advanced-params-box" style="margin-bottom:20px;border:1px solid var(--line);border-radius:8px;padding:12px 16px;">
         <summary class="advanced-params-summary" style="cursor:pointer;font-weight:600;font-size:14px;color:var(--ink);">
           <span>进阶算法与选股分配（默认折叠）</span>
-          <small style="color:var(--muted);margin-left:8px;font-weight:normal;">包含 PE 口径、B1 行业分配模式及 S7 极值门禁等核心算法</small>
+          <small style="color:var(--muted);margin-left:8px;font-weight:normal;">包含估值口径、行业分配上限与极值风控等算法设置</small>
         </summary>
         <div class="advanced-params-inner" style="padding-top:14px;">
           <div class="evidence-callout warning" style="margin-bottom:14px;font-size:12px;">
@@ -121,7 +121,7 @@
       <div class="card-panel-header">
         <div>
           <h2>第三步：选择账户起点模式</h2>
-          <p>选择从空仓起步、上传券商交割单初始化，或复用已有底层账号。</p>
+          <p>选择从空仓起步、上传券商交割单初始化，或复用已有资金账号。</p>
         </div>
       </div>
 
@@ -138,14 +138,14 @@
             <input type="radio" name="account-mode" value="upload">
             <strong>上传券商交割单新建</strong>
           </div>
-          <small style="display:block;color:var(--muted);">上传国金或标准 CSV，BrokerAccount 自动识别账户并用最新快照建立基线。</small>
+          <small style="display:block;color:var(--muted);">上传券商交割单，系统自动识别账户并建立初始持仓与资金状态。</small>
         </label>
         <label class="mode-card-option">
           <div style="display:flex;align-items:center;gap:8px;">
             <input type="radio" name="account-mode" value="existing">
-            <strong>复用已有底层账号源</strong>
+            <strong>复用已有资金账号</strong>
           </div>
-          <small style="display:block;color:var(--muted);">一户多实例：复用已登记的资金账号流水事实，开设新的独立策略实例。</small>
+          <small style="display:block;color:var(--muted);">在已绑定的资金账号下开设新的策略实例，共享交割单流水。</small>
         </label>
       </div>
 
@@ -154,7 +154,7 @@
         <div class="form-group">
           <label for="upload-files">选择券商对账单文件 (.csv / .xls / .xlsx)</label>
           <input type="file" id="upload-files" accept=".csv,.xls,.xlsx" multiple>
-          <small id="upload-feedback">系统将在后台自动解析并生成基线快照</small>
+          <small id="upload-feedback">系统将在后台自动解析并建立初始持仓</small>
         </div>
       </div>
 
@@ -189,7 +189,7 @@
             策略基准 <span id="summary-strategy" class="badge badge-strat">rc-v2</span> · 
             参数状态 <span id="summary-params-badge" class="badge badge-ready">标准实证预设</span> · 
             起点模式 <span id="summary-mode" class="badge badge-ready">空仓起步</span> · 
-            基线日期 <span id="summary-date">2026-11-20</span>
+            起始日期 <span id="summary-date">2026-11-20</span>
             <div id="summary-params-diff-list" style="margin-top:6px;font-size:12px;color:var(--ink);" hidden></div>
           </div>
         </div>
@@ -197,13 +197,13 @@
         <div class="form-group">
           <label for="inst-name-input">实例显示别名</label>
           <input type="text" id="inst-name-input" value="我的注册制实盘" required maxlength="50">
-          <small>别名在同一资金账号下唯一，且不能为纯十六进制字符（避免与系统内部 ID 混淆）。</small>
+          <small>别名在同一资金账号下需唯一，便于日常区分。</small>
         </div>
 
         <div class="form-group">
           <label for="inst-budget-input">计划预算 (元)</label>
           <input type="number" id="inst-budget-input" value="500000" min="1000" step="1000" required>
-          <small>这是策略分配股票头寸的固定预算底数；实盘扫描将按此金额计算目标仓位与开仓股数。</small>
+          <small>这是策略分配股票头寸的计划预算；实盘扫描将按此金额计算目标仓位与买入股数。</small>
         </div>
 
         <div class="form-group" style="margin-top:16px;">
@@ -649,7 +649,7 @@
 
         // 别名规则校验：不能为纯十六进制
         if (/^[0-9a-fA-F]+$/.test(name)) {
-          alert("实例别名不能为纯十六进制字符（避免与系统内部 ID 混淆），请输入含文字或常规字母的名称。");
+          alert("实例别名不能为纯代码字符，请输入包含中文或常规名称。");
           return;
         }
 
