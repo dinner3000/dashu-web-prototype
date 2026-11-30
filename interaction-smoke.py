@@ -109,26 +109,18 @@ def main():
         page.locator("[data-theme-option='navy']").click()
         assert page.evaluate("document.documentElement.dataset.theme") == "navy"
 
-        # 方案 A 默认展示，并支持切换至方案 B
+        # 资金全景：左侧双柱图 + 右侧定稿布局 B（实盘账户与持仓概况）
         assert page.locator("#cap-pane-b").is_visible()
-        assert page.locator("#cap-right-plan-a").is_visible()
-        assert not page.locator("#cap-right-plan-b").is_visible()
-        assert page.locator("#kpi-headroom").inner_text() == "¥98,500.00"
-        assert page.locator("#kpi-broker-cash").inner_text() == "¥206,938.50"
-        assert "共 6 只" in page.locator("#kpi-pos-total").inner_text()
-        assert "策略 A 股 4 只 · 策略外资产 2 只" in page.locator("#kpi-pos-breakdown").inner_text()
-        assert "豁免标的" not in page.locator("body").inner_text()
-
-        # 切换到方案 B 并验证指标
-        page.locator("#cap-layout-btn-b").click()
-        assert not page.locator("#cap-right-plan-a").is_visible()
         assert page.locator("#cap-right-plan-b").is_visible()
-        assert page.locator("#kpi-headroom-b").inner_text() == "¥98,500.00"
-        assert page.locator("#kpi-current-capital-b").inner_text() == "¥542,100.00"
-        assert "策略外 2" in page.locator("#kpi-pos-summary-b").inner_text()
-        # 切回方案 A
-        page.locator("#cap-layout-btn-a").click()
-        assert page.locator("#cap-right-plan-a").is_visible()
+        assert page.locator("#cap-right-plan-a").count() == 0
+        assert page.locator("#cap-layout-btn-a").count() == 0
+        assert page.locator("#kpi-total-assets").inner_text() == "¥745,478.50"
+        assert page.locator("#kpi-broker-cash").inner_text() == "¥206,938.50"
+        assert page.locator("#kpi-holdings-mktval").inner_text() == "¥538,540.00"
+        assert page.locator("#kpi-holdings-pnl").inner_text() == "+¥20,470.00"
+        assert "共 6 只" in page.locator("#kpi-pos-summary").inner_text()
+        assert "策略外 2" in page.locator("#kpi-pos-summary").inner_text()
+        assert "豁免标的" not in page.locator("body").inner_text()
 
         # 方案 B 默认双柱图存在，半圆仪表盘不存在
         assert page.locator("#cap-pane-a").count() == 0
@@ -174,8 +166,10 @@ def main():
         switcher.select_option(label="模拟跟单 (sme-v2)")
         page.wait_for_url("**/home.html*instance=inst-empty*")
         assert "模拟跟单" in page.locator("#instance-header-title").inner_text()
+        assert page.locator("#kpi-total-assets").inner_text() == "¥1,000,000.00"
         assert page.locator("#kpi-broker-cash").inner_text() == "¥1,000,000.00"
-        assert page.locator("#kpi-pos-total").inner_text() == "空仓"
+        assert page.locator("#kpi-holdings-mktval").inner_text() == "¥0.00"
+        assert page.locator("#kpi-pos-summary").inner_text() == "空仓"
         assert page.locator("#nav-empty-box").is_visible()
 
         # 切回晨星实盘
@@ -515,15 +509,12 @@ def main():
             assert mob_page.locator("#nav-curve-section").is_visible()
             nav_svg_box = mob_page.evaluate("document.querySelector('#nav-svg-container svg').getBoundingClientRect().width")
             assert nav_svg_box <= vp["width"], f"Mobile NAV SVG overflow: {nav_svg_box} > {vp['width']}"
-            # 移动端方案 A 与方案 B 指标卡均无横向溢出
+            # 移动端定稿布局 B 指标清单严格无横向溢出
             assert mob_page.locator("#cap-pane-b").is_visible()
-            assert mob_page.locator("#cap-right-plan-a").is_visible()
-            mob_page.locator("#cap-layout-btn-b").click()
             assert mob_page.locator("#cap-right-plan-b").is_visible()
+            assert mob_page.locator("#cap-right-plan-a").count() == 0
             mob_cap_b_overflow = mob_page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
             assert not mob_cap_b_overflow, f"Mobile {vp['width']} capital Plan B horizontal overflow"
-            mob_page.locator("#cap-layout-btn-a").click()
-            assert mob_page.locator("#cap-right-plan-a").is_visible()
             assert mob_page.locator(".mobile-nav").is_visible()
             assert mob_page.locator(".mobile-nav a").count() == 4
             assert mob_page.locator(".mobile-instance-pill").is_visible()

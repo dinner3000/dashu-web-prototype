@@ -449,7 +449,9 @@
         autoRepairStatus: "正常 (差额 ≤ ¥100)",
         targetRatio: "80.00%",
         stratPosCount: 4,
-        exemptPosCount: 2
+        exemptPosCount: 2,
+        holdingsMktVal: "¥538,540.00",
+        holdingsUnrealizedPnl: "+¥20,470.00"
       },
       // 扫描记录与建议（严格仅 BUY / SELL）
       scans: [
@@ -608,7 +610,9 @@
         autoRepairStatus: "账户资金账目完全守恒",
         targetRatio: "80.00%",
         stratPosCount: 0,
-        exemptPosCount: 0
+        exemptPosCount: 0,
+        holdingsMktVal: "¥0.00",
+        holdingsUnrealizedPnl: "¥0.00"
       },
       scans: [],
       candidateFills: [],
