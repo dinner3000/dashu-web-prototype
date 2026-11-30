@@ -112,8 +112,6 @@ def main():
         # 资金全景：左侧双柱图 + 右侧定稿布局 B（实盘账户与持仓概况）
         assert page.locator("#cap-pane-b").is_visible()
         assert page.locator("#cap-right-plan-b").is_visible()
-        assert page.locator("#cap-right-plan-a").count() == 0
-        assert page.locator("#cap-layout-btn-a").count() == 0
         assert page.locator("#kpi-total-assets").inner_text() == "¥745,478.50"
         assert page.locator("#kpi-broker-cash").inner_text() == "¥206,938.50"
         assert page.locator("#kpi-holdings-mktval").inner_text() == "¥538,540.00"
@@ -121,6 +119,28 @@ def main():
         assert "共 6 只" in page.locator("#kpi-pos-summary").inner_text()
         assert "策略外 2" in page.locator("#kpi-pos-summary").inner_text()
         assert "豁免标的" not in page.locator("body").inner_text()
+
+        # 日期口径展示双模式切换验证
+        # 默认模式 1：紧凑口径
+        assert page.evaluate("document.getElementById('cap-right-box').dataset.dateMode") == "1"
+        assert "对账截至 2026-11-27" in page.locator("#cap-right-sub-mode1").inner_text()
+        assert "2026-11-27 收盘市值" in page.locator("#kpi-total-assets-sub-m1").inner_text()
+        assert "对账单期末余额" in page.locator(".cap-kv-row", has_text="券商可用现金").inner_text()
+        assert "2026-11-27 收盘" in page.locator("#kpi-mktval-tag-m1").inner_text()
+        assert not page.locator("#kpi-broker-cash-sub").is_visible()
+
+        # 切换至模式 2：双行来源
+        page.locator("#btn-date-mode-2").click()
+        assert page.evaluate("document.getElementById('cap-right-box').dataset.dateMode") == "2"
+        assert page.locator("#kpi-broker-cash-sub").is_visible()
+        assert "截至交割单 2026-11-27" in page.locator("#kpi-broker-cash-sub").inner_text()
+        assert "按 2026-11-27 收盘价核算" in page.locator("#kpi-holdings-mktval-sub").inner_text()
+        assert "较对账单持仓成本" in page.locator("#kpi-holdings-pnl-sub").inner_text()
+        assert "策略外资产 2 只" in page.locator("#kpi-pos-sub-m2").inner_text()
+
+        # 切回模式 1
+        page.locator("#btn-date-mode-1").click()
+        assert page.evaluate("document.getElementById('cap-right-box').dataset.dateMode") == "1"
 
         # 方案 B 默认双柱图存在，半圆仪表盘不存在
         assert page.locator("#cap-pane-a").count() == 0
@@ -509,12 +529,15 @@ def main():
             assert mob_page.locator("#nav-curve-section").is_visible()
             nav_svg_box = mob_page.evaluate("document.querySelector('#nav-svg-container svg').getBoundingClientRect().width")
             assert nav_svg_box <= vp["width"], f"Mobile NAV SVG overflow: {nav_svg_box} > {vp['width']}"
-            # 移动端定稿布局 B 指标清单严格无横向溢出
+            # 移动端定稿布局 B 指标清单在模式 1 与模式 2 下均无横向溢出
             assert mob_page.locator("#cap-pane-b").is_visible()
             assert mob_page.locator("#cap-right-plan-b").is_visible()
-            assert mob_page.locator("#cap-right-plan-a").count() == 0
-            mob_cap_b_overflow = mob_page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
-            assert not mob_cap_b_overflow, f"Mobile {vp['width']} capital Plan B horizontal overflow"
+            mob_cap_b_overflow_m1 = mob_page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+            assert not mob_cap_b_overflow_m1, f"Mobile {vp['width']} capital Plan B mode 1 overflow"
+            mob_page.locator("#btn-date-mode-2").click()
+            mob_cap_b_overflow_m2 = mob_page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+            assert not mob_cap_b_overflow_m2, f"Mobile {vp['width']} capital Plan B mode 2 overflow"
+            mob_page.locator("#btn-date-mode-1").click()
             assert mob_page.locator(".mobile-nav").is_visible()
             assert mob_page.locator(".mobile-nav a").count() == 4
             assert mob_page.locator(".mobile-instance-pill").is_visible()

@@ -428,6 +428,13 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
 .cap-kv-label { color: var(--muted); }
 .cap-kv-val { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
 
+/* 日期口径双模式样式控制 */
+.cap-kv-inline-tag { font-size: 11px; color: var(--muted); font-weight: 400; opacity: 0.85; }
+.cap-kv-stacked { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.cap-kv-sub { font-size: 10px; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.cap-b-box[data-date-mode="1"] .cap-m2-only { display: none !important; }
+.cap-b-box[data-date-mode="2"] .cap-m1-only { display: none !important; }
+
 /* 净值双曲线进度行 */
 .nav-progress-rows { display: flex; flex-direction: column; gap: 3px; margin: 4px 0; }
 .nav-progress-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; }
