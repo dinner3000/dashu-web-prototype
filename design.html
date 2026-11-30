@@ -8,9 +8,11 @@
 </head>
 <body>
   <div class="global-stylebar">
-    <strong>视觉方案</strong>
-    <a href="?style=dense" data-style-option="dense">B · 数据密集</a>
-    <a href="?style=airy" data-style-option="airy">A · 简洁</a>
+    <strong>配色方案</strong>
+    <button type="button" class="theme-switch-btn" data-theme-option="navy" aria-current="page"><span class="theme-dot dot-navy"></span>投行深蓝</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="crimson"><span class="theme-dot dot-crimson"></span>朱红鎏金</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="slate"><span class="theme-dot dot-slate"></span>黑金雅致</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="emerald"><span class="theme-dot dot-emerald"></span>经典墨绿</button>
   </div>
 
   <header class="topbar">
@@ -95,6 +97,7 @@
         <h2>4. 主导航 3：账单与成交关联 (association.html)</h2>
         <p>一站式打通交割单上传、自动对账与批量成交关联：</p>
         <ul>
+          <li><strong>交割单「解析预览 → 确认写入」两步流</strong>：上传文件后不直接入库，先弹出解析预览确认窗，展示券商识别、流水覆盖区间、新增/重复去重笔数、预计更新后现金余额与对账结论，并逐笔列出解析明细；确认无误写入系统后落盘，提供「预览演示交割单」按钮支持免选文件极速体验。</li>
           <li><strong>顶部交割单上传与对账防线</strong>：支持多文件上传，提供账单对账正常与异常阻断（现金缺口告警）演示。</li>
           <li><strong>主从批量关联双栏工作台</strong>：支持按扫描日倒序分组与状态/日期筛选，具备多日同标的旧建议自动失效（已有更新建议）与跨日成交独占占用防误勾机制；右栏直接勾选同标的同方向的已导入成交（含系统交易编号），支持「保存关联」与「保存并处理下一条」。</li>
           <li><strong>非建议交易披露区</strong>：透明展示未关联的买卖成交，明确标示计入资金占用、不推进 S1 档位、不阻断后续扫描。</li>
@@ -107,7 +110,7 @@
         <ul>
           <li><strong>实盘实例列表</strong>：提供设为当前工作台、修改别名、归档确认与已归档实例永久删除（强制核对实例名称）；对存在自定义参数微调的实例展示「微调 N 项」徽章，支持点击直接弹出只读参数差异清单。</li>
           <li><strong>Top 5 预置策略库</strong>：展示 rc-v2、sme-v2、rc-v1、sme-v1、orig-v1 的 21 年连乘、五年 CAGR、回撤、踩雷数与一键采用新建入口。</li>
-          <li><strong>底层资金账号源</strong>：管理券商账单源，<strong>严格不设置计划预算</strong>；存在关联实例时禁用删除以保护数据完整性。</li>
+          <li><strong>底层资金账号源</strong>：管理券商账单源，<strong>严格不设置计划预算</strong>；提供「查看流水与明细」弹窗，展示券商当前可用现金、总笔数概况条，以及内置 3 个 Tab（交易与资金流水含类别筛选、最新持仓快照、历史已导入账单记录）；存在关联实例时禁用删除以保护数据完整性。</li>
         </ul>
       </section>
 

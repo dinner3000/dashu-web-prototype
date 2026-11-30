@@ -90,6 +90,25 @@ def main():
         # (1) 今日工作台与真实资金全景 (定稿方案 B 精简版：双柱对照图 + 核心指标卡)
         page.goto(BASE + "home.html")
         assert "今日工作台" in page.title()
+
+        # (1.0) 4 套金融配色方案切换与持久化测试
+        assert page.evaluate("document.documentElement.dataset.theme") == "navy"
+        assert page.locator("[data-theme-option]").count() == 4
+        assert page.locator("[data-style-option]").count() == 0
+
+        page.locator("[data-theme-option='crimson']").click()
+        assert page.evaluate("document.documentElement.dataset.theme") == "crimson"
+        page.locator("[data-theme-option='slate']").click()
+        assert page.evaluate("document.documentElement.dataset.theme") == "slate"
+        page.locator("[data-theme-option='emerald']").click()
+        assert page.evaluate("document.documentElement.dataset.theme") == "emerald"
+
+        # 刷新页面验证 localStorage 持久化
+        page.reload()
+        assert page.evaluate("document.documentElement.dataset.theme") == "emerald"
+        page.locator("[data-theme-option='navy']").click()
+        assert page.evaluate("document.documentElement.dataset.theme") == "navy"
+
         assert page.locator("#kpi-planning-capital").inner_text() == "¥500,000.00"
         assert page.locator("#kpi-current-capital").inner_text() == "¥542,100.00"
         assert page.locator("#kpi-invested-cost").inner_text() == "¥335,180.00"
@@ -222,10 +241,26 @@ def main():
         assert "自愈就绪" not in assoc_text
         assert "policy.yaml" not in assoc_text
 
-        # 测试阻断开关切换
+        # 测试交割单「解析预览 → 确认写入」两步流与演示交割单
+        page.locator("#demo-preview-statement-btn").click()
+        assert page.locator("#statement-preview-dialog").is_visible()
+        assert "4 笔" in page.locator("#preview-summary-rows").inner_text()
+        assert page.locator("#preview-rows-desktop tr").count() == 4
+        assert not page.locator("#confirm-write-statement-btn").is_disabled()
+        page.locator("#confirm-write-statement-btn").click()
+        assert not page.locator("#statement-preview-dialog").is_visible()
+        assert "已成功写入" in page.locator("#file-chosen-text").inner_text()
+
+        # 测试阻断开关切换与预览弹窗中的阻断禁用
         page.locator("#toggle-blocked-demo-btn").click()
         assert page.locator("#cash-diff-blocked-alert").is_visible()
         assert "账户现金核对异常" in page.locator("#cash-diff-blocked-alert").inner_text()
+        page.locator("#demo-preview-statement-btn").click()
+        assert page.locator("#statement-preview-dialog").is_visible()
+        assert page.locator("#preview-blocked-alert").is_visible()
+        assert page.locator("#confirm-write-statement-btn").is_disabled()
+        page.locator("#cancel-preview-statement-btn").click()
+        assert not page.locator("#statement-preview-dialog").is_visible()
         page.locator("#toggle-blocked-demo-btn").click()
         assert not page.locator("#cash-diff-blocked-alert").is_visible()
 
@@ -263,6 +298,32 @@ def main():
         assert page.locator("#accounts-tbody tr").first.locator(".btn-del-acc").is_disabled()
         # 无关联实例的备用账号删除按钮可用
         assert not page.locator("#accounts-tbody tr").last.locator(".btn-del-acc").is_disabled()
+
+        # (6.2) 测试底层资金账号流水与账户明细弹窗
+        page.locator(".btn-view-acc-ledger").first.click()
+        assert page.locator("#account-ledger-dialog").is_visible()
+        assert "¥206,938.50" in page.locator("#acc-summary-cash").inner_text()
+        assert page.locator("#acc-ledger-tbody tr").count() == 6
+
+        # 类别筛选测试：仅看出入金与红利
+        page.locator("#acc-ledger-type-filter").select_option("CASH")
+        assert page.locator("#acc-ledger-tbody tr").count() == 2
+        page.locator("#acc-ledger-type-filter").select_option("all")
+        assert page.locator("#acc-ledger-tbody tr").count() == 6
+
+        # 切换 Tab 2: 最新持仓快照
+        page.locator("#acc-tab-btn-holdings").click()
+        assert page.locator("#acc-tab-pane-holdings").is_visible()
+        assert page.locator("#acc-holdings-tbody tr").count() == 6
+        assert "沪深300ETF" in page.locator("#acc-holdings-tbody").inner_text()
+
+        # 切换 Tab 3: 已导入账单记录
+        page.locator("#acc-tab-btn-batches").click()
+        assert page.locator("#acc-tab-pane-batches").is_visible()
+        assert page.locator("#acc-batches-tbody tr").count() >= 3
+
+        page.locator("#btn-close-acc-ledger-bottom").click()
+        assert not page.locator("#account-ledger-dialog").is_visible()
 
         # (7) 新建实盘实例向导 (setup.html) 与实证交互
         page.goto(BASE + "setup.html?strategy=rc-v2")
@@ -455,12 +516,17 @@ def main():
             mob_page.wait_for_url("**/home.html*instance=inst-empty*")
             assert "模拟跟单" in mob_page.locator(".mobile-instance-pill").inner_text()
 
-            # 切回晨星实盘并验证抽屉菜单
+            # 切回晨星实盘并验证抽屉菜单及配色方案切换
             mob_page.locator(".mobile-instance-pill").click()
             mob_page.locator("[data-pick-instance='inst-morning']").click()
             mob_page.wait_for_url("**/home.html*instance=inst-morning*")
             mob_page.locator(".mobile-menu-toggle").click()
             assert "open" in (mob_page.locator(".mobile-menu-drawer").get_attribute("class") or "")
+            assert mob_page.locator("[data-drawer-theme]").count() == 4
+            mob_page.locator("[data-drawer-theme='crimson']").click()
+            assert mob_page.evaluate("document.documentElement.dataset.theme") == "crimson"
+            mob_page.locator("[data-drawer-theme='navy']").click()
+            assert mob_page.evaluate("document.documentElement.dataset.theme") == "navy"
             mob_page.locator(".drawer-close").click()
 
             # scans.html: 移动卡片流 + 诊断 2x2 网格不压扁 (>=140px)
@@ -479,6 +545,13 @@ def main():
             assert mob_page.locator("#candidate-fills-container .fill-check-card").count() > 0
             assert mob_page.locator("#unlinked-mobile-list .m-card").count() == 2
 
+            # association.html 演示交割单预览弹窗移动端无溢出
+            mob_page.locator("#demo-preview-statement-btn").click()
+            assert mob_page.locator("#statement-preview-dialog").is_visible()
+            preview_overflow = mob_page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+            assert not preview_overflow, f"Mobile {vp['width']} statement preview modal horizontal overflow"
+            mob_page.locator("#cancel-preview-statement-btn").click()
+
             # instances.html: 实例/策略/账号均以移动卡片流展示
             mob_page.goto(BASE + "instances.html", wait_until="domcontentloaded")
             assert mob_page.locator("#instances-mobile-list .m-card").count() == 2
@@ -486,6 +559,13 @@ def main():
             assert mob_page.locator("#strategies-mobile-list .m-card").count() == 5
             mob_page.locator("#tab-btn-accounts").click()
             assert mob_page.locator("#accounts-mobile-list .m-card").count() == 3
+
+            # instances.html 账号流水明细移动端无溢出
+            mob_page.locator("#accounts-mobile-list .btn-view-acc-ledger").first.click()
+            assert mob_page.locator("#account-ledger-dialog").is_visible()
+            ledger_overflow = mob_page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+            assert not ledger_overflow, f"Mobile {vp['width']} account ledger modal horizontal overflow"
+            mob_page.locator("#btn-close-acc-ledger-bottom").click()
 
             # setup.html: 第二步参数弹窗无横向溢出 + 第三步模式卡单列大卡 (>=280px) + 输入字号 >=16px 防 iOS 缩放
             mob_page.goto(BASE + "setup.html", wait_until="domcontentloaded")

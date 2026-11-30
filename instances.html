@@ -8,9 +8,11 @@
 </head>
 <body>
   <div class="global-stylebar">
-    <strong>视觉方案</strong>
-    <a href="?style=dense" data-style-option="dense">B · 数据密集</a>
-    <a href="?style=airy" data-style-option="airy">A · 简洁</a>
+    <strong>配色方案</strong>
+    <button type="button" class="theme-switch-btn" data-theme-option="navy" aria-current="page"><span class="theme-dot dot-navy"></span>投行深蓝</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="crimson"><span class="theme-dot dot-crimson"></span>朱红鎏金</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="slate"><span class="theme-dot dot-slate"></span>黑金雅致</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="emerald"><span class="theme-dot dot-emerald"></span>经典墨绿</button>
   </div>
 
   <header class="topbar">
@@ -140,6 +142,126 @@
       </div>
       <div id="accounts-mobile-list" class="mobile-card-list"></div>
     </section>
+
+    <!-- 弹窗 0：底层资金账号流水与账户明细 -->
+    <dialog class="modal-sheet modal-wide" id="account-ledger-dialog" aria-labelledby="acc-ledger-title">
+      <div class="modal-header-row">
+        <div>
+          <h2 id="acc-ledger-title">国金主账户 · 流水与账户明细</h2>
+          <p id="acc-ledger-subtitle">券商：国金证券 · 外部标识：GK-2048 · 绑定实例：稳健复利一号</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="close-acc-ledger-btn" aria-label="关闭流水明细">✕</button>
+      </div>
+
+      <!-- 4 格概况摘要 -->
+      <div class="preview-summary-grid">
+        <div class="preview-summary-card">
+          <small>券商机构 / 外部标识</small>
+          <strong id="acc-summary-broker">国金证券 (GK-2048)</strong>
+        </div>
+        <div class="preview-summary-card">
+          <small>券商当前可用现金</small>
+          <strong id="acc-summary-cash" style="color:var(--green);">¥206,938.50</strong>
+        </div>
+        <div class="preview-summary-card">
+          <small>流水覆盖 / 导入总笔数</small>
+          <strong id="acc-summary-coverage">2025.12 ~ 2026.11 (128 笔)</strong>
+        </div>
+        <div class="preview-summary-card">
+          <small>绑定策略实例</small>
+          <strong id="acc-summary-linked">稳健复利一号 (1个)</strong>
+        </div>
+      </div>
+
+      <!-- 3 个 Tab 页签 -->
+      <div class="acc-tabs-bar">
+        <button type="button" class="acc-tab-btn active" id="acc-tab-btn-ledger">交易与资金流水</button>
+        <button type="button" class="acc-tab-btn" id="acc-tab-btn-holdings">最新持仓快照</button>
+        <button type="button" class="acc-tab-btn" id="acc-tab-btn-batches">已导入账单记录</button>
+      </div>
+
+      <!-- Tab 1: 交易与资金流水 -->
+      <div id="acc-tab-pane-ledger">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+          <span style="font-size:12px;color:var(--muted);" id="acc-ledger-count-tip">共 6 笔流水记录</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label for="acc-ledger-type-filter" style="font-size:11px;color:var(--muted);">类别筛选：</label>
+            <select id="acc-ledger-type-filter" style="font-size:11px;padding:2px 8px;border:1px solid var(--line);border-radius:4px;background:var(--surface);">
+              <option value="all" selected>全部流水 (交易与出入金)</option>
+              <option value="TRADE">仅看证券买卖</option>
+              <option value="CASH">仅看出入金与红利</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap desktop-only-table" style="max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;">
+          <table>
+            <thead>
+              <tr>
+                <th>发生日期</th>
+                <th>业务类型</th>
+                <th>流水号</th>
+                <th>代码</th>
+                <th>证券/资金名称</th>
+                <th>成交量</th>
+                <th>价格</th>
+                <th>发生金额</th>
+                <th>规费佣金</th>
+                <th>来源账单</th>
+              </tr>
+            </thead>
+            <tbody id="acc-ledger-tbody"></tbody>
+          </table>
+        </div>
+        <div class="mobile-card-list" id="acc-ledger-mobile-list" style="max-height:280px;overflow-y:auto;"></div>
+      </div>
+
+      <!-- Tab 2: 最新持仓快照 -->
+      <div id="acc-tab-pane-holdings" hidden>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px;" id="acc-holdings-count-tip">券商当前持仓快照 (共 6 只标的)</div>
+        <div class="table-wrap desktop-only-table" style="max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;">
+          <table>
+            <thead>
+              <tr>
+                <th>标的代码</th>
+                <th>标的名称</th>
+                <th>类别范围</th>
+                <th>所属行业</th>
+                <th>持仓股数</th>
+                <th>最新市价</th>
+                <th>最新市值</th>
+              </tr>
+            </thead>
+            <tbody id="acc-holdings-tbody"></tbody>
+          </table>
+        </div>
+        <div class="mobile-card-list" id="acc-holdings-mobile-list" style="max-height:280px;overflow-y:auto;"></div>
+      </div>
+
+      <!-- Tab 3: 已导入账单记录 -->
+      <div id="acc-tab-pane-batches" hidden>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px;" id="acc-batches-count-tip">历史导入交割单批次 (共 3 次)</div>
+        <div class="table-wrap desktop-only-table" style="max-height:260px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;">
+          <table>
+            <thead>
+              <tr>
+                <th>交割单文件名</th>
+                <th>导入时间</th>
+                <th>流水覆盖区间</th>
+                <th>入库笔数</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody id="acc-batches-tbody"></tbody>
+          </table>
+        </div>
+        <div class="mobile-card-list" id="acc-batches-mobile-list" style="max-height:280px;overflow-y:auto;"></div>
+      </div>
+
+      <div class="modal-actions" style="margin-top:16px;">
+        <a href="association.html" class="button button-secondary" style="margin-right:auto;">导入新交割单...</a>
+        <button type="button" class="button button-primary" id="btn-close-acc-ledger-bottom">关闭</button>
+      </div>
+    </dialog>
 
     <!-- 弹窗 1：修改实例别名 -->
     <dialog class="modal-sheet" id="rename-dialog">
@@ -514,7 +636,8 @@
               </td>
               <td><small style="color:var(--muted);">${acc.note || "—"}</small></td>
               <td>
-                <div style="display:flex;gap:6px;">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="button button-sm button-primary btn-view-acc-ledger" data-id="${acc.id}">查看流水与明细</button>
                   <button type="button" class="button button-sm button-secondary btn-edit-acc" data-id="${acc.id}">编辑</button>
                   <button type="button" class="button button-sm button-danger btn-del-acc" data-id="${acc.id}" ${hasLinked ? 'disabled title="存在关联实例时禁止删除"' : ''}>删除</button>
                 </div>
@@ -541,12 +664,17 @@
               </div>
               <div class="m-card-note">${linkedInsts.map(i => `<span class="badge badge-strat" style="margin-right:4px;">${i.name}</span>`).join("") || '无绑定实例'} · ${acc.note || "—"}</div>
               <div class="m-card-actions">
+                <button type="button" class="button button-sm button-primary btn-view-acc-ledger" data-id="${acc.id}">查看流水与明细</button>
                 <button type="button" class="button button-sm button-secondary btn-edit-acc" data-id="${acc.id}">编辑</button>
                 <button type="button" class="button button-sm button-danger btn-del-acc" data-id="${acc.id}" ${hasLinked ? 'disabled title="存在关联实例时禁止删除"' : ''}>删除</button>
               </div>
             </article>
           `;
         }).join("");
+
+        accPane.querySelectorAll(".btn-view-acc-ledger").forEach(b => b.addEventListener("click", () => {
+          openAccountLedger(b.dataset.id);
+        }));
 
         accPane.querySelectorAll(".btn-del-acc").forEach(b => b.addEventListener("click", () => {
           if (confirm("确认删除此无实例绑定的资金账号源？")) {
@@ -556,6 +684,207 @@
           }
         }));
       }
+
+      // 4. 账号流水与明细弹窗控制逻辑
+      const ledgerDialog = document.getElementById("account-ledger-dialog");
+      const closeLedgerBtn = document.getElementById("close-acc-ledger-btn");
+      const closeLedgerBottomBtn = document.getElementById("btn-close-acc-ledger-bottom");
+
+      let currentViewingAcc = null;
+      let currentLedgerFilter = "all";
+
+      function openAccountLedger(accId) {
+        currentViewingAcc = state.accounts.find(a => a.id === accId) || state.accounts[0];
+        if (!currentViewingAcc) return;
+
+        const linkedInsts = state.instances.filter(i => i.accountId === currentViewingAcc.id);
+        const linkedText = linkedInsts.map(i => i.name).join("、") || "无绑定实例";
+
+        document.getElementById("acc-ledger-title").textContent = `${currentViewingAcc.name} · 流水与账户明细`;
+        document.getElementById("acc-ledger-subtitle").textContent = `券商：${currentViewingAcc.broker} · 外部标识：${currentViewingAcc.externalId} · 绑定实例：${linkedText}`;
+
+        document.getElementById("acc-summary-broker").textContent = `${currentViewingAcc.broker} (${currentViewingAcc.externalId})`;
+        document.getElementById("acc-summary-cash").textContent = currentViewingAcc.cashBalance || "¥0.00";
+        document.getElementById("acc-summary-coverage").textContent = `${currentViewingAcc.coverage || '暂无'} (${(currentViewingAcc.ledgerEvents || []).length} 笔)`;
+        document.getElementById("acc-summary-linked").textContent = `${linkedText} (${linkedInsts.length}个)`;
+
+        switchLedgerTab("ledger");
+        renderLedgerTabContent();
+        renderHoldingsTabContent();
+        renderBatchesTabContent();
+
+        ledgerDialog.showModal();
+      }
+
+      function switchLedgerTab(tabName) {
+        const tabs = [
+          { name: "ledger", btn: document.getElementById("acc-tab-btn-ledger"), pane: document.getElementById("acc-tab-pane-ledger") },
+          { name: "holdings", btn: document.getElementById("acc-tab-btn-holdings"), pane: document.getElementById("acc-tab-pane-holdings") },
+          { name: "batches", btn: document.getElementById("acc-tab-btn-batches"), pane: document.getElementById("acc-tab-pane-batches") }
+        ];
+        tabs.forEach(t => {
+          if (t.name === tabName) {
+            t.btn?.classList.add("active");
+            if (t.pane) t.pane.hidden = false;
+          } else {
+            t.btn?.classList.remove("active");
+            if (t.pane) t.pane.hidden = true;
+          }
+        });
+      }
+
+      document.getElementById("acc-tab-btn-ledger")?.addEventListener("click", () => switchLedgerTab("ledger"));
+      document.getElementById("acc-tab-btn-holdings")?.addEventListener("click", () => switchLedgerTab("holdings"));
+      document.getElementById("acc-tab-btn-batches")?.addEventListener("click", () => switchLedgerTab("batches"));
+
+      document.getElementById("acc-ledger-type-filter")?.addEventListener("change", (e) => {
+        currentLedgerFilter = e.target.value;
+        renderLedgerTabContent();
+      });
+
+      function renderLedgerTabContent() {
+        if (!currentViewingAcc) return;
+        let events = currentViewingAcc.ledgerEvents || [];
+        if (currentLedgerFilter !== "all") {
+          events = events.filter(e => e.category === currentLedgerFilter);
+        }
+
+        document.getElementById("acc-ledger-count-tip").textContent = `共 ${events.length} 笔流水记录`;
+
+        const tbody = document.getElementById("acc-ledger-tbody");
+        const mobList = document.getElementById("acc-ledger-mobile-list");
+
+        if (events.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--muted);">暂无符合筛选条件的流水记录</td></tr>`;
+          mobList.innerHTML = `<div style="text-align:center;padding:24px;color:var(--muted);background:var(--paper);border-radius:8px;">暂无符合条件的流水</div>`;
+          return;
+        }
+
+        tbody.innerHTML = events.map(e => `
+          <tr>
+            <td>${e.date}</td>
+            <td><span class="badge ${e.type === '买入' ? 'badge-buy' : e.type === '卖出' ? 'badge-sell' : 'badge-strat'}">${e.type}</span></td>
+            <td><code>${e.id}</code></td>
+            <td><code>${e.symbol}</code></td>
+            <td><strong>${e.name}</strong></td>
+            <td>${e.qty !== '—' ? `${e.qty} 股` : '—'}</td>
+            <td>${e.price !== '—' ? `¥${e.price}` : '—'}</td>
+            <td><strong style="color:${e.amount.startsWith('+') ? 'var(--red)' : 'var(--ink)'};">${e.amount}</strong></td>
+            <td><small style="color:var(--muted);">${e.fee}</small></td>
+            <td><small style="color:var(--muted);">${e.sourceFile}</small></td>
+          </tr>
+        `).join("");
+
+        mobList.innerHTML = events.map(e => `
+          <article class="m-card">
+            <div class="m-card-head">
+              <div class="m-card-title">
+                <span class="badge ${e.type === '买入' ? 'badge-buy' : e.type === '卖出' ? 'badge-sell' : 'badge-strat'}">${e.type}</span>
+                <span>${e.name}</span>
+                <code>${e.symbol}</code>
+              </div>
+              <small style="color:var(--muted);">${e.date}</small>
+            </div>
+            <div class="m-card-metrics">
+              <div class="m-card-metric"><small>金额</small><strong>${e.amount}</strong></div>
+              <div class="m-card-metric"><small>数量 / 单价</small><strong>${e.qty !== '—' ? `${e.qty} 股` : '—'} / ${e.price !== '—' ? `¥${e.price}` : '—'}</strong></div>
+            </div>
+            <div class="m-card-note"><code>${e.id}</code> · 来源：${e.sourceFile}</div>
+          </article>
+        `).join("");
+      }
+
+      function renderHoldingsTabContent() {
+        if (!currentViewingAcc) return;
+        const holdings = currentViewingAcc.snapshotHoldings || [];
+        document.getElementById("acc-holdings-count-tip").textContent = `券商当前持仓快照 (共 ${holdings.length} 只标的)`;
+
+        const tbody = document.getElementById("acc-holdings-tbody");
+        const mobList = document.getElementById("acc-holdings-mobile-list");
+
+        if (holdings.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--muted);">当前账号暂无持仓标的</td></tr>`;
+          mobList.innerHTML = `<div style="text-align:center;padding:24px;color:var(--muted);background:var(--paper);border-radius:8px;">暂无持仓标的</div>`;
+          return;
+        }
+
+        tbody.innerHTML = holdings.map(h => `
+          <tr>
+            <td><code>${h.symbol}</code></td>
+            <td><strong>${h.name}</strong></td>
+            <td><span class="badge ${h.category === '策略范围A股' ? 'badge-strat' : 'badge-gray'}">${h.category}</span></td>
+            <td>${h.industry}</td>
+            <td>${h.qty} 股</td>
+            <td>¥${h.price}</td>
+            <td><strong>${h.mktVal}</strong></td>
+          </tr>
+        `).join("");
+
+        mobList.innerHTML = holdings.map(h => `
+          <article class="m-card">
+            <div class="m-card-head">
+              <div class="m-card-title">
+                <span>${h.name}</span>
+                <code>${h.symbol}</code>
+                <span class="badge ${h.category === '策略范围A股' ? 'badge-strat' : 'badge-gray'}">${h.category}</span>
+              </div>
+              <small style="color:var(--muted);">${h.industry}</small>
+            </div>
+            <div class="m-card-metrics">
+              <div class="m-card-metric"><small>持仓市值</small><strong>${h.mktVal}</strong></div>
+              <div class="m-card-metric"><small>持仓股数 / 市价</small><strong>${h.qty} 股 / ¥${h.price}</strong></div>
+            </div>
+          </article>
+        `).join("");
+      }
+
+      function renderBatchesTabContent() {
+        if (!currentViewingAcc) return;
+        const batches = currentViewingAcc.importBatches || [];
+        document.getElementById("acc-batches-count-tip").textContent = `历史导入交割单批次 (共 ${batches.length} 次)`;
+
+        const tbody = document.getElementById("acc-batches-tbody");
+        const mobList = document.getElementById("acc-batches-mobile-list");
+
+        if (batches.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--muted);">暂无交割单导入历史记录</td></tr>`;
+          mobList.innerHTML = `<div style="text-align:center;padding:24px;color:var(--muted);background:var(--paper);border-radius:8px;">暂无交割单导入记录</div>`;
+          return;
+        }
+
+        tbody.innerHTML = batches.map(b => `
+          <tr>
+            <td><strong>${b.fileName}</strong></td>
+            <td>${b.importDate}</td>
+            <td>${b.range}</td>
+            <td><strong>${b.rowsCount} 笔</strong></td>
+            <td><span class="badge badge-ready">已入库</span></td>
+          </tr>
+        `).join("");
+
+        mobList.innerHTML = batches.map(b => `
+          <article class="m-card">
+            <div class="m-card-head">
+              <div class="m-card-title">
+                <span>${b.fileName}</span>
+              </div>
+              <span class="badge badge-ready">已入库</span>
+            </div>
+            <div class="m-card-metrics">
+              <div class="m-card-metric"><small>导入时间</small><strong>${b.importDate}</strong></div>
+              <div class="m-card-metric"><small>覆盖区间 / 笔数</small><strong>${b.range} (${b.rowsCount}笔)</strong></div>
+            </div>
+          </article>
+        `).join("");
+      }
+
+      const closeLedgerFn = () => ledgerDialog.close();
+      closeLedgerBtn?.addEventListener("click", closeLedgerFn);
+      closeLedgerBottomBtn?.addEventListener("click", closeLedgerFn);
+      ledgerDialog?.addEventListener("click", (e) => {
+        if (e.target === ledgerDialog) closeLedgerFn();
+      });
+
       renderAccounts();
 
       // 新增账号弹窗

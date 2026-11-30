@@ -1,8 +1,33 @@
 (() => {
-  const stateKey = "dashu-prototype-state-v6";
+  const stateKey = "dashu-prototype-state-v7";
+  const themeStorageKey = "dashu-prototype-theme";
   const query = new URLSearchParams(window.location.search);
-  const style = query.get("style") === "airy" ? "airy" : "dense";
-  document.documentElement.dataset.style = style;
+  const VALID_THEMES = ["navy", "crimson", "slate", "emerald"];
+  let theme = query.get("theme") || localStorage.getItem(themeStorageKey) || "navy";
+  if (!VALID_THEMES.includes(theme)) theme = "navy";
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.dataset.style = "dense";
+  const style = "dense";
+
+  function setTheme(newTheme) {
+    if (!VALID_THEMES.includes(newTheme)) return;
+    theme = newTheme;
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem(themeStorageKey, theme);
+    } catch (_) {}
+
+    document.querySelectorAll("[data-theme-option]").forEach(el => {
+      const active = el.dataset.themeOption === theme;
+      el.setAttribute("aria-current", active ? "page" : "false");
+    });
+    document.querySelectorAll("[data-drawer-theme]").forEach(el => {
+      const active = el.dataset.drawerTheme === theme;
+      el.setAttribute("aria-current", active ? "page" : "false");
+    });
+
+    window.dispatchEvent(new CustomEvent("dashu:themechange", { detail: { theme } }));
+  }
 
   // 1. Top 5 预置策略权威实证表（严格对齐 Strategy 21年与5年注册制实证报告）
   const STRATEGIES = [
@@ -315,12 +340,89 @@
     return diffs;
   }
 
-  // 2. 默认底层账号（严格不包含计划资金字段）
+  // 2. 默认底层账号（严格不包含计划资金字段，包含完整流水、持仓与账单记录）
   const DEFAULT_ACCOUNTS = [
-    { id: "acct-gj", name: "国金主账户", broker: "国金证券", externalId: "GK-2048", note: "日常实盘主力账户", coverage: "2025.12.01 — 2026.11.27" },
-    { id: "acct-sim", name: "模拟空仓起点", broker: "仿真模拟", externalId: "SIM-EMPTY", note: "由 init-empty 创建的空仓起步源", coverage: "2026.05.20 起" },
-    { id: "acct-unused", name: "备用中性账号", broker: "中性 CSV", externalId: "CSV-STANDBY", note: "暂无绑定实例的备用账号", coverage: "暂无流水" }
+    {
+      id: "acct-gj",
+      name: "国金主账户",
+      broker: "国金证券",
+      externalId: "GK-2048",
+      note: "日常实盘主力账户",
+      coverage: "2025.12.01 — 2026.11.27",
+      cashBalance: "¥206,938.50",
+      totalEventsCount: 128,
+      ledgerEvents: [
+        { id: "TRD-20261128-001", date: "2026-11-28", type: "买入", category: "TRADE", symbol: "600036.SH", name: "招商银行", qty: "300", price: "38.45", amount: "-¥11,535.00", fee: "¥5.77", sourceFile: "20261128_国金证券交割单.xlsx" },
+        { id: "TRD-20261128-002", date: "2026-11-28", type: "买入", category: "TRADE", symbol: "601398.SH", name: "工商银行", qty: "2,000", price: "5.38", amount: "-¥10,760.00", fee: "¥5.38", sourceFile: "20261128_国金证券交割单.xlsx" },
+        { id: "TRD-20261128-003", date: "2026-11-28", type: "卖出", category: "TRADE", symbol: "600519.SH", name: "贵州茅台", qty: "100", price: "1552.00", amount: "+¥155,200.00", fee: "¥155.20", sourceFile: "20261128_国金证券交割单.xlsx" },
+        { id: "TRD-20261128-004", date: "2026-11-28", type: "卖出", category: "TRADE", symbol: "000002.SZ", name: "万科A", qty: "1,000", price: "8.15", amount: "+¥8,150.00", fee: "¥8.15", sourceFile: "20261128_国金证券交割单.xlsx" },
+        { id: "CSH-20261125-001", date: "2026-11-25", type: "红利入账", category: "CASH", symbol: "600036.SH", name: "招商银行", qty: "—", price: "—", amount: "+¥4,800.00", fee: "¥0.00", sourceFile: "20261125_国金对账单.xlsx" },
+        { id: "CSH-20261110-001", date: "2026-11-10", type: "银证转入", category: "CASH", symbol: "—", name: "资金出入", qty: "—", price: "—", amount: "+¥50,000.00", fee: "¥0.00", sourceFile: "20261110_国金对账单.xlsx" }
+      ],
+      snapshotHoldings: [
+        { symbol: "600036.SH", name: "招商银行", category: "策略范围A股", industry: "银行", qty: "3,000", price: "38.50", mktVal: "¥115,500.00" },
+        { symbol: "601398.SH", name: "工商银行", category: "策略范围A股", industry: "银行", qty: "20,000", price: "5.40", mktVal: "¥108,000.00" },
+        { symbol: "000725.SZ", name: "京东方A", category: "策略范围A股", industry: "电子", qty: "25,000", price: "4.08", mktVal: "¥102,000.00" },
+        { symbol: "600019.SH", name: "宝钢股份", category: "策略范围A股", industry: "钢铁", qty: "12,000", price: "6.52", mktVal: "¥78,240.00" },
+        { symbol: "510300.SH", name: "沪深300ETF", category: "非A股/场内ETF", industry: "场内基金", qty: "15,000", price: "3.92", mktVal: "¥58,800.00" },
+        { symbol: "00700", name: "腾讯控股", category: "港股通豁免", industry: "通信服务", qty: "200", price: "395.00", mktVal: "¥79,000.00" }
+      ],
+      importBatches: [
+        { fileName: "20261128_国金证券交割单.xlsx", importDate: "2026-11-28 16:32", range: "2026.11.28 — 2026.11.28", rowsCount: 4, status: "SUCCESS" },
+        { fileName: "20261127_国金交割单.xlsx", importDate: "2026-11-27 17:05", range: "2026.11.21 — 2026.11.27", rowsCount: 18, status: "SUCCESS" },
+        { fileName: "20261120_国金月度对账单.xlsx", importDate: "2026-11-20 18:20", range: "2026.10.01 — 2026.11.20", rowsCount: 65, status: "SUCCESS" }
+      ]
+    },
+    {
+      id: "acct-sim",
+      name: "模拟空仓起点",
+      broker: "仿真模拟",
+      externalId: "SIM-EMPTY",
+      note: "由 init-empty 创建的空仓起步源",
+      coverage: "2026.05.20 起",
+      cashBalance: "¥1,000,000.00",
+      totalEventsCount: 1,
+      ledgerEvents: [
+        { id: "SIM-20260520-INIT", date: "2026-05-20", type: "初始建账资金", category: "CASH", symbol: "—", name: "基线初始资金", qty: "—", price: "—", amount: "+¥1,000,000.00", fee: "¥0.00", sourceFile: "系统自动创建" }
+      ],
+      snapshotHoldings: [],
+      importBatches: [
+        { fileName: "init_empty_baseline.json", importDate: "2026-05-20 09:30", range: "2026.05.20 — 2026.05.20", rowsCount: 1, status: "SUCCESS" }
+      ]
+    },
+    {
+      id: "acct-unused",
+      name: "备用中性账号",
+      broker: "中性 CSV",
+      externalId: "CSV-STANDBY",
+      note: "暂无绑定实例的备用账号",
+      coverage: "暂无流水",
+      cashBalance: "¥0.00",
+      totalEventsCount: 0,
+      ledgerEvents: [],
+      snapshotHoldings: [],
+      importBatches: []
+    }
   ];
+
+  // 演示交割单解析样本（用于上传预览与确认写入流）
+  const SAMPLE_PARSED_STATEMENT = {
+    fileName: "20261128_国金证券交割单.xlsx",
+    broker: "国金证券",
+    accountExternalId: "GK-2048",
+    dateRange: "2026-11-28 ~ 2026-11-28",
+    totalRows: 4,
+    newRowsCount: 3,
+    dupRowsCount: 1,
+    expectedCashAfter: "¥206,938.50",
+    cashDiffEstimate: "+¥18.50 (对账正常)",
+    rows: [
+      { id: "TRD-20261128-005", date: "2026-11-28", type: "买入", symbol: "601988.SH", name: "中国银行", qty: "2,200", price: "4.79", amount: "¥10,538.00", fee: "¥5.27", status: "NEW", statusLabel: "新增入库" },
+      { id: "TRD-20261128-004", date: "2026-11-28", type: "卖出", symbol: "000002.SZ", name: "万科A", qty: "1,000", price: "8.15", amount: "¥8,150.00", fee: "¥8.15", status: "NEW", statusLabel: "新增入库" },
+      { id: "CSH-20261128-001", date: "2026-11-28", type: "红利入账", symbol: "601398.SH", name: "工商银行", qty: "—", price: "—", amount: "+¥1,500.00", fee: "¥0.00", status: "NEW", statusLabel: "新增入库" },
+      { id: "TRD-20261128-001", date: "2026-11-28", type: "买入", symbol: "600036.SH", name: "招商银行", qty: "300", price: "38.45", amount: "¥11,535.00", fee: "¥5.77", status: "DUPLICATE", statusLabel: "重复已跳过" }
+    ]
+  };
 
   // 3. 默认实盘实例数据（对齐真实资金重建与对账防线）
   const DEFAULT_INSTANCES = [
@@ -561,17 +663,24 @@
     writeState(state);
   }
 
-  // 4. 视觉方案切换同步（A · 简洁 vs B · 数据密集）
-  document.querySelectorAll("[data-style-option]").forEach(link => {
-    link.setAttribute("aria-current", link.dataset.styleOption === style ? "page" : "false");
-    link.addEventListener("click", (e) => {
-      e.preventDefault();
-      const targetStyle = link.dataset.styleOption;
-      const u = new URL(window.location.href);
-      u.searchParams.set("style", targetStyle);
-      window.location.href = u.toString();
+  // 4. 配色方案切换条渲染与事件监听
+  const renderStylebars = () => {
+    document.querySelectorAll(".global-stylebar").forEach(bar => {
+      bar.innerHTML = `
+        <strong>配色方案</strong>
+        <button type="button" class="theme-switch-btn" data-theme-option="navy" aria-current="${theme === "navy" ? "page" : "false"}"><span class="theme-dot dot-navy"></span>投行深蓝</button>
+        <button type="button" class="theme-switch-btn" data-theme-option="crimson" aria-current="${theme === "crimson" ? "page" : "false"}"><span class="theme-dot dot-crimson"></span>朱红鎏金</button>
+        <button type="button" class="theme-switch-btn" data-theme-option="slate" aria-current="${theme === "slate" ? "page" : "false"}"><span class="theme-dot dot-slate"></span>黑金雅致</button>
+        <button type="button" class="theme-switch-btn" data-theme-option="emerald" aria-current="${theme === "emerald" ? "page" : "false"}"><span class="theme-dot dot-emerald"></span>经典墨绿</button>
+      `;
+      bar.querySelectorAll("[data-theme-option]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          setTheme(btn.dataset.themeOption);
+        });
+      });
     });
-  });
+  };
+  renderStylebars();
 
   // 5. 顶栏导航与实例切换器构建
   const currentPage = location.pathname.split("/").pop() || "home.html";
@@ -710,21 +819,20 @@
           <a href="login.html?style=${style}" style="color:var(--red);">⏏ 退出演示</a>
         </div>
         <div class="drawer-style-box">
-          <small>视觉密度</small>
+          <small>配色方案</small>
           <div class="drawer-style-pills">
-            <a href="?style=dense" data-drawer-style="dense" aria-current="${style === "dense" ? "page" : "false"}">B · 密集</a>
-            <a href="?style=airy" data-drawer-style="airy" aria-current="${style === "airy" ? "page" : "false"}">A · 简洁</a>
+            <button type="button" data-drawer-theme="navy" aria-current="${theme === "navy" ? "page" : "false"}"><span class="theme-dot dot-navy"></span>深蓝</button>
+            <button type="button" data-drawer-theme="crimson" aria-current="${theme === "crimson" ? "page" : "false"}"><span class="theme-dot dot-crimson"></span>朱红</button>
+            <button type="button" data-drawer-theme="slate" aria-current="${theme === "slate" ? "page" : "false"}"><span class="theme-dot dot-slate"></span>黑金</button>
+            <button type="button" data-drawer-theme="emerald" aria-current="${theme === "emerald" ? "page" : "false"}"><span class="theme-dot dot-emerald"></span>墨绿</button>
           </div>
         </div>
       `;
       document.body.appendChild(drawer);
 
-      drawer.querySelectorAll("[data-drawer-style]").forEach(link => {
-        link.addEventListener("click", (e) => {
-          e.preventDefault();
-          const u = new URL(window.location.href);
-          u.searchParams.set("style", link.dataset.drawerStyle);
-          window.location.href = u.toString();
+      drawer.querySelectorAll("[data-drawer-theme]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          setTheme(btn.dataset.drawerTheme);
         });
       });
 
@@ -901,9 +1009,12 @@
     formatParamValue,
     computeParamDiffs,
     openInstanceParamsModal,
+    SAMPLE_PARSED_STATEMENT,
     state,
     currentInstance,
-    style,
+    style: "dense",
+    theme,
+    setTheme,
     query: new URLSearchParams(window.location.search),
     writeState,
     readState

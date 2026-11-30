@@ -8,9 +8,11 @@
 </head>
 <body>
   <div class="global-stylebar">
-    <strong>视觉方案</strong>
-    <a href="?style=dense" data-style-option="dense">B · 数据密集</a>
-    <a href="?style=airy" data-style-option="airy">A · 简洁</a>
+    <strong>配色方案</strong>
+    <button type="button" class="theme-switch-btn" data-theme-option="navy" aria-current="page"><span class="theme-dot dot-navy"></span>投行深蓝</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="crimson"><span class="theme-dot dot-crimson"></span>朱红鎏金</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="slate"><span class="theme-dot dot-slate"></span>黑金雅致</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="emerald"><span class="theme-dot dot-emerald"></span>经典墨绿</button>
   </div>
 
   <header class="topbar">
@@ -77,9 +79,76 @@
           <input type="file" id="statement-file-input" accept=".csv,.xls,.xlsx" multiple style="display:none;">
         </label>
         <span id="file-chosen-text" style="font-size:11px;color:var(--muted);">未选择新文件</span>
-        <button type="submit" class="button button-primary" id="submit-upload-btn" disabled>确认上传解析</button>
+        <button type="submit" class="button button-primary" id="submit-upload-btn" disabled>解析并预览</button>
+        <button type="button" class="button button-secondary" id="demo-preview-statement-btn">预览演示交割单</button>
       </form>
     </section>
+
+    <!-- 交割单解析结果预览与确认写入弹窗 -->
+    <dialog class="modal-sheet modal-wide" id="statement-preview-dialog" aria-labelledby="preview-modal-title">
+      <div class="modal-header-row">
+        <div>
+          <h2 id="preview-modal-title">交割单解析结果预览与确认写入</h2>
+          <p id="preview-file-subtitle">文件：20261128_国金证券交割单.xlsx · 识别券商：国金证券</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="close-preview-dialog-btn" aria-label="关闭预览">✕</button>
+      </div>
+
+      <div class="preview-summary-grid">
+        <div class="preview-summary-card">
+          <small>流水覆盖区间</small>
+          <strong id="preview-summary-range">2026-11-28 ~ 2026-11-28</strong>
+        </div>
+        <div class="preview-summary-card">
+          <small>解析流水条数</small>
+          <strong id="preview-summary-rows">共 4 笔 (新增 3 / 重复跳过 1)</strong>
+        </div>
+        <div class="preview-summary-card">
+          <small>预计更新后现金余额</small>
+          <strong id="preview-summary-cash">¥206,938.50</strong>
+        </div>
+        <div class="preview-summary-card">
+          <small>账户资金对账结论</small>
+          <strong id="preview-summary-diff" style="color:var(--green);">正常 (+¥18.50 规费差)</strong>
+        </div>
+      </div>
+
+      <!-- 差额超标阻断告警提示 -->
+      <div id="preview-blocked-alert" class="callout callout-danger" hidden>
+        <span class="callout-icon">✕</span>
+        <div>
+          <strong>账户资金核对异常（检测到 ¥1,250.00 现金缺口）</strong>
+          <div>交割单期初现金与系统账本存在非预期差额，写入已阻断。请补充上传中间日期交割单消除缺口后再写入。</div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px;">逐笔流水解析明细</div>
+        <div class="table-wrap desktop-only-table" style="max-height:240px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;">
+          <table>
+            <thead>
+              <tr>
+                <th>状态</th>
+                <th>流水号</th>
+                <th>类型</th>
+                <th>标的代码</th>
+                <th>标的名称</th>
+                <th>数量 / 发生额</th>
+                <th>单价</th>
+                <th>规费佣金</th>
+              </tr>
+            </thead>
+            <tbody id="preview-rows-desktop"></tbody>
+          </table>
+        </div>
+        <div class="mobile-card-list" id="preview-rows-mobile" style="max-height:260px;overflow-y:auto;"></div>
+      </div>
+
+      <div class="modal-actions" style="margin-top:16px;">
+        <button type="button" class="button button-secondary" id="cancel-preview-statement-btn">取消不写入</button>
+        <button type="button" class="button button-primary" id="confirm-write-statement-btn">确认写入系统</button>
+      </div>
+    </dialog>
 
     <!-- 中部：建议与成交关联双栏批量工作台 -->
     <section class="card-panel" aria-labelledby="assoc-workbench-heading" style="padding:0;background:transparent;border:0;">
@@ -226,10 +295,17 @@
       }
       syncBlockedUI();
 
-      // 2. 账单上传模拟
+      // 2. 账单上传与解析预览确认流
       const fileInput = document.getElementById("statement-file-input");
       const fileText = document.getElementById("file-chosen-text");
       const submitUploadBtn = document.getElementById("submit-upload-btn");
+      const demoPreviewBtn = document.getElementById("demo-preview-statement-btn");
+      const previewDialog = document.getElementById("statement-preview-dialog");
+      const confirmWriteBtn = document.getElementById("confirm-write-statement-btn");
+      const cancelPreviewBtn = document.getElementById("cancel-preview-statement-btn");
+      const closePreviewBtn = document.getElementById("close-preview-dialog-btn");
+
+      let currentParsedData = null;
 
       fileInput.addEventListener("change", () => {
         if (fileInput.files.length > 0) {
@@ -241,11 +317,134 @@
         }
       });
 
+      function openStatementPreview(data) {
+        currentParsedData = data || window.DashuApp.SAMPLE_PARSED_STATEMENT;
+        const isBlocked = !!state.demoBlockedMode;
+
+        document.getElementById("preview-file-subtitle").textContent = `文件：${currentParsedData.fileName} · 识别券商：${currentParsedData.broker} (${currentParsedData.accountExternalId || 'GK-2048'})`;
+        document.getElementById("preview-summary-range").textContent = currentParsedData.dateRange;
+        document.getElementById("preview-summary-rows").textContent = `共 ${currentParsedData.totalRows} 笔 (新增 ${currentParsedData.newRowsCount} / 重复跳过 ${currentParsedData.dupRowsCount})`;
+        document.getElementById("preview-summary-cash").textContent = currentParsedData.expectedCashAfter;
+
+        const diffEl = document.getElementById("preview-summary-diff");
+        const blockedAlert = document.getElementById("preview-blocked-alert");
+
+        if (isBlocked) {
+          diffEl.textContent = "异常 (缺口 ¥1,250.00)";
+          diffEl.style.color = "var(--red)";
+          blockedAlert.hidden = false;
+          confirmWriteBtn.disabled = true;
+          confirmWriteBtn.title = "资金核对存在缺口，已阻断写入";
+        } else {
+          diffEl.textContent = currentParsedData.cashDiffEstimate || "正常 (对账一致)";
+          diffEl.style.color = "var(--green)";
+          blockedAlert.hidden = true;
+          confirmWriteBtn.disabled = false;
+          confirmWriteBtn.title = "";
+        }
+
+        const rows = currentParsedData.rows || [];
+        document.getElementById("preview-rows-desktop").innerHTML = rows.map(r => `
+          <tr style="${r.status === 'DUPLICATE' ? 'opacity:0.6;background:#f9f9f9;' : ''}">
+            <td><span class="badge ${r.status === 'DUPLICATE' ? 'badge-gray' : 'badge-ready'}">${r.statusLabel}</span></td>
+            <td><code>${r.id}</code></td>
+            <td><span class="badge ${r.type === '买入' ? 'badge-buy' : r.type === '卖出' ? 'badge-sell' : 'badge-strat'}">${r.type}</span></td>
+            <td><code>${r.symbol}</code></td>
+            <td><strong>${r.name}</strong></td>
+            <td>${r.qty !== '—' ? `${r.qty} 股` : r.amount}</td>
+            <td>${r.price !== '—' ? `¥${r.price}` : '—'}</td>
+            <td><small style="color:var(--muted);">${r.fee}</small></td>
+          </tr>
+        `).join("");
+
+        document.getElementById("preview-rows-mobile").innerHTML = rows.map(r => `
+          <article class="m-card" style="${r.status === 'DUPLICATE' ? 'opacity:0.6;' : ''}">
+            <div class="m-card-head">
+              <div class="m-card-title">
+                <span class="badge ${r.status === 'DUPLICATE' ? 'badge-gray' : 'badge-ready'}">${r.statusLabel}</span>
+                <span class="badge ${r.type === '买入' ? 'badge-buy' : r.type === '卖出' ? 'badge-sell' : 'badge-strat'}">${r.type}</span>
+                <span>${r.name}</span>
+                <code>${r.symbol}</code>
+              </div>
+              <small style="color:var(--muted);">${r.date}</small>
+            </div>
+            <div class="m-card-metrics">
+              <div class="m-card-metric"><small>数量 / 金额</small><strong>${r.qty !== '—' ? `${r.qty} 股` : '—'} / ${r.amount}</strong></div>
+              <div class="m-card-metric"><small>单价 / 规费</small><strong>${r.price !== '—' ? `¥${r.price}` : '—'} / ${r.fee}</strong></div>
+            </div>
+            <div class="m-card-note"><code>${r.id}</code></div>
+          </article>
+        `).join("");
+
+        previewDialog.showModal();
+      }
+
+      demoPreviewBtn?.addEventListener("click", () => {
+        openStatementPreview(window.DashuApp.SAMPLE_PARSED_STATEMENT);
+      });
+
       document.getElementById("upload-statement-form").addEventListener("submit", (e) => {
         e.preventDefault();
-        alert(`交割单已成功上传，系统已自动完成对账更新。`);
+        const files = Array.from(fileInput.files);
+        const fileName = files.length > 0 ? files.map(f => f.name).join(", ") : "20261128_国金证券交割单.xlsx";
+        openStatementPreview({
+          ...window.DashuApp.SAMPLE_PARSED_STATEMENT,
+          fileName
+        });
+      });
+
+      const closePreviewDialog = () => previewDialog.close();
+      cancelPreviewBtn?.addEventListener("click", closePreviewDialog);
+      closePreviewBtn?.addEventListener("click", closePreviewDialog);
+      previewDialog?.addEventListener("click", (e) => {
+        if (e.target === previewDialog) closePreviewDialog();
+      });
+
+      confirmWriteBtn?.addEventListener("click", () => {
+        if (state.demoBlockedMode || !currentParsedData) return;
+
+        // 写入候选成交明细
+        const newTrades = (currentParsedData.rows || []).filter(r => r.status === "NEW" && (r.type === "买入" || r.type === "卖出"));
+        newTrades.forEach(nr => {
+          if (!candidateFills.some(cf => cf.fillId === nr.id)) {
+            candidateFills.unshift({
+              fillId: nr.id,
+              symbol: nr.symbol,
+              name: nr.name,
+              direction: nr.type === "买入" ? "BUY" : "SELL",
+              qty: parseInt(nr.qty.replace(/,/g, ""), 10) || 1000,
+              price: nr.price,
+              amount: nr.amount,
+              date: nr.date
+            });
+          }
+        });
+        currentInstance.candidateFills = candidateFills;
+
+        // 同步更新绑定底层账号的账单记录与现金余额
+        const targetAcc = state.accounts.find(a => a.id === currentInstance.accountId) || state.accounts[0];
+        if (targetAcc) {
+          if (!targetAcc.importBatches) targetAcc.importBatches = [];
+          targetAcc.importBatches.unshift({
+            fileName: currentParsedData.fileName,
+            importDate: new Date().toISOString().slice(0, 16).replace("T", " "),
+            range: currentParsedData.dateRange,
+            rowsCount: currentParsedData.newRowsCount,
+            status: "SUCCESS"
+          });
+          targetAcc.cashBalance = currentParsedData.expectedCashAfter;
+        }
+
+        writeState(state);
+        previewDialog.close();
+
         submitUploadBtn.disabled = true;
-        fileText.textContent = "交割单同步完成（已生成最新 candidate 成交候选）";
+        fileText.textContent = `已成功写入 ${currentParsedData.newRowsCount} 笔新流水（跳过 ${currentParsedData.dupRowsCount} 笔重复）`;
+        fileInput.value = "";
+
+        // 重新渲染关联工作台
+        renderAdviceList();
+        renderAdviceDetail();
       });
 
       // 3. 关联双栏工作台（支持按扫描日分组、状态生命周期自动判定与独占校验）

@@ -8,9 +8,11 @@
 </head>
 <body>
   <div class="global-stylebar">
-    <strong>视觉方案</strong>
-    <a href="?style=dense" data-style-option="dense">B · 数据密集</a>
-    <a href="?style=airy" data-style-option="airy">A · 简洁</a>
+    <strong>配色方案</strong>
+    <button type="button" class="theme-switch-btn" data-theme-option="navy" aria-current="page"><span class="theme-dot dot-navy"></span>投行深蓝</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="crimson"><span class="theme-dot dot-crimson"></span>朱红鎏金</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="slate"><span class="theme-dot dot-slate"></span>黑金雅致</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="emerald"><span class="theme-dot dot-emerald"></span>经典墨绿</button>
   </div>
 
   <header class="topbar">
@@ -318,6 +320,15 @@
       function renderPlanBSvg() {
         const wfWrap = document.getElementById("cap-waterfall-svg-wrap");
         if (!wfWrap) return;
+
+        const cs = getComputedStyle(document.documentElement);
+        const chartPrimary = cs.getPropertyValue("--chart-primary").trim() || "#1f4e79";
+        const chartSecondary = cs.getPropertyValue("--chart-secondary").trim() || "#2a689f";
+        const chartLight = cs.getPropertyValue("--chart-light").trim() || "#d1e1f1";
+        const chartProfit = cs.getPropertyValue("--chart-profit").trim() || "#c0392b";
+        const chartMuted = cs.getPropertyValue("--muted").trim() || "#5a6e82";
+        const chartDeep = cs.getPropertyValue("--green-deep").trim() || "#153452";
+
         const W1 = 460, H1 = 196;
         const colW = 68;
         const yTop = 28, yBot = 168, colH = 140; // 柱高 140px
@@ -357,56 +368,56 @@
             <!-- 顶部等高连接辅助虚线与等号徽章 -->
             <line x1="${xL + colW}" y1="${yTop}" x2="${xR}" y2="${yTop}" stroke="#c5d6cc" stroke-width="1.2" stroke-dasharray="3 3" />
             <rect x="${(xL + colW + xR)/2 - 12}" y="${yTop - 9}" width="24" height="18" rx="4" fill="#fcfdfc" stroke="#c5d6cc" />
-            <text x="${(xL + colW + xR)/2}" y="${yTop + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#176b55">=</text>
+            <text x="${(xL + colW + xR)/2}" y="${yTop + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="${chartPrimary}">=</text>
 
             <!-- 柱底基线 -->
             <line x1="40" y1="${yBot}" x2="${W1 - 40}" y2="${yBot}" stroke="#d3ded6" stroke-width="1.2" />
 
             <!-- 左柱：资金来源 (从下到上：固定预算 -> +盈利) -->
             <!-- 段1：固定预算 -->
-            <rect x="${xL}" y="${yPrin.toFixed(1)}" width="${colW}" height="${hPrin.toFixed(1)}" fill="#3c6e61" rx="${hProf <= 0 ? 5 : '0 0 5 5'}" />
+            <rect x="${xL}" y="${yPrin.toFixed(1)}" width="${colW}" height="${hPrin.toFixed(1)}" fill="${chartSecondary}" rx="${hProf <= 0 ? 5 : '0 0 5 5'}" />
             <!-- 段2：+盈利 -->
-            ${hProf > 0 ? `<rect x="${xL}" y="${yTop}" width="${colW}" height="${hProf.toFixed(1)}" fill="#28a745" rx="5 5 0 0" />` : ''}
+            ${hProf > 0 ? `<rect x="${xL}" y="${yTop}" width="${colW}" height="${hProf.toFixed(1)}" fill="${chartProfit}" rx="5 5 0 0" />` : ''}
 
             <!-- 右柱：资金分配 (从下到上：已投成本 -> 可买余量 -> 保护留存) -->
             <!-- 段1：已投成本 -->
-            <rect x="${xR}" y="${yInv.toFixed(1)}" width="${colW}" height="${hInv.toFixed(1)}" fill="#176b55" rx="${(hHead <= 0 && hRes <= 0) ? 5 : '0 0 5 5'}" />
+            <rect x="${xR}" y="${yInv.toFixed(1)}" width="${colW}" height="${hInv.toFixed(1)}" fill="${chartPrimary}" rx="${(hHead <= 0 && hRes <= 0) ? 5 : '0 0 5 5'}" />
             <!-- 段2：可买余量 -->
-            ${hHead > 0 ? `<rect x="${xR}" y="${yHead.toFixed(1)}" width="${colW}" height="${hHead.toFixed(1)}" fill="#c3e8d5" />` : ''}
+            ${hHead > 0 ? `<rect x="${xR}" y="${yHead.toFixed(1)}" width="${colW}" height="${hHead.toFixed(1)}" fill="${chartLight}" />` : ''}
             <!-- 段3：保护留存 (80% 水位线以上) -->
             ${hRes > 0 ? `<rect x="${xR}" y="${yTop}" width="${colW}" height="${hRes.toFixed(1)}" fill="url(#pat-b-reserve)" stroke="#c2d1c7" stroke-width="1" rx="5 5 0 0" />` : ''}
 
             <!-- 柱顶总额标签 -->
-            <text x="${xL + colW/2}" y="${yTop - 12}" text-anchor="middle" font-size="11" font-weight="700" fill="#104c3f">¥${(totalCap/10000).toFixed(1)}w</text>
-            <text x="${xR + colW/2}" y="${yTop - 12}" text-anchor="middle" font-size="11" font-weight="700" fill="#104c3f">¥${(totalCap/10000).toFixed(1)}w</text>
+            <text x="${xL + colW/2}" y="${yTop - 12}" text-anchor="middle" font-size="11" font-weight="700" fill="${chartDeep}">¥${(totalCap/10000).toFixed(1)}w</text>
+            <text x="${xR + colW/2}" y="${yTop - 12}" text-anchor="middle" font-size="11" font-weight="700" fill="${chartDeep}">¥${(totalCap/10000).toFixed(1)}w</text>
 
             <!-- 柱底名称标签 -->
-            <text x="${xL + colW/2}" y="${yBot + 18}" text-anchor="middle" font-size="11" font-weight="600" fill="#3c6e61">资金来源</text>
-            <text x="${xR + colW/2}" y="${yBot + 18}" text-anchor="middle" font-size="11" font-weight="600" fill="#176b55">资金去向与分配</text>
+            <text x="${xL + colW/2}" y="${yBot + 18}" text-anchor="middle" font-size="11" font-weight="600" fill="${chartSecondary}">资金来源</text>
+            <text x="${xR + colW/2}" y="${yBot + 18}" text-anchor="middle" font-size="11" font-weight="600" fill="${chartPrimary}">资金去向与分配</text>
 
             <!-- 左柱引线与文本标注 (指向左侧通道) -->
             <!-- 固定预算 -->
             <line x1="${xL - 4}" y1="${prinYMid.toFixed(1)}" x2="${xL - 18}" y2="${prinYMid.toFixed(1)}" stroke="#b0c4b8" stroke-width="1" />
-            <text x="${xL - 22}" y="${prinYMid - 3}" text-anchor="end" font-size="11" font-weight="600" fill="#3c6e61">固定计划预算</text>
-            <text x="${xL - 22}" y="${prinYMid + 11}" text-anchor="end" font-size="10" fill="#6f807c">¥${(planningCap/10000).toFixed(1)}w (${principalPct.toFixed(1)}%)</text>
+            <text x="${xL - 22}" y="${prinYMid - 3}" text-anchor="end" font-size="11" font-weight="600" fill="${chartSecondary}">固定计划预算</text>
+            <text x="${xL - 22}" y="${prinYMid + 11}" text-anchor="end" font-size="10" fill="${chartMuted}">¥${(planningCap/10000).toFixed(1)}w (${principalPct.toFixed(1)}%)</text>
             <!-- 盈利 -->
             <line x1="${xL - 4}" y1="${profYMid.toFixed(1)}" x2="${xL - 18}" y2="${profYMid.toFixed(1)}" stroke="#b0c4b8" stroke-width="1" />
-            <text x="${xL - 22}" y="${profYMid - 3}" text-anchor="end" font-size="11" font-weight="600" fill="#28a745">+已实现盈利</text>
-            <text x="${xL - 22}" y="${profYMid + 11}" text-anchor="end" font-size="10" fill="#6f807c">+¥${(realizedProfit/10000).toFixed(1)}w (${profitPct.toFixed(1)}%)</text>
+            <text x="${xL - 22}" y="${profYMid - 3}" text-anchor="end" font-size="11" font-weight="600" fill="${chartProfit}">+已实现盈利</text>
+            <text x="${xL - 22}" y="${profYMid + 11}" text-anchor="end" font-size="10" fill="${chartMuted}">+¥${(realizedProfit/10000).toFixed(1)}w (${profitPct.toFixed(1)}%)</text>
 
             <!-- 右柱引线与文本标注 (指向右侧通道) -->
             <!-- 保护留存 -->
             <line x1="${xR + colW + 4}" y1="${resYMid.toFixed(1)}" x2="${xR + colW + 18}" y2="${resYMid.toFixed(1)}" stroke="#b0c4b8" stroke-width="1" />
-            <text x="${xR + colW + 22}" y="${resYMid - 3}" text-anchor="start" font-size="11" font-weight="600" fill="#6f807c">仓位保护留存</text>
-            <text x="${xR + colW + 22}" y="${resYMid + 11}" text-anchor="start" font-size="10" fill="#6f807c">¥${(reserveAmt/10000).toFixed(1)}w (${reservePct.toFixed(1)}%)</text>
+            <text x="${xR + colW + 22}" y="${resYMid - 3}" text-anchor="start" font-size="11" font-weight="600" fill="${chartMuted}">仓位保护留存</text>
+            <text x="${xR + colW + 22}" y="${resYMid + 11}" text-anchor="start" font-size="10" fill="${chartMuted}">¥${(reserveAmt/10000).toFixed(1)}w (${reservePct.toFixed(1)}%)</text>
             <!-- 可买余量 -->
-            <line x1="${xR + colW + 4}" y1="${headYMid.toFixed(1)}" x2="${xR + colW + 18}" y2="${headYMid.toFixed(1)}" stroke="#75b394" stroke-width="1.2" />
-            <text x="${xR + colW + 22}" y="${headYMid - 3}" text-anchor="start" font-size="11" font-weight="700" fill="#176b55">今日可买余量</text>
-            <text x="${xR + colW + 22}" y="${headYMid + 11}" text-anchor="start" font-size="10" font-weight="600" fill="#176b55">¥${(headroom/10000).toFixed(1)}w (${headroomPct.toFixed(1)}%)</text>
+            <line x1="${xR + colW + 4}" y1="${headYMid.toFixed(1)}" x2="${xR + colW + 18}" y2="${headYMid.toFixed(1)}" stroke="${chartPrimary}" stroke-width="1.2" />
+            <text x="${xR + colW + 22}" y="${headYMid - 3}" text-anchor="start" font-size="11" font-weight="700" fill="${chartPrimary}">今日可买余量</text>
+            <text x="${xR + colW + 22}" y="${headYMid + 11}" text-anchor="start" font-size="10" font-weight="600" fill="${chartPrimary}">¥${(headroom/10000).toFixed(1)}w (${headroomPct.toFixed(1)}%)</text>
             <!-- 已投成本 -->
             <line x1="${xR + colW + 4}" y1="${invYMid.toFixed(1)}" x2="${xR + colW + 18}" y2="${invYMid.toFixed(1)}" stroke="#b0c4b8" stroke-width="1" />
-            <text x="${xR + colW + 22}" y="${invYMid - 3}" text-anchor="start" font-size="11" font-weight="600" fill="#176b55">已投入成本</text>
-            <text x="${xR + colW + 22}" y="${invYMid + 11}" text-anchor="start" font-size="10" fill="#6f807c">¥${(investedCost/10000).toFixed(1)}w (${investedPct.toFixed(1)}%)</text>
+            <text x="${xR + colW + 22}" y="${invYMid - 3}" text-anchor="start" font-size="11" font-weight="600" fill="${chartPrimary}">已投入成本</text>
+            <text x="${xR + colW + 22}" y="${invYMid + 11}" text-anchor="start" font-size="10" fill="${chartMuted}">¥${(investedCost/10000).toFixed(1)}w (${investedPct.toFixed(1)}%)</text>
 
             <!-- 80% 目标仓位水位线 (置于最顶层，彻底无遮挡) -->
             <line x1="${xR - 16}" y1="${yLimit.toFixed(1)}" x2="${xR + colW + 10}" y2="${yLimit.toFixed(1)}" stroke="#a97824" stroke-width="2" stroke-dasharray="4 3" />
@@ -674,17 +685,21 @@
           pathsSvg += `<path data-series="shadow" d="${buildPath('shadow')}" fill="none" stroke="#a97824" stroke-width="2.2" stroke-dasharray="6 4" />`;
         }
         if (showActual) {
+          const cs = getComputedStyle(document.documentElement);
+          const chartPrimary = cs.getPropertyValue("--chart-primary").trim() || "#1f4e79";
           const dActual = buildPath("actual");
           const areaD = `${dActual} L ${xOf(pts.length - 1).toFixed(1)} ${(T + ph).toFixed(1)} L ${xOf(0).toFixed(1)} ${(T + ph).toFixed(1)} Z`;
-          pathsSvg += `<path d="${areaD}" fill="rgba(23, 107, 85, 0.08)" />`;
-          pathsSvg += `<path data-series="actual" d="${dActual}" fill="none" stroke="#176b55" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />`;
+          pathsSvg += `<path d="${areaD}" fill="rgba(31, 78, 121, 0.08)" />`;
+          pathsSvg += `<path data-series="actual" d="${dActual}" fill="none" stroke="${chartPrimary}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />`;
         }
 
         const fx = xOf(focusedIdx).toFixed(1);
         let focusSvg = `<line x1="${fx}" y1="${T}" x2="${fx}" y2="${T + ph}" stroke="#b9c9c0" stroke-width="1" stroke-dasharray="3 2" />`;
         const fp = pts[focusedIdx];
         if (showActual && fp.actual != null) {
-          focusSvg += `<circle cx="${fx}" cy="${yOf(fp.actual).toFixed(1)}" r="4.5" fill="#176b55" stroke="#fff" stroke-width="1.5" />`;
+          const cs = getComputedStyle(document.documentElement);
+          const chartPrimary = cs.getPropertyValue("--chart-primary").trim() || "#1f4e79";
+          focusSvg += `<circle cx="${fx}" cy="${yOf(fp.actual).toFixed(1)}" r="4.5" fill="${chartPrimary}" stroke="#fff" stroke-width="1.5" />`;
         }
         if (showShadow && fp.shadow != null) {
           focusSvg += `<circle cx="${fx}" cy="${yOf(fp.shadow).toFixed(1)}" r="4.5" fill="#a97824" stroke="#fff" stroke-width="1.5" />`;
@@ -754,6 +769,12 @@
 
       updateNavSummaryAndStatus();
       renderNavChart();
+
+      // 监听主题配色切换，实时重绘双柱图与净值曲线
+      window.addEventListener("dashu:themechange", () => {
+        renderPlanBSvg();
+        renderNavChart();
+      });
     });
   </script>
 </body>
