@@ -50,8 +50,9 @@
           <h2 id="upload-heading">1. 交割单同步与对账</h2>
           <p>上传最新券商交割单（.csv / .xls / .xlsx），系统自动识别流水并核对账户资金。</p>
         </div>
-        <div style="display:flex;gap:8px;">
-          <button type="button" class="button button-sm button-secondary" id="toggle-blocked-demo-btn">模拟测试：差额核对异常态</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="button button-sm button-secondary button-demo" id="demo-preview-statement-btn">演示：加载示例交割单</button>
+          <button type="button" class="button button-sm button-secondary button-demo" id="toggle-blocked-demo-btn">模拟测试：差额核对异常态</button>
         </div>
       </div>
 
@@ -79,7 +80,6 @@
         </label>
         <span id="file-chosen-text" style="font-size:11px;color:var(--muted);">未选择新文件</span>
         <button type="submit" class="button button-primary" id="submit-upload-btn" disabled>解析并预览</button>
-        <button type="button" class="button button-secondary" id="demo-preview-statement-btn">预览演示交割单</button>
       </form>
     </section>
 

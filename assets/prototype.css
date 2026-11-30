@@ -398,6 +398,46 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
 .cap-b-swatch { display: inline-block; width: 9px; height: 9px; border-radius: 2px; vertical-align: -1px; margin: 0 3px 0 2px; }
 
 /* 核心资金与持仓指标卡组 (方案 B 精简版右栏) */
+.cap-right-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.cap-right-head h4 { margin: 0; font-size: 13px; color: var(--ink); }
+.cap-layout-toggle { display: inline-flex; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 2px; gap: 2px; }
+.cap-layout-btn { border: 0; background: transparent; color: var(--muted); font-size: 11px; padding: 3px 8px; border-radius: 4px; cursor: pointer; font-weight: 500; transition: all .15s; }
+.cap-layout-btn.active { background: var(--surface); color: var(--green-deep); font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+
+/* 方案 A：1 横向高亮主卡 + 2 列副卡 + 底条 */
+.cap-kpi-layout-a { display: flex; flex-direction: column; gap: 10px; flex: 1; justify-content: space-between; }
+.cap-hero-hcard { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; background: var(--green-soft); border: 1px solid var(--line); border-radius: 10px; }
+.cap-hero-meta { display: flex; flex-direction: column; gap: 2px; }
+.cap-hero-meta small { font-size: 11px; color: var(--muted); }
+.cap-hero-meta .cap-kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.cap-hero-val { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cap-sub-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cap-sub-card { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; }
+.cap-sub-card small { font-size: 11px; color: var(--muted); }
+.cap-sub-card strong { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+.cap-sub-card .cap-kpi-sub { font-size: 11px; color: var(--muted); }
+.cap-foot-strip { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.cap-foot-link { color: var(--green); font-weight: 600; font-size: 11px; white-space: nowrap; text-decoration: none; }
+.cap-foot-link:hover { text-decoration: underline; }
+
+/* 方案 B：1 横向高亮主卡 + 4 行紧凑清单 */
+.cap-kpi-layout-b { display: flex; flex-direction: column; gap: 10px; flex: 1; justify-content: space-between; }
+.cap-kv-list { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 2px 14px; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.cap-kv-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--line); font-size: 12px; }
+.cap-kv-row:last-child { border-bottom: 0; }
+.cap-kv-label { color: var(--muted); }
+.cap-kv-val { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+
+/* 净值双曲线进度行 */
+.nav-progress-rows { display: flex; flex-direction: column; gap: 3px; margin: 4px 0; }
+.nav-progress-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; }
+.nav-progress-row span { color: var(--muted); font-size: 11px; }
+.nav-progress-row strong { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* 原型演示辅助控件弱化样式 */
+.button-demo { border-style: dashed !important; opacity: 0.88; font-size: 11px; }
+
+/* 原 cap-kpi-stack 兼容保留 */
 .cap-kpi-stack { display: flex; flex-direction: column; gap: 8px; justify-content: space-between; height: 100%; }
 .cap-kpi-card { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
 .cap-kpi-card.highlight { background: var(--green-soft); border-color: var(--line); }
@@ -465,6 +505,11 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
   .cap-hero-row { grid-template-columns: 1fr; gap: 8px; }
   .cap-health-row { grid-template-columns: 1fr; gap: 10px; }
   .cap-b-grid { grid-template-columns: 1fr; gap: 12px; }
+  .cap-hero-hcard { padding: 12px; }
+  .cap-hero-val { font-size: 19px; }
+  .cap-sub-card { padding: 10px; }
+  .cap-sub-card strong { font-size: 15px; }
+  .cap-kv-row { font-size: 11px; padding: 8px 0; }
   .cap-mode-switch { width: 100%; display: flex; }
   .cap-mode-btn { flex: 1; min-height: 36px; font-size: 12px; text-align: center; }
   .nav-summary-strip { grid-template-columns: repeat(2, 1fr); gap: 8px; }

@@ -85,29 +85,67 @@
           </div>
 
           <div class="cap-b-box">
-            <div>
+            <div class="cap-right-head">
               <h4>核心资金与持仓指标</h4>
+              <div class="cap-layout-toggle" role="group" aria-label="指标布局切换">
+                <button type="button" class="cap-layout-btn active" id="cap-layout-btn-a" data-cap-layout="a">方案 A：卡片</button>
+                <button type="button" class="cap-layout-btn" id="cap-layout-btn-b" data-cap-layout="b">方案 B：清单</button>
+              </div>
             </div>
-            <div class="cap-kpi-stack">
-              <div class="cap-kpi-card highlight">
-                <small>今日可买余量</small>
-                <strong id="kpi-headroom" class="gain-text">¥98,500.00</strong>
-                <div class="cap-kpi-sub" id="kpi-headroom-sub">目标仓位上限 80.0%</div>
+
+            <!-- 方案 A：1 横向高亮主卡 + 2 列副卡 + 底条 -->
+            <div id="cap-right-plan-a" class="cap-kpi-layout-a">
+              <div class="cap-hero-hcard">
+                <div class="cap-hero-meta">
+                  <small>今日可买余量</small>
+                  <div class="cap-kpi-sub" id="kpi-headroom-sub">距 80.0% 仓位上限还可买入</div>
+                </div>
+                <strong id="kpi-headroom" class="cap-hero-val gain-text">¥98,500.00</strong>
               </div>
-              <div class="cap-kpi-card">
-                <small>当前规划资金 (总盘)</small>
-                <strong id="kpi-current-capital">¥542,100.00</strong>
-                <div class="cap-kpi-sub" id="kpi-capital-sub">预算 <span id="kpi-planning-capital">¥500,000.00</span> + 盈利 <span id="kpi-realized-profit">+¥42,100.00</span></div>
+              <div class="cap-sub-grid-2">
+                <div class="cap-sub-card">
+                  <small>券商可用现金</small>
+                  <strong id="kpi-broker-cash">¥206,938.50</strong>
+                  <div class="cap-kpi-sub">券商实盘现金余额</div>
+                </div>
+                <div class="cap-sub-card">
+                  <small>当前持仓</small>
+                  <strong id="kpi-pos-total">共 6 只</strong>
+                  <div class="cap-kpi-sub" id="kpi-pos-breakdown">策略 A 股 4 只 · 策略外资产 2 只</div>
+                </div>
               </div>
-              <div class="cap-kpi-card">
-                <small>券商端可用现金</small>
-                <strong id="kpi-broker-cash">¥206,938.50</strong>
-                <div class="cap-kpi-sub" id="kpi-broker-sub">已投成本 <span id="kpi-invested-cost">¥335,180.00</span> (<span id="cap-invested-ratio">61.8%</span>)</div>
+              <div class="cap-foot-strip">
+                <span>当前仓位 <strong id="cap-invested-ratio" style="color:var(--ink);">61.8%</strong> / 上限 <span id="cap-target-ratio-text">80.0%</span></span>
+                <a class="cap-foot-link" href="scans.html#holdings">查看持仓明细 →</a>
               </div>
-              <div class="cap-kpi-card">
-                <small>当前持仓构成</small>
-                <strong id="kpi-pos-total">共 6 只</strong>
-                <div class="cap-kpi-sub" id="kpi-pos-breakdown">策略 A 股 4 只 + 豁免标的 2 只</div>
+            </div>
+
+            <!-- 方案 B：1 横向高亮主卡 + 4 行紧凑清单 -->
+            <div id="cap-right-plan-b" class="cap-kpi-layout-b" hidden>
+              <div class="cap-hero-hcard">
+                <div class="cap-hero-meta">
+                  <small>今日可买余量</small>
+                  <div class="cap-kpi-sub" id="kpi-headroom-sub-b">距 80.0% 仓位上限还可买入</div>
+                </div>
+                <strong id="kpi-headroom-b" class="cap-hero-val gain-text">¥98,500.00</strong>
+              </div>
+              <div class="cap-kv-list">
+                <div class="cap-kv-row">
+                  <span class="cap-kv-label">券商可用现金</span>
+                  <strong class="cap-kv-val" id="kpi-broker-cash-b">¥206,938.50</strong>
+                </div>
+                <div class="cap-kv-row">
+                  <span class="cap-kv-label">当前规划总盘</span>
+                  <strong class="cap-kv-val" id="kpi-current-capital-b">¥542,100.00</strong>
+                </div>
+                <div class="cap-kv-row">
+                  <span class="cap-kv-label">当前持仓构成</span>
+                  <strong class="cap-kv-val" id="kpi-pos-summary-b">共 6 只（策略 A 股 4 · 策略外 2）</strong>
+                </div>
+                <div class="cap-kv-row">
+                  <span class="cap-kv-label">当前仓位进度</span>
+                  <strong class="cap-kv-val" id="kpi-ratio-summary-b">61.8% / 上限 80.0%</strong>
+                </div>
               </div>
             </div>
           </div>
@@ -145,9 +183,12 @@
           <div class="nav-stat-sub">含漏单/滑点与非建议交易影响</div>
         </div>
         <div class="nav-stat-box">
-          <small>理论曲线更新进度</small>
-          <strong id="nav-stat-cache-date" style="font-size:13px;">截至 2026-11-20</strong>
-          <div class="nav-stat-sub" id="nav-stat-cache-hint">点击右上角按钮同步至最新交易日</div>
+          <small>曲线数据进度</small>
+          <div class="nav-progress-rows">
+            <div class="nav-progress-row"><span>实际执行</span><strong id="nav-stat-actual-date">截至 2026-11-27</strong></div>
+            <div class="nav-progress-row"><span>严格按建议</span><strong id="nav-stat-cache-date">截至 2026-11-20</strong></div>
+          </div>
+          <div class="nav-stat-sub" id="nav-stat-cache-hint">理论曲线落后，可点击右上角更新</div>
         </div>
       </div>
 
@@ -297,20 +338,72 @@
       const exemptCount = k.exemptPosCount || 0;
       const totalPosCount = stratCount + exemptCount;
 
-      // 绑定右栏 4 项核心资金与持仓指标卡
-      document.getElementById("kpi-headroom").textContent = k.portfolioHeadroom || "—";
-      document.getElementById("kpi-headroom-sub").textContent = `目标仓位上限 ${(targetRatio * 100).toFixed(1)}%`;
+      // 绑定右栏指标（同时为方案 A 卡片与方案 B 清单赋值）
+      const headroomText = k.portfolioHeadroom || "—";
+      const brokerCashText = k.brokerCash || "—";
+      const totalPosText = totalPosCount > 0 ? `共 ${totalPosCount} 只` : "空仓";
+      const posBreakdownText = totalPosCount > 0 ? `策略 A 股 ${stratCount} 只 · 策略外资产 ${exemptCount} 只` : "暂无持仓";
+      const posSummaryBText = totalPosCount > 0 ? `共 ${totalPosCount} 只（策略 A 股 ${stratCount} · 策略外 ${exemptCount}）` : "空仓";
+      const headroomSubText = `距 ${(targetRatio * 100).toFixed(1)}% 仓位上限还可买入`;
 
-      document.getElementById("kpi-current-capital").textContent = k.currentCapital || "—";
-      document.getElementById("kpi-planning-capital").textContent = k.planningCapital || "—";
-      document.getElementById("kpi-realized-profit").textContent = k.realizedProfit || "¥0.00";
+      // 方案 A
+      const elHeadroom = document.getElementById("kpi-headroom");
+      if (elHeadroom) elHeadroom.textContent = headroomText;
+      const elHeadroomSub = document.getElementById("kpi-headroom-sub");
+      if (elHeadroomSub) elHeadroomSub.textContent = headroomSubText;
+      const elBrokerCash = document.getElementById("kpi-broker-cash");
+      if (elBrokerCash) elBrokerCash.textContent = brokerCashText;
+      const elPosTotal = document.getElementById("kpi-pos-total");
+      if (elPosTotal) elPosTotal.textContent = totalPosText;
+      const elPosBreakdown = document.getElementById("kpi-pos-breakdown");
+      if (elPosBreakdown) elPosBreakdown.textContent = posBreakdownText;
+      const elInvestedRatio = document.getElementById("cap-invested-ratio");
+      if (elInvestedRatio) elInvestedRatio.textContent = `${investedPct.toFixed(1)}%`;
+      const elTargetRatioText = document.getElementById("cap-target-ratio-text");
+      if (elTargetRatioText) elTargetRatioText.textContent = `${(targetRatio * 100).toFixed(1)}%`;
 
-      document.getElementById("kpi-broker-cash").textContent = k.brokerCash || "—";
-      document.getElementById("kpi-invested-cost").textContent = k.investedCost || "—";
-      document.getElementById("cap-invested-ratio").textContent = `${investedPct.toFixed(1)}%`;
+      // 方案 B
+      const elHeadroomB = document.getElementById("kpi-headroom-b");
+      if (elHeadroomB) elHeadroomB.textContent = headroomText;
+      const elHeadroomSubB = document.getElementById("kpi-headroom-sub-b");
+      if (elHeadroomSubB) elHeadroomSubB.textContent = headroomSubText;
+      const elBrokerCashB = document.getElementById("kpi-broker-cash-b");
+      if (elBrokerCashB) elBrokerCashB.textContent = brokerCashText;
+      const elCurrentCapB = document.getElementById("kpi-current-capital-b");
+      if (elCurrentCapB) elCurrentCapB.textContent = k.currentCapital || "—";
+      const elPosSummaryB = document.getElementById("kpi-pos-summary-b");
+      if (elPosSummaryB) elPosSummaryB.textContent = posSummaryBText;
+      const elRatioSummaryB = document.getElementById("kpi-ratio-summary-b");
+      if (elRatioSummaryB) elRatioSummaryB.textContent = `${investedPct.toFixed(1)}% / 上限 ${(targetRatio * 100).toFixed(1)}%`;
 
-      document.getElementById("kpi-pos-total").textContent = totalPosCount > 0 ? `共 ${totalPosCount} 只` : "空仓";
-      document.getElementById("kpi-pos-breakdown").textContent = totalPosCount > 0 ? `策略 A 股 ${stratCount} 只 + 豁免标的 ${exemptCount} 只` : "暂无持仓";
+      // 方案 A / B 切换交互
+      const planABox = document.getElementById("cap-right-plan-a");
+      const planBBox = document.getElementById("cap-right-plan-b");
+      const btnPlanA = document.getElementById("cap-layout-btn-a");
+      const btnPlanB = document.getElementById("cap-layout-btn-b");
+
+      function setCapRightLayout(mode) {
+        if (mode === "b") {
+          if (planABox) planABox.hidden = true;
+          if (planBBox) planBBox.hidden = false;
+          btnPlanA?.classList.remove("active");
+          btnPlanB?.classList.add("active");
+          try { localStorage.setItem("dashu_cap_right_layout", "b"); } catch (_) {}
+        } else {
+          if (planABox) planABox.hidden = false;
+          if (planBBox) planBBox.hidden = true;
+          btnPlanA?.classList.add("active");
+          btnPlanB?.classList.remove("active");
+          try { localStorage.setItem("dashu_cap_right_layout", "a"); } catch (_) {}
+        }
+      }
+
+      btnPlanA?.addEventListener("click", () => setCapRightLayout("a"));
+      btnPlanB?.addEventListener("click", () => setCapRightLayout("b"));
+
+      let savedLayout = "a";
+      try { savedLayout = localStorage.getItem("dashu_cap_right_layout") || "a"; } catch (_) {}
+      setCapRightLayout(savedLayout);
 
       // 渲染方案 B：SVG 双柱对照图
       function renderPlanBSvg() {
@@ -547,6 +640,9 @@
       let focusedIdx = -1;
 
       function updateNavSummaryAndStatus() {
+        const actDateEl = document.getElementById("nav-stat-actual-date");
+        const cacheDateEl = document.getElementById("nav-stat-cache-date");
+
         if (!navData || !navData.points || navData.points.length === 0) {
           chartBody.hidden = true;
           emptyBox.hidden = false;
@@ -558,7 +654,11 @@
           document.getElementById("nav-stat-shadow").textContent = "—";
           document.getElementById("nav-stat-shadow-dd").textContent = "尚未触发回测";
           document.getElementById("nav-stat-gap").textContent = "—";
-          document.getElementById("nav-stat-cache-date").textContent = "未缓存";
+          if (actDateEl) actDateEl.textContent = "暂无数据";
+          if (cacheDateEl) {
+            cacheDateEl.textContent = "未生成";
+            cacheDateEl.style.color = "var(--muted)";
+          }
           document.getElementById("nav-stat-cache-hint").textContent = "首次扫描后可按需触发";
           return;
         }
@@ -575,24 +675,36 @@
         document.getElementById("nav-stat-shadow-dd").textContent = `最大回撤 ${m.shadowMaxDd}`;
         document.getElementById("nav-stat-gap").textContent = m.executionGap;
 
+        if (actDateEl) actDateEl.textContent = `截至 ${navData.actualAsOfDate}`;
+
         if (navData.shadowStatus === "READY") {
           shadowBadge.className = "badge badge-ready";
           shadowBadge.textContent = `已更新至最新 · ${navData.shadowAsOfDate}`;
-          document.getElementById("nav-stat-cache-date").textContent = `截至 ${navData.shadowAsOfDate}`;
-          document.getElementById("nav-stat-cache-hint").textContent = "已与最新实盘交易日对齐";
+          if (cacheDateEl) {
+            cacheDateEl.textContent = `截至 ${navData.shadowAsOfDate}`;
+            cacheDateEl.style.color = "var(--ink)";
+          }
+          document.getElementById("nav-stat-cache-hint").textContent = "两条曲线已对齐最新交易日";
           refreshBtn.textContent = "理论曲线已是最新";
           refreshBtn.disabled = true;
         } else if (navData.shadowStatus === "STALE") {
           shadowBadge.className = "badge badge-review";
           shadowBadge.textContent = `理论曲线待更新 (截至 ${navData.shadowAsOfDate})`;
-          document.getElementById("nav-stat-cache-date").textContent = `截至 ${navData.shadowAsOfDate}`;
-          document.getElementById("nav-stat-cache-hint").textContent = "点击右上角按钮同步至最新交易日";
+          if (cacheDateEl) {
+            cacheDateEl.textContent = `截至 ${navData.shadowAsOfDate}`;
+            cacheDateEl.style.color = "var(--gold)";
+          }
+          document.getElementById("nav-stat-cache-hint").textContent = "理论曲线落后，可点击右上角更新";
           refreshBtn.textContent = "更新理论曲线";
           refreshBtn.disabled = false;
         } else {
           shadowBadge.className = "badge badge-gray";
           shadowBadge.textContent = "未生成理论曲线";
-          document.getElementById("nav-stat-cache-date").textContent = "未生成";
+          if (cacheDateEl) {
+            cacheDateEl.textContent = "未生成";
+            cacheDateEl.style.color = "var(--muted)";
+          }
+          document.getElementById("nav-stat-cache-hint").textContent = "首次扫描后可按需触发";
           refreshBtn.textContent = "生成理论曲线";
           refreshBtn.disabled = false;
         }
