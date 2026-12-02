@@ -688,7 +688,7 @@
 
   // 5. 顶栏导航与实例切换器构建
   const currentPage = location.pathname.split("/").pop() || "home.html";
-  const authPages = ["login.html", "invite.html", "invite-invalid.html", "index.html"];
+  const authPages = ["login.html", "register.html", "index.html"];
 
   // 非登录页挂载导航与切换器
   if (!authPages.includes(currentPage)) {

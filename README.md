@@ -21,7 +21,7 @@ python3 -m http.server 4173 --directory docs/interactive-prototype
 
 访问 `http://127.0.0.1:4173/`，将自动进入 `home.html` 工作台。
 
-## 页面清单（共 10 个 HTML 页面）
+## 页面清单（共 9 个 HTML 页面）
 
 - `index.html`：默认重定向入口与静态索引导航
 - `home.html`：主导航 1 · 今日工作台
@@ -29,9 +29,8 @@ python3 -m http.server 4173 --directory docs/interactive-prototype
 - `association.html`：主导航 3 · 账单与成交关联
 - `instances.html`：主导航 4 · 实例与策略管理
 - `setup.html`：新建实盘实例四步渐进向导（含策略参数微调）
-- `login.html`：受邀用户登录页
-- `invite.html`：接受邀请激活页
-- `invite-invalid.html`：邀请链接失效提示页
+- `login.html`：用户登录页
+- `register.html`：开放注册页
 - `design.html`：完整前端交互文字设计稿
 
 ## 交互冒烟检查

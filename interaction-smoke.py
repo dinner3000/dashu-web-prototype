@@ -1,4 +1,4 @@
-"""Comprehensive Playwright smoke check for DashuWeb interactive prototype (10-page architecture).
+"""Comprehensive Playwright smoke check for DashuWeb interactive prototype (9-page architecture).
 
 Run with: .venv/bin/python docs/interactive-prototype/interaction-smoke.py
 Requires the project's installed Playwright package and a Chromium browser.
@@ -22,9 +22,8 @@ EXPECTED_PAGES = {
     "home.html",
     "index.html",
     "instances.html",
-    "invite-invalid.html",
-    "invite.html",
     "login.html",
+    "register.html",
     "scans.html",
     "setup.html"
 }
@@ -35,7 +34,7 @@ def main():
     actual_pages = sorted(p.name for p in ROOT.glob("*.html"))
 
     if set(actual_pages) != EXPECTED_PAGES:
-        failures.append(f"Expected exact 10 HTML pages, found: {actual_pages}")
+        failures.append(f"Expected exact 9 HTML pages, found: {actual_pages}")
 
     with sync_playwright() as p:
         launch = {"headless": True}
@@ -85,6 +84,29 @@ def main():
             for button in page.locator("button").all():
                 if button.get_attribute("type") is None and not button.evaluate("node => node.closest('form')"):
                     failures.append(f"{filename}: out-of-form button missing type: {button.inner_text().strip()[:40]}")
+
+        # 开放注册入口、字段校验与设置向导跳转
+        page.goto(BASE + "login.html")
+        register_link = page.locator("a[href^='register.html']")
+        assert register_link.inner_text() == "立即注册"
+        register_link.click()
+        assert page.locator("#register-email").is_editable()
+        assert page.locator("#register-email").get_attribute("required") is not None
+        assert page.locator("#register-password").get_attribute("minlength") == "8"
+        assert page.locator("#register-password-confirm").get_attribute("minlength") == "8"
+        assert not page.locator("#register-password-error").is_visible()
+
+        page.locator("#register-email").fill("new-user@example.com")
+        page.locator("#register-password").fill("password123")
+        page.locator("#register-password-confirm").fill("different123")
+        assert page.locator("#register-password-error").is_visible()
+        assert page.locator("#register-password-confirm").get_attribute("aria-invalid") == "true"
+
+        page.locator("#register-password-confirm").fill("password123")
+        assert not page.locator("#register-password-error").is_visible()
+        page.once("dialog", lambda dialog: dialog.accept())
+        page.locator("#register-form button[type='submit']").click()
+        page.wait_for_url("**/setup.html*")
 
         # 2. 桌面端核心交互测试
         # (1) 今日工作台与真实资金全景 (定稿方案 B 精简版：双柱对照图 + 核心指标卡)
@@ -509,6 +531,12 @@ def main():
                 overflow = mob_page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
                 if overflow:
                     failures.append(f"mobile {vp['width']} {pname}: horizontal overflow detected")
+
+            # register.html: 手机端注册字段完整可见，输入控件不超过视口
+            mob_page.goto(BASE + "register.html", wait_until="domcontentloaded")
+            for field in ["#register-email", "#register-password", "#register-password-confirm"]:
+                assert mob_page.locator(field).is_visible()
+                assert mob_page.locator(field).evaluate("el => el.getBoundingClientRect().right <= window.innerWidth")
 
             # home.html: 顶栏胶囊 + Bottom Sheet 实例切换 + 移动卡片流（桌面表格隐藏）+ 净值曲线与资金视图自适应
             mob_page.goto(BASE + "home.html", wait_until="domcontentloaded")

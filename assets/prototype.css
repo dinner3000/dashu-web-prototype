@@ -238,6 +238,9 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
 .form-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--ink); }
 .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 8px 10px; border: 1px solid #c7d4cc; border-radius: 6px; font-size: 12px; background: #fff; }
 .form-group small { display: block; margin-top: 4px; font-size: 10px; color: var(--muted); }
+.form-group .field-error { color: var(--red); }
+.form-group .field-error[hidden] { display: none; }
+.form-group input[aria-invalid="true"] { border-color: var(--red); }
 
 /* 原型底栏与通用提醒 */
 .callout { display: flex; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: 16px; border: 1px solid #d5e5db; border-radius: 8px; background: #f2f7f4; color: #4e6359; font-size: 11px; }
