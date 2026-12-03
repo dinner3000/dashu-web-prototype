@@ -442,17 +442,17 @@
 
             <!-- 左柱：资金来源 (从下到上：固定预算 -> +盈利) -->
             <!-- 段1：固定预算 -->
-            <rect x="${xL}" y="${yPrin.toFixed(1)}" width="${colW}" height="${hPrin.toFixed(1)}" fill="${chartSecondary}" rx="${hProf <= 0 ? 5 : '0 0 5 5'}" />
+            <rect x="${xL}" y="${yPrin.toFixed(1)}" width="${colW}" height="${hPrin.toFixed(1)}" fill="${chartSecondary}" rx="${hProf <= 0 ? 5 : 2}" />
             <!-- 段2：+盈利 -->
-            ${hProf > 0 ? `<rect x="${xL}" y="${yTop}" width="${colW}" height="${hProf.toFixed(1)}" fill="${chartProfit}" rx="5 5 0 0" />` : ''}
+            ${hProf > 0 ? `<rect x="${xL}" y="${yTop}" width="${colW}" height="${hProf.toFixed(1)}" fill="${chartProfit}" rx="2" />` : ''}
 
             <!-- 右柱：资金分配 (从下到上：已投成本 -> 可买余量 -> 保护留存) -->
             <!-- 段1：已投成本 -->
-            <rect x="${xR}" y="${yInv.toFixed(1)}" width="${colW}" height="${hInv.toFixed(1)}" fill="${chartPrimary}" rx="${(hHead <= 0 && hRes <= 0) ? 5 : '0 0 5 5'}" />
+            <rect x="${xR}" y="${yInv.toFixed(1)}" width="${colW}" height="${hInv.toFixed(1)}" fill="${chartPrimary}" rx="${(hHead <= 0 && hRes <= 0) ? 5 : 2}" />
             <!-- 段2：可买余量 -->
             ${hHead > 0 ? `<rect x="${xR}" y="${yHead.toFixed(1)}" width="${colW}" height="${hHead.toFixed(1)}" fill="${chartLight}" />` : ''}
             <!-- 段3：保护留存 (80% 水位线以上) -->
-            ${hRes > 0 ? `<rect x="${xR}" y="${yTop}" width="${colW}" height="${hRes.toFixed(1)}" fill="url(#pat-b-reserve)" stroke="#c2d1c7" stroke-width="1" rx="5 5 0 0" />` : ''}
+            ${hRes > 0 ? `<rect x="${xR}" y="${yTop}" width="${colW}" height="${hRes.toFixed(1)}" fill="url(#pat-b-reserve)" stroke="#c2d1c7" stroke-width="1" rx="2" />` : ''}
 
             <!-- 柱顶总额标签 -->
             <text x="${xL + colW/2}" y="${yTop - 12}" text-anchor="middle" font-size="11" font-weight="700" fill="${chartDeep}">¥${(totalCap/10000).toFixed(1)}w</text>
