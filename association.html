@@ -112,6 +112,15 @@
         </div>
       </div>
 
+      <!-- 空仓首次导入认领绑定提示 -->
+      <div id="preview-claim-notice" class="callout callout-warn" hidden style="margin-bottom:12px;">
+        <span class="callout-icon">!</span>
+        <div>
+          <strong>空仓起点首次导入 · 认领绑定真实资金账号</strong>
+          <div id="preview-claim-notice-text">检测到当前为空仓起点实例，确认写入后将正式绑定为：<strong id="preview-claim-target">国金证券 · GK-2048</strong>；绑定完成后，后续导入将严格校验同一资金账号防串号。</div>
+        </div>
+      </div>
+
       <!-- 差额超标阻断告警提示 -->
       <div id="preview-blocked-alert" class="callout callout-danger" hidden>
         <span class="callout-icon">✕</span>
@@ -327,6 +336,16 @@
 
         const diffEl = document.getElementById("preview-summary-diff");
         const blockedAlert = document.getElementById("preview-blocked-alert");
+        const claimNotice = document.getElementById("preview-claim-notice");
+        const claimTarget = document.getElementById("preview-claim-target");
+        const linkedAcc = state.accounts.find(a => a.id === currentInstance.accountId);
+        const isUnboundEmpty = linkedAcc && linkedAcc.bindingStatus === "UNBOUND_EMPTY";
+        if (claimNotice) {
+          claimNotice.hidden = !isUnboundEmpty;
+          if (isUnboundEmpty && claimTarget) {
+            claimTarget.textContent = `${currentParsedData.broker} · ${currentParsedData.accountExternalId || "GK-2048"}`;
+          }
+        }
 
         if (isBlocked) {
           diffEl.textContent = "异常 (缺口 ¥1,250.00)";

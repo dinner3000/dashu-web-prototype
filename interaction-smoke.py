@@ -17,6 +17,7 @@ if not BROWSER and Path("/Applications/Google Chrome.app/Contents/MacOS/Google C
 
 
 EXPECTED_PAGES = {
+    "account.html",
     "association.html",
     "design.html",
     "home.html",
@@ -330,9 +331,11 @@ def main():
         page.locator("#btn-reader-close").click()
         assert not page.locator("#dashu-report-reader-root").is_visible()
 
-        # 切换到底层账号源，检查删除保护
+        # 切换到底层账号源，检查删除保护与空仓起点纳入体系
         page.locator("#tab-btn-accounts").click()
+        assert page.locator("#btn-add-account").count() == 0
         assert page.locator("#accounts-tbody tr").count() == 3
+        assert "待首单绑定" in page.locator("#accounts-tbody").inner_text()
         # 有关联实例的国金主账户删除按钮应为 disabled
         assert page.locator("#accounts-tbody tr").first.locator(".btn-del-acc").is_disabled()
         # 无关联实例的备用账号删除按钮可用
@@ -363,6 +366,23 @@ def main():
 
         page.locator("#btn-close-acc-ledger-bottom").click()
         assert not page.locator("#account-ledger-dialog").is_visible()
+
+        # (6.3) 测试头像菜单用户名展示与 account.html 账户与安全页
+        page.locator(".avatar").click()
+        assert "user1@test.com" in page.locator(".user-menu").inner_text()
+        page.locator('.user-menu a:has-text("账户与安全")').click()
+        assert "account.html" in page.url
+        assert "user1@test.com" in page.locator("#account-email-value").inner_text()
+        page.locator("#current-password").fill("OldPass123")
+        page.locator("#new-password").fill("NewPass123")
+        page.locator("#new-password-confirm").fill("Mismatch123")
+        page.locator("#change-password-submit").click()
+        assert "不一致" in page.locator("#change-password-feedback").inner_text()
+        page.locator("#current-password").fill("OldPass123")
+        page.locator("#new-password").fill("NewPass123")
+        page.locator("#new-password-confirm").fill("NewPass123")
+        page.locator("#change-password-submit").click()
+        assert "已更新" in page.locator("#change-password-feedback").inner_text()
 
         # (7) 新建实盘实例向导 (setup.html) 与实证交互
         page.goto(BASE + "setup.html?strategy=rc-v2")

@@ -115,10 +115,7 @@
       <div class="card-panel-header">
         <div>
           <h2>资金账号管理</h2>
-          <p>用于归集券商交割单流水。相同资金账号可开设多个不同策略的实盘实例；未关联实例的账号可直接删除。</p>
-        </div>
-        <div>
-          <button type="button" class="button button-secondary button-sm" id="btn-add-account">＋ 新增资金账号</button>
+          <p>用于归集券商交割单流水。空仓创建的实例会自动纳入此处（状态为「待首单绑定」），首次导入交割单后固化为真实券商账号；未关联实例的账号可直接删除。</p>
         </div>
       </div>
 
@@ -305,34 +302,6 @@
         <div class="modal-actions">
           <button type="button" class="button button-secondary" id="cancel-delete-btn">取消</button>
           <button type="submit" class="button button-danger">确认永久删除</button>
-        </div>
-      </form>
-    </dialog>
-
-    <!-- 弹窗 4：新增/编辑资金账号 -->
-    <dialog class="modal-sheet" id="account-dialog">
-      <form method="dialog" id="account-form">
-        <h2 id="account-dialog-title">新增资金账号</h2>
-        <p>登记券商账号信息，便于后续导入交割单时自动匹配。</p>
-        <div class="form-group">
-          <label for="acc-name-input">账号显示名称</label>
-          <input type="text" id="acc-name-input" required placeholder="例如：国金证券实盘">
-        </div>
-        <div class="form-group">
-          <label for="acc-broker-input">券商机构</label>
-          <input type="text" id="acc-broker-input" required placeholder="例如：国金证券">
-        </div>
-        <div class="form-group">
-          <label for="acc-ext-input">外部客户号 / 标识</label>
-          <input type="text" id="acc-ext-input" required placeholder="例如：GK-8899">
-        </div>
-        <div class="form-group">
-          <label for="acc-note-input">备注说明</label>
-          <textarea id="acc-note-input" rows="2" placeholder="可选"></textarea>
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="button button-secondary" id="cancel-account-btn">取消</button>
-          <button type="submit" class="button button-primary">保存账号</button>
         </div>
       </form>
     </dialog>
@@ -625,7 +594,7 @@
           const hasLinked = linkedInsts.length > 0;
           return `
             <tr>
-              <td><strong>${acc.name}</strong></td>
+              <td><strong>${acc.name}</strong>${acc.bindingStatus === "UNBOUND_EMPTY" ? ' <span class="badge badge-review">待首单绑定</span>' : ""}</td>
               <td>${acc.broker}</td>
               <td><code>${acc.externalId}</code></td>
               <td>${acc.coverage || "—"}</td>
@@ -654,7 +623,7 @@
                   <span>${acc.name}</span>
                   <code>${acc.externalId}</code>
                 </div>
-                <span class="badge badge-gray">${acc.broker}</span>
+                <span class="badge ${acc.bindingStatus === "UNBOUND_EMPTY" ? "badge-review" : "badge-gray"}">${acc.bindingStatus === "UNBOUND_EMPTY" ? "待首单绑定" : acc.broker}</span>
               </div>
               <div class="m-card-metrics">
                 <div class="m-card-metric"><small>流水覆盖区间</small><strong>${acc.coverage || "—"}</strong></div>
@@ -884,26 +853,6 @@
       });
 
       renderAccounts();
-
-      // 新增账号弹窗
-      const accDialog = document.getElementById("account-dialog");
-      document.getElementById("btn-add-account").addEventListener("click", () => accDialog.showModal());
-      document.getElementById("cancel-account-btn").addEventListener("click", () => accDialog.close());
-      document.getElementById("account-form").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const newAcc = {
-          id: `acct-${Date.now()}`,
-          name: document.getElementById("acc-name-input").value.trim(),
-          broker: document.getElementById("acc-broker-input").value.trim(),
-          externalId: document.getElementById("acc-ext-input").value.trim(),
-          note: document.getElementById("acc-note-input").value.trim(),
-          coverage: "新导入"
-        };
-        state.accounts.push(newAcc);
-        writeState(state);
-        renderAccounts();
-        accDialog.close();
-      });
     });
   </script>
 </body>

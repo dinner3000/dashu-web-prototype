@@ -120,8 +120,11 @@ button { cursor: pointer; }
 
 .top-actions { margin-left: auto; display: flex; gap: 16px; align-items: center; position: relative; }
 .text-link { color: var(--green); font-weight: 600; font-size: 12px; }
-.avatar { width: 32px; height: 32px; border: 0; border-radius: 50%; color: var(--green-deep); background: var(--green-soft); font-weight: 700; }
-.user-menu { position: absolute; right: 0; top: 40px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); padding: 6px 0; min-width: 120px; z-index: 30; }
+.avatar { width: 32px; height: 32px; border: 0; border-radius: 50%; color: var(--green-deep); background: var(--green-soft); font-weight: 700; cursor: pointer; }
+.user-menu { position: absolute; right: 0; top: 40px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); padding: 6px 0; min-width: 190px; z-index: 30; }
+.user-menu-header { padding: 8px 14px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.user-menu-header small { display: block; font-size: 11px; color: var(--muted); }
+.user-menu-header strong { display: block; font-size: 12px; color: var(--ink); word-break: break-all; }
 .user-menu a { display: block; padding: 8px 14px; font-size: 12px; color: var(--ink); }
 .user-menu a:hover { background: var(--paper); }
 

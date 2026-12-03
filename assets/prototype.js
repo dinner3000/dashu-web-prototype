@@ -375,10 +375,11 @@
     },
     {
       id: "acct-sim",
-      name: "模拟空仓起点",
-      broker: "仿真模拟",
-      externalId: "SIM-EMPTY",
-      note: "由 init-empty 创建的空仓起步源",
+      name: "空仓起点 · 模拟跟单",
+      broker: "待绑定（空仓起点）",
+      externalId: "EMPTY-START",
+      bindingStatus: "UNBOUND_EMPTY",
+      note: "空仓建号自动登记；首次导入交割单时认领绑定真实券商账号",
       coverage: "2026.05.20 起",
       cashBalance: "¥1,000,000.00",
       totalEventsCount: 1,
@@ -888,6 +889,11 @@
       const menu = document.createElement("div");
       menu.className = "user-menu";
       menu.innerHTML = `
+        <div class="user-menu-header">
+          <small>当前登录用户</small>
+          <strong>user1@test.com</strong>
+        </div>
+        <a href="account.html?style=${style}">账户与安全</a>
         <a href="instances.html?style=${style}#accounts">资金账号源</a>
         <a href="design.html?style=${style}">文字设计稿</a>
         <a href="login.html?style=${style}">退出演示</a>

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN" data-style="dense">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>账户与安全 · 大数投资</title>
+  <link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body>
+  <div class="global-stylebar">
+    <strong>配色方案</strong>
+    <button type="button" class="theme-switch-btn" data-theme-option="navy" aria-current="page"><span class="theme-dot dot-navy"></span>投行深蓝</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="crimson"><span class="theme-dot dot-crimson"></span>朱红鎏金</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="slate"><span class="theme-dot dot-slate"></span>黑金雅致</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="emerald"><span class="theme-dot dot-emerald"></span>经典墨绿</button>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="home.html">
+      <span class="brand-mark">D</span>
+      <span>大数<span class="brand-light">投资</span><small>策略工作台</small></span>
+    </a>
+    <nav class="desktop-nav" aria-label="主导航">
+      <a href="home.html">今日工作台</a>
+      <a href="scans.html">扫描与持仓</a>
+      <a href="association.html">账单与关联</a>
+      <a href="instances.html">实例与策略</a>
+    </nav>
+    <div class="top-actions">
+      <a class="text-link" href="design.html#account">文字设计稿</a>
+      <button type="button" class="avatar" aria-label="演示用户 user1@test.com">U</button>
+    </div>
+  </header>
+
+  <main class="page-shell" style="max-width:860px;">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">ACCOUNT &amp; SECURITY</p>
+        <h1>账户与安全</h1>
+        <p class="lede">查看当前登录账号信息、修改登录密码，并为后续安全扩展能力预留配置空间。</p>
+      </div>
+      <div>
+        <a class="button button-secondary" href="home.html">返回工作台</a>
+      </div>
+    </div>
+
+    <!-- 分区 1：账号基本信息 -->
+    <section class="card-panel" aria-labelledby="account-info-heading">
+      <div class="card-panel-header">
+        <div>
+          <h2 id="account-info-heading">账号基本信息</h2>
+          <p>当前登录用户名以注册邮箱作为唯一登录凭证。</p>
+        </div>
+        <span class="badge badge-ready">已认证</span>
+      </div>
+
+      <div class="preview-summary-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));">
+        <div class="preview-summary-card">
+          <small>登录邮箱 / 用户名</small>
+          <strong id="account-email-value">user1@test.com</strong>
+        </div>
+        <div class="preview-summary-card">
+          <small>登录方式</small>
+          <strong>邮箱 + 密码</strong>
+        </div>
+        <div class="preview-summary-card">
+          <small>注册时间</small>
+          <strong id="account-joined-value">2026-12-03</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- 分区 2：修改密码 -->
+    <section class="card-panel" aria-labelledby="change-password-heading">
+      <div class="card-panel-header">
+        <div>
+          <h2 id="change-password-heading">修改登录密码</h2>
+          <p>修改成功后当前登录会话将保持有效；下次登录请使用新密码。</p>
+        </div>
+      </div>
+
+      <form id="change-password-form" novalidate style="max-width:440px;">
+        <div class="form-group">
+          <label for="current-password">当前密码</label>
+          <input type="password" id="current-password" autocomplete="current-password" required placeholder="输入当前登录密码">
+        </div>
+        <div class="form-group">
+          <label for="new-password">新密码（至少 8 位）</label>
+          <input type="password" id="new-password" autocomplete="new-password" required placeholder="至少 8 位字符">
+        </div>
+        <div class="form-group">
+          <label for="new-password-confirm">确认新密码</label>
+          <input type="password" id="new-password-confirm" autocomplete="new-password" required placeholder="再次输入新密码">
+        </div>
+
+        <div id="change-password-feedback" class="callout" hidden style="margin-bottom:14px;">
+          <span class="callout-icon">i</span>
+          <div id="change-password-feedback-text"></div>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:center;">
+          <button type="submit" class="button button-primary" id="change-password-submit">保存新密码</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 分区 3：安全扩展预留（只读说明态） -->
+    <section class="card-panel" aria-labelledby="security-roadmap-heading">
+      <div class="card-panel-header">
+        <div>
+          <h2 id="security-roadmap-heading">安全与偏好扩展区</h2>
+          <p>后续版本将在此分区逐步接入以下账号能力（当前为规划预留区）。</p>
+        </div>
+        <span class="badge badge-gray">后续规划</span>
+      </div>
+      <div class="callout">
+        <span class="callout-icon">i</span>
+        <div>
+          <strong>预留扩展能力：</strong>邮箱找回密码 / 重置链接、登录设备与会话管理、个人默认通知偏好设置。
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/prototype.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const form = document.getElementById("change-password-form");
+      const currentInput = document.getElementById("current-password");
+      const newInput = document.getElementById("new-password");
+      const confirmInput = document.getElementById("new-password-confirm");
+      const feedback = document.getElementById("change-password-feedback");
+      const feedbackText = document.getElementById("change-password-feedback-text");
+
+      function showFeedback(message, kind) {
+        feedback.hidden = false;
+        feedback.className = "callout " + (kind === "error" ? "callout-danger" : "callout-success");
+        feedback.querySelector(".callout-icon").textContent = kind === "error" ? "✕" : "✓";
+        feedbackText.textContent = message;
+      }
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const currentVal = currentInput.value;
+        const newVal = newInput.value;
+        const confirmVal = confirmInput.value;
+
+        if (!currentVal) {
+          showFeedback("请输入当前密码。", "error");
+          return;
+        }
+        if (newVal.length < 8) {
+          showFeedback("新密码至少需要 8 位字符。", "error");
+          return;
+        }
+        if (newVal !== confirmVal) {
+          showFeedback("两次输入的新密码不一致。", "error");
+          return;
+        }
+        if (newVal === currentVal) {
+          showFeedback("新密码不能与当前密码相同。", "error");
+          return;
+        }
+        form.reset();
+        showFeedback("登录密码已更新（原型演示：当前会话保持有效）。", "success");
+      });
+    });
+  </script>
+</body>
+</html>
