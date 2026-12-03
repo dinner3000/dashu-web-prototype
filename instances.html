@@ -350,8 +350,13 @@
       tabStratBtn.addEventListener("click", () => setTab("strategies"));
       tabAccBtn.addEventListener("click", () => setTab("accounts"));
 
-      if (location.hash === "#strategies") setTab("strategies");
-      else if (location.hash === "#accounts") setTab("accounts");
+      function syncTabFromHash() {
+        if (location.hash === "#strategies") setTab("strategies");
+        else if (location.hash === "#accounts") setTab("accounts");
+        else setTab("list");
+      }
+      syncTabFromHash();
+      window.addEventListener("hashchange", syncTabFromHash);
 
       // 1. 渲染实例列表（桌面表格 + 移动端卡片）
       const instTbody = document.getElementById("instances-tbody");

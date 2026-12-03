@@ -367,9 +367,13 @@ def main():
         page.locator("#btn-close-acc-ledger-bottom").click()
         assert not page.locator("#account-ledger-dialog").is_visible()
 
-        # (6.3) 测试头像菜单用户名展示与 account.html 账户与安全页
+        # (6.3) 测试头像菜单用户名展示、资金账号跳转与 account.html 账户与安全页
+        page.locator("#tab-btn-inst-list").click()
         page.locator(".avatar").click()
         assert "user1@test.com" in page.locator(".user-menu").inner_text()
+        page.locator('.user-menu a:has-text("资金账号")').click()
+        assert page.locator("#accounts").is_visible()
+        page.locator(".avatar").click()
         page.locator('.user-menu a:has-text("账户与安全")').click()
         assert "account.html" in page.url
         assert "user1@test.com" in page.locator("#account-email-value").inner_text()

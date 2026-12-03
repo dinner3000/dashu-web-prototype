@@ -894,11 +894,14 @@
           <strong>user1@test.com</strong>
         </div>
         <a href="account.html?style=${style}">账户与安全</a>
-        <a href="instances.html?style=${style}#accounts">资金账号源</a>
+        <a href="instances.html?style=${style}#accounts">资金账号</a>
         <a href="design.html?style=${style}">文字设计稿</a>
         <a href="login.html?style=${style}">退出演示</a>
       `;
       btn.parentElement.appendChild(menu);
+      menu.querySelectorAll("a").forEach(link => {
+        link.addEventListener("click", () => menu.remove());
+      });
       document.addEventListener("click", (e) => {
         if (!btn.contains(e.target) && !menu.contains(e.target)) menu.remove();
       }, { once: true });
