@@ -650,6 +650,29 @@
     "生成交易建议与归档报告"
   ];
 
+  const DEFAULT_SCHEDULED_JOBS = [
+    {
+      id: "job-preset-data-loop",
+      name: "盘后循环数据更新",
+      taskKind: "market_data_update",
+      cronExpr: "30 17-23,0-6 * * *",
+      calendarRule: "post_close_window",
+      enabled: true,
+      isPreset: true,
+      lastRunAt: "2026-12-02 21:30"
+    },
+    {
+      id: "job-preset-batch-scan",
+      name: "开盘前全站批量扫描",
+      taskKind: "batch_live_scan",
+      cronExpr: "30 7 * * 1-5",
+      calendarRule: "trading_day",
+      enabled: true,
+      isPreset: true,
+      lastRunAt: "2026-12-02 07:30"
+    }
+  ];
+
   const DEFAULT_SYSTEM_SCHEDULE = {
     dataLoopEnabled: true,
     dataLoopStart: "17:30",
@@ -661,9 +684,9 @@
   };
 
   const DEFAULT_ADMIN_USERS = [
-    { id: 1, email: "admin@dashu.local", isStaff: true, instanceCount: 1, joinedDate: "2026-06-01", active: true },
-    { id: 2, email: "user1@test.com", isStaff: false, instanceCount: 2, joinedDate: "2026-07-14", active: true },
-    { id: 3, email: "user2@test.com", isStaff: false, instanceCount: 1, joinedDate: "2026-09-10", active: true }
+    { id: 1, email: "admin@dashu.local", isStaff: true, instanceCount: 1, joinedDate: "2026-06-01", active: true, pendingActivation: false },
+    { id: 2, email: "user1@test.com", isStaff: false, instanceCount: 2, joinedDate: "2026-07-14", active: true, pendingActivation: false },
+    { id: 3, email: "user2@test.com", isStaff: false, instanceCount: 1, joinedDate: "2026-09-10", active: false, pendingActivation: true }
   ];
 
   const DEFAULT_ADMIN_TASK_HISTORY = [
@@ -681,6 +704,7 @@
       lastTask: null,
       demoBlockedMode: false,
       systemSchedule: { ...DEFAULT_SYSTEM_SCHEDULE },
+      scheduledJobs: DEFAULT_SCHEDULED_JOBS.map(j => ({ ...j })),
       activeDataUpdateTask: null,
       activeScanTask: null,
       adminUsers: DEFAULT_ADMIN_USERS.map(u => ({ ...u })),
@@ -693,6 +717,7 @@
           ...base,
           ...saved,
           systemSchedule: { ...DEFAULT_SYSTEM_SCHEDULE, ...(saved.systemSchedule || {}) },
+          scheduledJobs: Array.isArray(saved.scheduledJobs) && saved.scheduledJobs.length ? saved.scheduledJobs : base.scheduledJobs,
           adminUsers: Array.isArray(saved.adminUsers) && saved.adminUsers.length ? saved.adminUsers : base.adminUsers,
           adminTaskHistory: Array.isArray(saved.adminTaskHistory) ? saved.adminTaskHistory : base.adminTaskHistory
         };

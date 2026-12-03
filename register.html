@@ -28,7 +28,7 @@
     <div class="page-heading" style="margin-bottom:18px;">
       <div>
         <h1>注册大数投资策略工作台</h1>
-        <p class="lede">输入邮箱和密码，即可创建账户并开始设置。</p>
+        <p class="lede">输入邮箱和密码提交注册申请，由系统管理员激活后即可登录使用。</p>
       </div>
     </div>
 
@@ -47,8 +47,17 @@
         <small id="register-password-error" class="field-error" role="alert" hidden></small>
       </div>
 
+      <div id="register-pending-callout" class="callout callout-warn" hidden style="margin-top:12px;">
+        <span class="callout-icon">!</span>
+        <div id="register-pending-text"></div>
+      </div>
+
       <div style="margin-top:20px;">
-        <button type="submit" class="button button-primary" style="width:100%;">注册并进入设置向导</button>
+        <button type="submit" class="button button-primary" id="register-submit-btn" style="width:100%;">提交注册申请</button>
+      </div>
+
+      <div style="margin-top:16px;font-size:11px;color:var(--muted);text-align:center;">
+        已有账号？<a href="login.html" style="color:var(--green);font-weight:600;">返回登录</a>
       </div>
     </form>
 
@@ -82,9 +91,25 @@
         if (passwordConfirmInput.getAttribute("aria-invalid") === "true") passwordConfirmInput.focus();
         return;
       }
-      const { style } = window.DashuApp;
-      alert("注册成功！接下来请设置您的第一个实盘策略组合。");
-      location.href = `setup.html?style=${style}`;
+      const { readState, writeState } = window.DashuApp;
+      const email = document.getElementById("register-email").value.trim().toLowerCase();
+      const latest = readState();
+      if (!(latest.adminUsers || []).some(u => u.email.toLowerCase() === email)) {
+        latest.adminUsers.push({
+          id: Date.now(),
+          email,
+          isStaff: false,
+          instanceCount: 0,
+          joinedDate: "2026-12-03",
+          active: false,
+          pendingActivation: true
+        });
+        writeState(latest);
+      }
+      const box = document.getElementById("register-pending-callout");
+      const text = document.getElementById("register-pending-text");
+      box.hidden = false;
+      text.textContent = `注册申请已提交（${email}）！新注册账号默认处于待激活状态，请等待系统管理员激活后再登录。`;
     });
   </script>
 </body>

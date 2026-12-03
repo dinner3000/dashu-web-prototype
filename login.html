@@ -42,6 +42,11 @@
         <input type="password" id="login-password" required minlength="8" value="password123">
       </div>
 
+      <div id="login-error-callout" class="callout callout-danger" hidden style="margin-top:12px;">
+        <span class="callout-icon">✕</span>
+        <div id="login-error-text"></div>
+      </div>
+
       <div style="margin-top:20px;display:flex;justify-content:space-between;align-items:center;">
         <button type="submit" class="button button-primary" style="flex:1;">立即登录</button>
       </div>
@@ -60,7 +65,20 @@
   <script>
     document.getElementById("login-form")?.addEventListener("submit", (e) => {
       e.preventDefault();
-      const { state, style } = window.DashuApp;
+      const { readState, state, style } = window.DashuApp;
+      const email = document.getElementById("login-email").value.trim().toLowerCase();
+      const errBox = document.getElementById("login-error-callout");
+      const errText = document.getElementById("login-error-text");
+      errBox.hidden = true;
+      const latest = readState();
+      const matched = (latest.adminUsers || []).find(u => u.email.toLowerCase() === email);
+      if (matched && !matched.active) {
+        errBox.hidden = false;
+        errText.textContent = matched.pendingActivation
+          ? "该账号尚未激活，请联系系统管理员激活后再登录。"
+          : "该账号已被管理员禁用，请联系系统管理员。";
+        return;
+      }
       // 若已有实例则进入 home.html，若无实例则引导建号 setup.html
       if (state.instances && state.instances.length > 0) {
         location.href = `home.html?style=${style}`;

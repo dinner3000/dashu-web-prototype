@@ -75,7 +75,7 @@
           </div>
           <div class="preview-summary-card">
             <small>Cache 分析库</small>
-            <strong>PUBLISHED · 8,776 交易日</strong>
+            <strong>PUBLISHED · 截至 2026-12-02</strong>
           </div>
           <div class="preview-summary-card">
             <small>Tushare 凭据</small>
@@ -103,99 +103,48 @@
         </div>
       </section>
 
-      <!-- 卡片 B：收盘后循环数据更新计划 -->
-      <section class="card-panel" aria-labelledby="admin-data-loop-heading">
+      <!-- 卡片 B：通用 Cron 计划任务管理（系统预设 + 自由创建） -->
+      <section class="card-panel" id="admin-scheduled-jobs-card" aria-labelledby="admin-jobs-heading">
         <div class="card-panel-header">
           <div>
-            <h2 id="admin-data-loop-heading">收盘后循环数据更新计划</h2>
-            <p>交易日收盘后自动循环追补 Raw 与刷新 Cache，直至下一交易日开盘前 3 小时封窗；周末白天休眠。</p>
+            <h2 id="admin-jobs-heading">计划任务管理（系统预设 + 自定义 Cron）</h2>
+            <p>固化两条系统级计划任务（盘后循环数据更新 &amp; 盘前批量扫描），并支持按标准 5 段 Cron 自由创建数据更新或批量扫描任务。</p>
           </div>
-          <span class="badge badge-ready" id="badge-data-loop-status">已启用</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="button button-primary" id="btn-open-new-job-dialog">＋ 新建计划任务</button>
+          </div>
         </div>
 
         <div class="callout" style="margin-bottom:14px;">
           <span class="callout-icon">i</span>
           <div>
-            <strong>Tushare 接口更新时间依据：</strong>
-            <code>daily</code> / <code>daily_basic</code> 交易日 15:00–17:00 入库，<code>dividend</code> 每日 20:00–21:00 更新，<code>suspend_d</code> / <code>namechange</code> 随晚间公告更新；<code>adj_factor</code> 与 <code>stk_limit</code> 盘前 09:00–09:20 入库。建议 <strong>17:30</strong> 启动、每 <strong>60</strong> 分钟循环至次日 <strong>06:30</strong> 封窗。
+            <strong>Tushare 更新时间参考：</strong>
+            <code>daily</code>/<code>daily_basic</code> 交易日 15:00–17:00 入库，<code>dividend</code> 20:00–21:00 更新，<code>suspend_d</code>/<code>namechange</code> 随晚间公告更新。预设盘后更新 Cron 为 <code>30 17-23,0-6 * * *</code>（06:30 封窗），盘前批扫 Cron 为 <code>30 7 * * 1-5</code>。
           </div>
         </div>
 
-        <form id="form-data-loop-schedule" novalidate>
-          <div class="admin-form-grid">
-            <div class="form-group">
-              <label for="cfg-data-loop-enabled">计划总开关</label>
-              <select id="cfg-data-loop-enabled">
-                <option value="true">启用（推荐）</option>
-                <option value="false">暂停循环更新</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="cfg-data-loop-start">盘后启动时间</label>
-              <input type="time" id="cfg-data-loop-start" value="17:30" required>
-            </div>
-            <div class="form-group">
-              <label for="cfg-data-loop-interval">循环间隔（分钟）</label>
-              <input type="number" id="cfg-data-loop-interval" min="5" max="720" value="60" required>
-            </div>
-            <div class="form-group">
-              <label for="cfg-data-loop-stop">盘前封窗时间（开盘前 3h）</label>
-              <input type="time" id="cfg-data-loop-stop" value="06:30" required>
-            </div>
-            <div class="form-group">
-              <label for="cfg-preopen-recheck">跨休市盘前兜底时间</label>
-              <input type="time" id="cfg-preopen-recheck" value="05:30" required>
-            </div>
-          </div>
-
-          <div id="data-loop-feedback" class="callout callout-success" hidden style="margin-top:10px;">
-            <span class="callout-icon">✓</span>
-            <div id="data-loop-feedback-text"></div>
-          </div>
-
-          <div style="margin-top:14px;">
-            <button type="submit" class="button button-primary" id="btn-save-data-loop">保存数据更新计划</button>
-          </div>
-        </form>
-      </section>
-
-      <!-- 卡片 C：开盘前实盘实例批量扫描计划 -->
-      <section class="card-panel" aria-labelledby="admin-batch-scan-heading">
-        <div class="card-panel-header">
-          <div>
-            <h2 id="admin-batch-scan-heading">开盘前实盘实例批量扫描计划</h2>
-            <p>每个交易日开盘前 2 小时自动批量扫描全站所有未归档实例（纯只读消费已发布 Raw/Cache，不触发外部下载）。</p>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <span class="badge badge-ready" id="badge-batch-scan-status">已启用</span>
-            <button type="button" class="button button-secondary" id="btn-trigger-batch-scan">手动触发全站批量扫描</button>
-          </div>
-        </div>
-
-        <div id="batch-scan-feedback" class="callout" hidden style="margin-bottom:12px;">
+        <div id="admin-jobs-feedback" class="callout" hidden style="margin-bottom:12px;">
           <span class="callout-icon">i</span>
-          <div id="batch-scan-feedback-text"></div>
+          <div id="admin-jobs-feedback-text"></div>
         </div>
 
-        <form id="form-batch-scan-schedule" novalidate>
-          <div class="admin-form-grid" style="max-width:540px;">
-            <div class="form-group">
-              <label for="cfg-batch-scan-enabled">批量扫描总开关</label>
-              <select id="cfg-batch-scan-enabled">
-                <option value="true">启用（交易日自动执行）</option>
-                <option value="false">暂停自动批扫</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="cfg-batch-scan-time">交易日执行时间（开盘前 2h）</label>
-              <input type="time" id="cfg-batch-scan-time" value="07:30" required>
-            </div>
-          </div>
-
-          <div style="margin-top:14px;">
-            <button type="submit" class="button button-primary" id="btn-save-batch-scan">保存批量扫描计划</button>
-          </div>
-        </form>
+        <div class="table-wrap desktop-only-table">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">任务名称</th>
+                <th scope="col">任务类型</th>
+                <th scope="col">Cron 表达式</th>
+                <th scope="col">日历约束</th>
+                <th scope="col">最近执行</th>
+                <th scope="col">状态</th>
+                <th scope="col">操作</th>
+              </tr>
+            </thead>
+            <tbody id="admin-jobs-tbody"></tbody>
+          </table>
+        </div>
+        <div id="admin-jobs-mobile" class="mobile-card-list"></div>
       </section>
     </section>
 
@@ -257,6 +206,55 @@
       </div>
       <div id="admin-users-mobile" class="mobile-card-list"></div>
     </section>
+
+    <!-- 弹窗：新建 / 编辑计划任务 -->
+    <dialog class="modal-sheet" id="job-editor-dialog" aria-labelledby="job-editor-title">
+      <div class="modal-header-row">
+        <div>
+          <h2 id="job-editor-title">新建计划任务</h2>
+          <p>支持创建「全局数据更新」或「全站批量扫描」定时任务，使用标准 5 段 Cron 表达式。</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="close-job-editor-btn" aria-label="关闭">✕</button>
+      </div>
+      <form id="job-editor-form" novalidate>
+        <div class="form-group">
+          <label for="job-name-input">任务名称</label>
+          <input type="text" id="job-name-input" required placeholder="例如：午间临时补数据">
+        </div>
+        <div class="form-group">
+          <label for="job-kind-select">任务类型</label>
+          <select id="job-kind-select">
+            <option value="market_data_update">全局数据更新（Raw + Cache）</option>
+            <option value="batch_live_scan">全站批量实盘扫描（只读行情）</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="job-cron-input">Cron 表达式（分 时 日 月 周）</label>
+          <input type="text" id="job-cron-input" required placeholder="0 20 * * 1-5" value="0 20 * * 1-5">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+            <button type="button" class="button button-sm button-secondary btn-cron-preset" data-cron="30 7 * * 1-5">工作日 07:30</button>
+            <button type="button" class="button button-sm button-secondary btn-cron-preset" data-cron="0 20 * * 1-5">工作日 20:00</button>
+            <button type="button" class="button button-sm button-secondary btn-cron-preset" data-cron="30 17-23,0-6 * * *">盘后每小时 :30</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="job-calendar-select">日历约束</label>
+          <select id="job-calendar-select">
+            <option value="trading_day">仅交易日执行</option>
+            <option value="post_close_window">交易日盘后跨夜窗口（含盘前 05:30 兜底）</option>
+            <option value="daily">每日执行（含周末）</option>
+          </select>
+        </div>
+        <div id="job-editor-error" class="callout callout-danger" hidden style="margin-bottom:12px;">
+          <span class="callout-icon">✕</span>
+          <div id="job-editor-error-text"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="button button-secondary" id="cancel-job-editor-btn">取消</button>
+          <button type="submit" class="button button-primary" id="save-job-editor-btn">保存计划任务</button>
+        </div>
+      </form>
+    </dialog>
 
     <!-- 弹窗：管理员重置用户密码 -->
     <dialog class="modal-sheet" id="admin-reset-pwd-dialog" aria-labelledby="reset-pwd-title">
@@ -413,102 +411,225 @@
         renderTasks();
       });
 
-      // 初始化调度表单
-      const cfg = state.systemSchedule || {};
-      const elLoopEnabled = document.getElementById("cfg-data-loop-enabled");
-      const elLoopStart = document.getElementById("cfg-data-loop-start");
-      const elLoopInterval = document.getElementById("cfg-data-loop-interval");
-      const elLoopStop = document.getElementById("cfg-data-loop-stop");
-      const elPreopen = document.getElementById("cfg-preopen-recheck");
-      const elBatchEnabled = document.getElementById("cfg-batch-scan-enabled");
-      const elBatchTime = document.getElementById("cfg-batch-scan-time");
+      // 通用 Cron 计划任务管理（系统预设 + 自由创建）
+      const KIND_LABELS = {
+        market_data_update: "全局数据更新",
+        batch_live_scan: "全站批量扫描"
+      };
+      const CAL_LABELS = {
+        trading_day: "仅交易日",
+        post_close_window: "盘后跨夜窗口",
+        daily: "每日（含周末）"
+      };
 
-      elLoopEnabled.value = String(cfg.dataLoopEnabled !== false);
-      elLoopStart.value = cfg.dataLoopStart || "17:30";
-      elLoopInterval.value = String(cfg.dataLoopIntervalMin || 60);
-      elLoopStop.value = cfg.dataLoopStop || "06:30";
-      elPreopen.value = cfg.preopenRecheck || "05:30";
-      elBatchEnabled.value = String(cfg.batchScanEnabled !== false);
-      elBatchTime.value = cfg.batchScanTime || "07:30";
+      const jobsFeedback = document.getElementById("admin-jobs-feedback");
+      const jobsFeedbackText = document.getElementById("admin-jobs-feedback-text");
+      const jobDialog = document.getElementById("job-editor-dialog");
+      const jobNameInput = document.getElementById("job-name-input");
+      const jobKindSelect = document.getElementById("job-kind-select");
+      const jobCronInput = document.getElementById("job-cron-input");
+      const jobCalSelect = document.getElementById("job-calendar-select");
+      const jobErr = document.getElementById("job-editor-error");
+      const jobErrText = document.getElementById("job-editor-error-text");
+      let editingJobId = null;
 
-      function syncScheduleBadges() {
-        const b1 = document.getElementById("badge-data-loop-status");
-        const on1 = elLoopEnabled.value === "true";
-        b1.className = "badge " + (on1 ? "badge-ready" : "badge-gray");
-        b1.textContent = on1 ? "已启用" : "已暂停";
-
-        const b2 = document.getElementById("badge-batch-scan-status");
-        const on2 = elBatchEnabled.value === "true";
-        b2.className = "badge " + (on2 ? "badge-ready" : "badge-gray");
-        b2.textContent = on2 ? "已启用" : "已暂停";
+      function showJobsFeedback(msg, isError) {
+        jobsFeedback.hidden = false;
+        jobsFeedback.className = "callout " + (isError ? "callout-danger" : "callout-success");
+        jobsFeedback.querySelector(".callout-icon").textContent = isError ? "✕" : "✓";
+        jobsFeedbackText.textContent = msg;
       }
-      syncScheduleBadges();
 
-      document.getElementById("form-data-loop-schedule").addEventListener("submit", (e) => {
-        e.preventDefault();
+      function renderJobs() {
         const latest = readState();
-        latest.systemSchedule = {
-          ...latest.systemSchedule,
-          dataLoopEnabled: elLoopEnabled.value === "true",
-          dataLoopStart: elLoopStart.value || "17:30",
-          dataLoopIntervalMin: Number(elLoopInterval.value || 60),
-          dataLoopStop: elLoopStop.value || "06:30",
-          preopenRecheck: elPreopen.value || "05:30"
-        };
-        writeState(latest);
-        syncScheduleBadges();
-        const fb = document.getElementById("data-loop-feedback");
-        fb.hidden = false;
-        document.getElementById("data-loop-feedback-text").textContent =
-          `已保存数据更新计划：${latest.systemSchedule.dataLoopEnabled ? "启用" : "暂停"} · ${latest.systemSchedule.dataLoopStart} 起每 ${latest.systemSchedule.dataLoopIntervalMin} 分钟循环至 ${latest.systemSchedule.dataLoopStop}。`;
+        const jobs = latest.scheduledJobs || [];
+
+        const tbody = document.getElementById("admin-jobs-tbody");
+        tbody.innerHTML = jobs.map(j => `
+          <tr data-job-id="${j.id}">
+            <td>
+              <strong>${j.name}</strong>
+              ${j.isPreset ? '<span class="badge badge-strat" style="margin-left:6px;">系统预设</span>' : '<span class="badge badge-gray" style="margin-left:6px;">自定义</span>'}
+            </td>
+            <td><span class="badge ${j.taskKind === "market_data_update" ? "badge-warn" : "badge-ready"}">${KIND_LABELS[j.taskKind] || j.taskKind}</span></td>
+            <td><code>${j.cronExpr}</code></td>
+            <td>${CAL_LABELS[j.calendarRule] || j.calendarRule}</td>
+            <td>${j.lastRunAt || "尚未执行"}</td>
+            <td><span class="badge ${j.enabled ? "badge-ready" : "badge-gray"}">${j.enabled ? "已启用" : "已暂停"}</span></td>
+            <td>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="button button-sm button-secondary btn-toggle-job" data-job-id="${j.id}">${j.enabled ? "暂停" : "启用"}</button>
+                <button type="button" class="button button-sm button-secondary btn-edit-job" data-job-id="${j.id}">编辑</button>
+                <button type="button" class="button button-sm button-secondary btn-run-job" data-job-id="${j.id}">立即执行</button>
+                ${j.isPreset ? "" : `<button type="button" class="button button-sm button-danger btn-delete-job" data-job-id="${j.id}">删除</button>`}
+              </div>
+            </td>
+          </tr>
+        `).join("");
+
+        const mob = document.getElementById("admin-jobs-mobile");
+        mob.innerHTML = jobs.map(j => `
+          <article class="m-card" data-job-id="${j.id}">
+            <div class="m-card-head">
+              <strong>${j.name}</strong>
+              <span class="badge ${j.enabled ? "badge-ready" : "badge-gray"}">${j.enabled ? "已启用" : "已暂停"}</span>
+            </div>
+            <div class="m-card-row"><span>类型</span><strong>${KIND_LABELS[j.taskKind] || j.taskKind}</strong></div>
+            <div class="m-card-row"><span>Cron</span><code>${j.cronExpr}</code></div>
+            <div class="m-card-row"><span>日历约束</span><strong>${CAL_LABELS[j.calendarRule] || j.calendarRule}</strong></div>
+            <div class="m-card-actions" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+              <button type="button" class="button button-sm button-secondary btn-toggle-job" data-job-id="${j.id}">${j.enabled ? "暂停" : "启用"}</button>
+              <button type="button" class="button button-sm button-secondary btn-edit-job" data-job-id="${j.id}">编辑</button>
+              <button type="button" class="button button-sm button-secondary btn-run-job" data-job-id="${j.id}">立即执行</button>
+              ${j.isPreset ? "" : `<button type="button" class="button button-sm button-danger btn-delete-job" data-job-id="${j.id}">删除</button>`}
+            </div>
+          </article>
+        `).join("");
+
+        document.querySelectorAll(".btn-toggle-job").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const st = readState();
+            const job = (st.scheduledJobs || []).find(x => x.id === btn.dataset.jobId);
+            if (!job) return;
+            job.enabled = !job.enabled;
+            writeState(st);
+            renderJobs();
+            showJobsFeedback(`计划任务「${job.name}」已${job.enabled ? "启用" : "暂停"}。`, false);
+          });
+        });
+
+        document.querySelectorAll(".btn-edit-job").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const st = readState();
+            const job = (st.scheduledJobs || []).find(x => x.id === btn.dataset.jobId);
+            if (!job) return;
+            editingJobId = job.id;
+            document.getElementById("job-editor-title").textContent = "编辑计划任务";
+            jobNameInput.value = job.name;
+            jobKindSelect.value = job.taskKind;
+            jobCronInput.value = job.cronExpr;
+            jobCalSelect.value = job.calendarRule;
+            jobErr.hidden = true;
+            jobDialog.showModal();
+          });
+        });
+
+        document.querySelectorAll(".btn-delete-job").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const st = readState();
+            const target = (st.scheduledJobs || []).find(x => x.id === btn.dataset.jobId);
+            if (!target || target.isPreset) return;
+            st.scheduledJobs = st.scheduledJobs.filter(x => x.id !== btn.dataset.jobId);
+            writeState(st);
+            renderJobs();
+            showJobsFeedback(`已删除自定义计划任务「${target.name}」。`, false);
+          });
+        });
+
+        document.querySelectorAll(".btn-run-job").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const st = readState();
+            const job = (st.scheduledJobs || []).find(x => x.id === btn.dataset.jobId);
+            if (!job) return;
+            if (job.taskKind === "market_data_update") {
+              if (st.activeScanTask) {
+                showJobsFeedback(`拒绝启动：当前实例「${st.activeScanTask.instanceName}」正在执行实盘扫描任务。`, true);
+                return;
+              }
+              triggerDataBtn.click();
+              showJobsFeedback(`已触发「${job.name}」。`, false);
+              return;
+            }
+            if (st.activeDataUpdateTask) {
+              showJobsFeedback("拒绝启动全站批量扫描：系统正在执行行情与缓存数据更新。", true);
+              return;
+            }
+            st.adminTaskHistory.unshift({
+              taskId: "batch-" + Date.now().toString(36),
+              kind: "全站批量扫描",
+              trigger: `计划任务手动 (${job.name})`,
+              target: "全部未归档实例 (2)",
+              stageLabel: "已完成 · 2 成功 / 0 失败",
+              duration: "11s",
+              status: "COMPLETED",
+              createdAt: "刚刚"
+            });
+            job.lastRunAt = "刚刚";
+            writeState(st);
+            renderJobs();
+            renderTasks();
+            showJobsFeedback(`已触发「${job.name}」：2 个未归档实例已全部只读扫描完成。`, false);
+          });
+        });
+      }
+
+      document.getElementById("btn-open-new-job-dialog").addEventListener("click", () => {
+        editingJobId = null;
+        document.getElementById("job-editor-title").textContent = "新建计划任务";
+        jobNameInput.value = "";
+        jobKindSelect.value = "batch_live_scan";
+        jobCronInput.value = "0 20 * * 1-5";
+        jobCalSelect.value = "trading_day";
+        jobErr.hidden = true;
+        jobDialog.showModal();
       });
 
-      document.getElementById("form-batch-scan-schedule").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const latest = readState();
-        latest.systemSchedule = {
-          ...latest.systemSchedule,
-          batchScanEnabled: elBatchEnabled.value === "true",
-          batchScanTime: elBatchTime.value || "07:30"
-        };
-        writeState(latest);
-        syncScheduleBadges();
-        const fb = document.getElementById("batch-scan-feedback");
-        fb.hidden = false;
-        fb.className = "callout callout-success";
-        fb.querySelector(".callout-icon").textContent = "✓";
-        document.getElementById("batch-scan-feedback-text").textContent =
-          `已保存批量扫描计划：${latest.systemSchedule.batchScanEnabled ? "每个交易日 " + latest.systemSchedule.batchScanTime + " 自动扫描全站未归档实例" : "已暂停自动批扫"}。`;
+      document.querySelectorAll(".btn-cron-preset").forEach(btn => {
+        btn.addEventListener("click", () => {
+          jobCronInput.value = btn.dataset.cron;
+        });
       });
 
-      document.getElementById("btn-trigger-batch-scan").addEventListener("click", () => {
-        const latest = readState();
-        const fb = document.getElementById("batch-scan-feedback");
-        fb.hidden = false;
-        if (latest.activeDataUpdateTask) {
-          fb.className = "callout callout-danger";
-          fb.querySelector(".callout-icon").textContent = "✕";
-          document.getElementById("batch-scan-feedback-text").textContent =
-            "拒绝启动全站批量扫描：系统正在执行行情与缓存数据更新，请等待更新完成后再试。";
+      document.getElementById("close-job-editor-btn").addEventListener("click", () => jobDialog.close());
+      document.getElementById("cancel-job-editor-btn").addEventListener("click", () => jobDialog.close());
+
+      document.getElementById("job-editor-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        jobErr.hidden = true;
+        const name = jobNameInput.value.trim();
+        const cronExpr = jobCronInput.value.trim().replace(/\s+/g, " ");
+        if (!name) {
+          jobErr.hidden = false;
+          jobErrText.textContent = "请输入计划任务名称。";
           return;
         }
-        latest.adminTaskHistory.unshift({
-          taskId: "batch-" + Date.now().toString(36),
-          kind: "全站批量扫描",
-          trigger: "管理员手动",
-          target: "全部未归档实例 (2)",
-          stageLabel: "已完成 · 2 成功 / 0 失败",
-          duration: "11s",
-          status: "COMPLETED",
-          createdAt: "刚刚"
-        });
-        writeState(latest);
-        fb.className = "callout callout-success";
-        fb.querySelector(".callout-icon").textContent = "✓";
-        document.getElementById("batch-scan-feedback-text").textContent =
-          "已触发全站批量只读扫描：2 个未归档实例已全部扫描完成。";
-        renderTasks();
+        if (cronExpr.split(" ").length !== 5) {
+          jobErr.hidden = false;
+          jobErrText.textContent = "Cron 表达式必须包含 5 段（分 时 日 月 周），例如 0 20 * * 1-5。";
+          return;
+        }
+        const st = readState();
+        if (editingJobId) {
+          const job = (st.scheduledJobs || []).find(x => x.id === editingJobId);
+          if (job) {
+            job.name = name;
+            job.taskKind = jobKindSelect.value;
+            job.cronExpr = cronExpr;
+            job.calendarRule = jobCalSelect.value;
+          }
+          writeState(st);
+          jobDialog.close();
+          renderJobs();
+          showJobsFeedback(`已更新计划任务「${name}」。`, false);
+        } else {
+          st.scheduledJobs.push({
+            id: "job-custom-" + Date.now().toString(36),
+            name,
+            taskKind: jobKindSelect.value,
+            cronExpr,
+            calendarRule: jobCalSelect.value,
+            enabled: true,
+            isPreset: false,
+            lastRunAt: null
+          });
+          writeState(st);
+          jobDialog.close();
+          renderJobs();
+          showJobsFeedback(`已创建自定义计划任务「${name}」（${cronExpr}）。`, false);
+        }
       });
+
+      renderJobs();
 
       // 渲染任务队列与历史
       function renderTasks() {
@@ -595,10 +716,10 @@
             <td><span class="badge ${u.isStaff ? "badge-strat" : "badge-gray"}">${u.isStaff ? "系统管理员" : "一般用户"}</span></td>
             <td>${u.instanceCount} 个</td>
             <td>${u.joinedDate}</td>
-            <td><span class="badge ${u.active ? "badge-ready" : "badge-danger"}">${u.active ? "正常" : "已禁用"}</span></td>
+            <td><span class="badge ${u.active ? "badge-ready" : "badge-danger"}">${u.active ? "已激活" : (u.pendingActivation ? "待激活" : "已禁用")}</span></td>
             <td>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="button button-sm button-secondary btn-toggle-user-active" data-user-id="${u.id}" ${u.isStaff ? "disabled title='不能禁用当前管理员'" : ""}>${u.active ? "禁用账号" : "启用账号"}</button>
+                <button type="button" class="button button-sm button-secondary btn-toggle-user-active" data-user-id="${u.id}" ${u.isStaff ? "disabled title='不能禁用当前管理员'" : ""}>${u.active ? "禁用账号" : "激活账号"}</button>
                 <button type="button" class="button button-sm button-secondary btn-open-reset-pwd" data-user-id="${u.id}">重置密码</button>
               </div>
             </td>
@@ -610,12 +731,12 @@
           <article class="m-card" data-user-id="${u.id}">
             <div class="m-card-head">
               <strong>${u.email}</strong>
-              <span class="badge ${u.active ? "badge-ready" : "badge-danger"}">${u.active ? "正常" : "已禁用"}</span>
+              <span class="badge ${u.active ? "badge-ready" : "badge-danger"}">${u.active ? "已激活" : (u.pendingActivation ? "待激活" : "已禁用")}</span>
             </div>
             <div class="m-card-row"><span>角色</span><strong>${u.isStaff ? "系统管理员" : "一般用户"}</strong></div>
             <div class="m-card-row"><span>关联实例</span><strong>${u.instanceCount} 个</strong></div>
             <div class="m-card-actions" style="display:flex;gap:8px;margin-top:8px;">
-              <button type="button" class="button button-sm button-secondary btn-toggle-user-active" data-user-id="${u.id}" ${u.isStaff ? "disabled" : ""}>${u.active ? "禁用账号" : "启用账号"}</button>
+              <button type="button" class="button button-sm button-secondary btn-toggle-user-active" data-user-id="${u.id}" ${u.isStaff ? "disabled" : ""}>${u.active ? "禁用账号" : "激活账号"}</button>
               <button type="button" class="button button-sm button-secondary btn-open-reset-pwd" data-user-id="${u.id}">重置密码</button>
             </div>
           </article>
@@ -628,9 +749,10 @@
             const target = latestState.adminUsers.find(item => item.id === uid);
             if (!target || target.isStaff) return;
             target.active = !target.active;
+            if (target.active) target.pendingActivation = false;
             writeState(latestState);
             renderUsers();
-            showUserFeedback(`用户 ${target.email} 已${target.active ? "启用" : "禁用"}。`);
+            showUserFeedback(`用户 ${target.email} 已${target.active ? "激活" : "禁用"}。`);
           });
         });
 

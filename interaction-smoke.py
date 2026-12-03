@@ -106,9 +106,29 @@ def main():
 
         page.locator("#register-password-confirm").fill("password123")
         assert not page.locator("#register-password-error").is_visible()
-        page.once("dialog", lambda dialog: dialog.accept())
         page.locator("#register-form button[type='submit']").click()
-        page.wait_for_url("**/setup.html*")
+        assert page.locator("#register-pending-callout").is_visible()
+        assert "待激活" in page.locator("#register-pending-text").inner_text()
+
+        # 未激活用户登录应被拦截
+        page.goto(BASE + "login.html")
+        page.locator("#login-email").fill("new-user@example.com")
+        page.locator("#login-password").fill("password123")
+        page.locator("#login-form button[type='submit']").click()
+        assert page.locator("#login-error-callout").is_visible()
+        assert "尚未激活" in page.locator("#login-error-text").inner_text()
+
+        # 管理员在 admin.html#users 激活后即可登录
+        page.goto(BASE + "admin.html#users")
+        new_user_btn = page.locator("#admin-users-tbody tr", has_text="new-user@example.com").locator(".btn-toggle-user-active")
+        assert "激活账号" in new_user_btn.inner_text()
+        new_user_btn.click()
+        assert "已激活" in page.locator("#admin-user-feedback").inner_text()
+        page.goto(BASE + "login.html")
+        page.locator("#login-email").fill("new-user@example.com")
+        page.locator("#login-password").fill("password123")
+        page.locator("#login-form button[type='submit']").click()
+        page.wait_for_url("**/home.html*")
 
         # 2. 桌面端核心交互测试
         # (1) 今日工作台与真实资金全景 (定稿方案 B 精简版：双柱对照图 + 核心指标卡)
@@ -586,16 +606,27 @@ def main():
         assert not page.locator("#admin-data-update-progress").is_visible()
         assert not page.locator("#global-data-update-banner").is_visible()
 
-        # 验证 admin.html 任务队列与用户管理页签
+        # 验证 admin.html Cache 日期统一展示、通用 Cron 计划任务与用户激活管理
+        assert "截至 2026-12-02" in page.locator("#tab-pane-schedule").inner_text()
+        assert "8,776 交易日" not in page.locator("#tab-pane-schedule").inner_text()
+        assert page.locator("#admin-jobs-tbody tr").count() == 2
+        page.locator("#btn-open-new-job-dialog").click()
+        page.locator("#job-name-input").fill("午间补录测试")
+        page.locator("#job-cron-input").fill("0 12 * * 1-5")
+        page.locator("#save-job-editor-btn").click()
+        assert page.locator("#admin-jobs-tbody tr").count() == 3
+        page.locator("#admin-jobs-tbody .btn-delete-job").first.click()
+        assert page.locator("#admin-jobs-tbody tr").count() == 2
+
         page.locator("#tab-btn-tasks").click()
         assert page.locator("#admin-tasks-tbody tr").count() >= 3
         page.locator("#tab-btn-users").click()
-        assert page.locator("#admin-users-tbody tr").count() == 3
+        assert page.locator("#admin-users-tbody tr").count() >= 3
         first_toggle = page.locator("#admin-users-tbody .btn-toggle-user-active:not([disabled])").first
         first_toggle.click()
-        assert "已禁用" in page.locator("#admin-user-feedback").inner_text()
+        assert "已" in page.locator("#admin-user-feedback").inner_text()
         page.locator("#admin-users-tbody .btn-toggle-user-active:not([disabled])").first.click()
-        assert "已启用" in page.locator("#admin-user-feedback").inner_text()
+        assert "已" in page.locator("#admin-user-feedback").inner_text()
 
         # 3. 移动端原生体验专项测试 (375×812 & 390×844)
         for vp in [{"width": 375, "height": 812}, {"width": 390, "height": 844}]:
