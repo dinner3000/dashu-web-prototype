@@ -330,33 +330,41 @@
       const paneStrat = document.getElementById("tab-pane-strategies");
       const paneAcc = document.getElementById("accounts");
 
-      function setTab(name) {
+      function setTab(name, updateHash = false) {
         [tabListBtn, tabStratBtn, tabAccBtn].forEach(b => b.classList.remove("active"));
         [paneList, paneStrat, paneAcc].forEach(p => p.hidden = true);
 
+        let nextHash = "";
         if (name === "strategies") {
           tabStratBtn.classList.add("active");
           paneStrat.hidden = false;
+          nextHash = "#strategies";
         } else if (name === "accounts") {
           tabAccBtn.classList.add("active");
           paneAcc.hidden = false;
+          nextHash = "#accounts";
         } else {
           tabListBtn.classList.add("active");
           paneList.hidden = false;
         }
+        if (updateHash && location.hash !== nextHash) {
+          history.replaceState(null, "", location.pathname + location.search + nextHash);
+        }
       }
 
-      tabListBtn.addEventListener("click", () => setTab("list"));
-      tabStratBtn.addEventListener("click", () => setTab("strategies"));
-      tabAccBtn.addEventListener("click", () => setTab("accounts"));
+      tabListBtn.addEventListener("click", () => setTab("list", true));
+      tabStratBtn.addEventListener("click", () => setTab("strategies", true));
+      tabAccBtn.addEventListener("click", () => setTab("accounts", true));
 
-      function syncTabFromHash() {
-        if (location.hash === "#strategies") setTab("strategies");
-        else if (location.hash === "#accounts") setTab("accounts");
+      function syncTabFromHash(event) {
+        const targetHash = event?.detail?.hash ?? location.hash;
+        if (targetHash === "#strategies") setTab("strategies");
+        else if (targetHash === "#accounts") setTab("accounts");
         else setTab("list");
       }
       syncTabFromHash();
       window.addEventListener("hashchange", syncTabFromHash);
+      window.addEventListener("dashu:hashtab", syncTabFromHash);
 
       // 1. 渲染实例列表（桌面表格 + 移动端卡片）
       const instTbody = document.getElementById("instances-tbody");

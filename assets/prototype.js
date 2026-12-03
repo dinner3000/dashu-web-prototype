@@ -819,8 +819,9 @@
           <a href="instances.html?style=${style}&instance=${currentInstance.id}" class="${currentPage === "instances.html" ? "active" : ""}">实例与策略管理</a>
           <hr style="border:0;border-top:1px solid var(--line);margin:8px 0;">
           <a href="setup.html?style=${style}">＋ 新建实盘实例</a>
+          <a href="account.html?style=${style}">👤 账户与安全</a>
           <a href="design.html?style=${style}">📐 文字设计稿对照</a>
-          <a href="instances.html?style=${style}#accounts">🏛 资金账号源维护</a>
+          <a href="instances.html?style=${style}#accounts">🏛 资金账号</a>
           <a href="login.html?style=${style}" style="color:var(--red);">⏏ 退出演示</a>
         </div>
         <div class="drawer-style-box">
@@ -900,7 +901,19 @@
       `;
       btn.parentElement.appendChild(menu);
       menu.querySelectorAll("a").forEach(link => {
-        link.addEventListener("click", () => menu.remove());
+        link.addEventListener("click", (e) => {
+          menu.remove();
+          try {
+            const target = new URL(link.href, location.href);
+            if (target.pathname === location.pathname && target.hash) {
+              e.preventDefault();
+              if (location.hash !== target.hash) {
+                history.replaceState(null, "", location.pathname + location.search + target.hash);
+              }
+              window.dispatchEvent(new CustomEvent("dashu:hashtab", { detail: { hash: target.hash } }));
+            }
+          } catch (_) {}
+        });
       });
       document.addEventListener("click", (e) => {
         if (!btn.contains(e.target) && !menu.contains(e.target)) menu.remove();

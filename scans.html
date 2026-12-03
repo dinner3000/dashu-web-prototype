@@ -242,29 +242,42 @@
       const paneHoldings = document.getElementById("tab-pane-holdings");
       const paneDiag = document.getElementById("tab-pane-diagnostics");
 
-      function setTab(name) {
+      function setTab(name, updateHash = false) {
         [tabAdviceBtn, tabHoldingsBtn, tabDiagBtn].forEach(b => b.classList.remove("active"));
         [paneAdvice, paneHoldings, paneDiag].forEach(p => p.hidden = true);
 
+        let nextHash = "";
         if (name === "advice") {
           tabAdviceBtn.classList.add("active");
           paneAdvice.hidden = false;
         } else if (name === "holdings") {
           tabHoldingsBtn.classList.add("active");
           paneHoldings.hidden = false;
+          nextHash = "#holdings";
         } else {
           tabDiagBtn.classList.add("active");
           paneDiag.hidden = false;
+          nextHash = "#diagnostics";
+        }
+        if (updateHash && location.hash !== nextHash) {
+          history.replaceState(null, "", location.pathname + location.search + nextHash);
         }
       }
 
-      tabAdviceBtn.addEventListener("click", () => setTab("advice"));
-      tabHoldingsBtn.addEventListener("click", () => setTab("holdings"));
-      tabDiagBtn.addEventListener("click", () => setTab("diagnostics"));
+      tabAdviceBtn.addEventListener("click", () => setTab("advice", true));
+      tabHoldingsBtn.addEventListener("click", () => setTab("holdings", true));
+      tabDiagBtn.addEventListener("click", () => setTab("diagnostics", true));
 
-      // 支持 URL hash 锚点直接切换
-      if (location.hash === "#holdings") setTab("holdings");
-      else if (location.hash === "#diagnostics") setTab("diagnostics");
+      // 支持 URL hash 锚点直接切换与同页切换
+      function syncTabFromHash(event) {
+        const targetHash = event?.detail?.hash ?? location.hash;
+        if (targetHash === "#holdings") setTab("holdings");
+        else if (targetHash === "#diagnostics") setTab("diagnostics");
+        else setTab("advice");
+      }
+      syncTabFromHash();
+      window.addEventListener("hashchange", syncTabFromHash);
+      window.addEventListener("dashu:hashtab", syncTabFromHash);
 
       // 日期选择切换
       dateSelect.addEventListener("change", (e) => {
