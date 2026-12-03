@@ -588,18 +588,12 @@ def main():
             mob_page.wait_for_url("**/home.html*instance=inst-empty*")
             assert "模拟跟单" in mob_page.locator(".mobile-instance-pill").inner_text()
 
-            # 切回晨星实盘并验证抽屉菜单及配色方案切换
+            # 切回晨星实盘并验证已移除多余汉堡菜单与顶栏文字设计稿链接
             mob_page.locator(".mobile-instance-pill").click()
             mob_page.locator("[data-pick-instance='inst-morning']").click()
             mob_page.wait_for_url("**/home.html*instance=inst-morning*")
-            mob_page.locator(".mobile-menu-toggle").click()
-            assert "open" in (mob_page.locator(".mobile-menu-drawer").get_attribute("class") or "")
-            assert mob_page.locator("[data-drawer-theme]").count() == 4
-            mob_page.locator("[data-drawer-theme='crimson']").click()
-            assert mob_page.evaluate("document.documentElement.dataset.theme") == "crimson"
-            mob_page.locator("[data-drawer-theme='navy']").click()
-            assert mob_page.evaluate("document.documentElement.dataset.theme") == "navy"
-            mob_page.locator(".drawer-close").click()
+            assert mob_page.locator(".mobile-menu-toggle").count() == 0
+            assert mob_page.locator(".top-actions .text-link").count() == 0
 
             # scans.html: 移动卡片流 + 诊断 2x2 网格不压扁 (>=140px)
             mob_page.goto(BASE + "scans.html", wait_until="domcontentloaded")
