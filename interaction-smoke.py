@@ -18,6 +18,7 @@ if not BROWSER and Path("/Applications/Google Chrome.app/Contents/MacOS/Google C
 
 EXPECTED_PAGES = {
     "account.html",
+    "admin.html",
     "association.html",
     "design.html",
     "home.html",
@@ -35,7 +36,7 @@ def main():
     actual_pages = sorted(p.name for p in ROOT.glob("*.html"))
 
     if set(actual_pages) != EXPECTED_PAGES:
-        failures.append(f"Expected exact 9 HTML pages, found: {actual_pages}")
+        failures.append(f"Expected exact 11 HTML pages, found: {actual_pages}")
 
     with sync_playwright() as p:
         launch = {"headless": True}
@@ -544,6 +545,57 @@ def main():
         assert page.locator("#dashu-instance-params-modal-root").is_visible()
         page.locator("#btn-close-inst-params").click()
         assert not page.locator("#dashu-instance-params-modal-root").is_visible()
+
+        # (7) 数据更新与扫描分离、互斥、跨页进度持久化与统一系统管理页 (admin.html)
+        page.goto(BASE + "home.html?instance=inst-morning")
+        assert "07:30" in page.locator("#system-schedule-hint").inner_text()
+        assert "17:30" in page.locator("#system-schedule-hint").inner_text()
+
+        # 启动手动即时扫描，离开到 instances.html 再返回 home.html 验证进度不丢失
+        page.locator("#open-scan-dialog-btn").click()
+        page.locator("#scan-target-date").fill("2026-11-28")
+        page.locator("#confirm-scan-dialog-btn").click()
+        assert page.locator("#active-scan-progress-banner").is_visible()
+        page.goto(BASE + "instances.html")
+        page.goto(BASE + "home.html?instance=inst-morning")
+        assert page.locator("#active-scan-progress-banner").is_visible()
+
+        # 扫描运行中进入 admin.html 尝试触发数据更新，验证互斥拒绝
+        page.goto(BASE + "admin.html")
+        page.locator("#btn-trigger-data-update").click()
+        assert page.locator("#data-update-block-alert").is_visible()
+        assert "拒绝启动数据更新" in page.locator("#data-update-block-text").inner_text()
+
+        # 回到 home.html 完成扫描
+        page.goto(BASE + "home.html?instance=inst-morning")
+        page.locator("#btn-demo-finish-scan").click()
+        assert page.locator("#active-scan-progress-banner").count() == 0
+
+        # 在 admin.html 启动数据更新 -> 切回 home.html 验证全站置顶公告与按钮禁用 -> 回 admin.html 验证进度不丢失并完成
+        page.goto(BASE + "admin.html")
+        page.locator("#btn-trigger-data-update").click()
+        assert page.locator("#admin-data-update-progress").is_visible()
+        assert page.locator("#global-data-update-banner").is_visible()
+        page.goto(BASE + "home.html?instance=inst-morning")
+        assert page.locator("#global-data-update-banner").is_visible()
+        assert "暂停实盘扫描任务" in page.locator("#global-data-update-banner").inner_text()
+        assert page.locator("#open-scan-dialog-btn").is_disabled()
+        page.goto(BASE + "admin.html")
+        assert page.locator("#admin-data-update-progress").is_visible()
+        page.locator("#btn-demo-finish-data-update").click()
+        assert not page.locator("#admin-data-update-progress").is_visible()
+        assert not page.locator("#global-data-update-banner").is_visible()
+
+        # 验证 admin.html 任务队列与用户管理页签
+        page.locator("#tab-btn-tasks").click()
+        assert page.locator("#admin-tasks-tbody tr").count() >= 3
+        page.locator("#tab-btn-users").click()
+        assert page.locator("#admin-users-tbody tr").count() == 3
+        first_toggle = page.locator("#admin-users-tbody .btn-toggle-user-active:not([disabled])").first
+        first_toggle.click()
+        assert "已禁用" in page.locator("#admin-user-feedback").inner_text()
+        page.locator("#admin-users-tbody .btn-toggle-user-active:not([disabled])").first.click()
+        assert "已启用" in page.locator("#admin-user-feedback").inner_text()
 
         # 3. 移动端原生体验专项测试 (375×812 & 390×844)
         for vp in [{"width": 375, "height": 812}, {"width": 390, "height": 844}]:

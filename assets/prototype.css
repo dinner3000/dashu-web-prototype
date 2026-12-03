@@ -1465,3 +1465,75 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
   white-space: nowrap;
 }
 
+/* 全站置顶数据更新公告横幅 */
+.global-data-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 9px max(18px, calc((100vw - 1240px) / 2));
+  background: var(--gold-soft);
+  border-bottom: 1px solid #e6cfa3;
+  color: #6b470c;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.global-data-banner-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.global-data-pulse {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gold);
+  flex-shrink: 0;
+  animation: dashu-pulse 1.4s infinite ease-in-out;
+}
+
+@keyframes dashu-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.82); }
+}
+
+.global-data-marquee {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.schedule-hint-bar {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--blue-soft);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-progress-panel {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--green-soft);
+  border: 1px solid var(--line);
+}
+
+.admin-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+

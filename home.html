@@ -53,6 +53,7 @@
       <div>
         <h3 id="next-action-title">2026-11-27 扫描已完成，生成 5 笔交易建议</h3>
         <p id="next-action-desc">请核对券商实际成交，并上传交割单完成关联。</p>
+        <div class="schedule-hint-bar" id="system-schedule-hint"></div>
       </div>
       <div class="next-action-actions">
         <button type="button" class="button button-primary" id="open-scan-dialog-btn">手动触发扫描</button>
@@ -259,8 +260,15 @@
   <script src="assets/prototype.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
-      const { currentInstance, STRATEGIES, state, writeState, query } = window.DashuApp;
+      const { currentInstance, STRATEGIES, state, readState, writeState, query, SCAN_STAGES } = window.DashuApp;
       if (!currentInstance) return;
+
+      // 渲染系统只读计划时间提示
+      const schedHint = document.getElementById("system-schedule-hint");
+      if (schedHint) {
+        const sched = state.systemSchedule || {};
+        schedHint.textContent = `系统盘前自动扫描：每个交易日 ${sched.batchScanTime || "07:30"}（未归档实例自动纳入；停止每日扫描请归档实例） · 盘后数据更新窗口：${sched.dataLoopStart || "17:30"} – 次日 ${sched.dataLoopStop || "06:30"}`;
+      }
 
       // 渲染实例头部
       const titleEl = document.getElementById("instance-header-title");
@@ -497,32 +505,74 @@
 
       renderPlanBSvg();
 
-      // 任务横幅模拟（若 state.lastTask 存在则渲染）
+      // 任务横幅渲染（优先恢复持久化 activeScanTask，离开页面再返回进度不丢失）
       const bannerContainer = document.getElementById("task-banner-container");
-      if (state.lastTask) {
-        const t = state.lastTask;
-        bannerContainer.innerHTML = `
-          <div class="task-banner ${t.status === 'RUNNING' ? 'running' : t.status === 'BLOCKED' ? 'blocked' : 'completed'}">
-            <div>
-              <strong>${t.title} [${t.status === 'RUNNING' ? '处理中' : t.status === 'BLOCKED' ? '安全阻断' : '已完成'}]</strong>
-              <div class="task-steps">
-                <span class="${t.step >= 1 ? 'done' : ''}">1.数据检查</span>
-                <span class="${t.step >= 2 ? 'done' : ''}">2.行情核对</span>
-                <span class="${t.step >= 3 ? 'done' : ''}">3.策略计算</span>
-                <span class="${t.step >= 4 ? 'done' : ''}">4.生成建议</span>
+      function renderScanTaskBanner() {
+        const latest = readState();
+        const activeScan = latest.activeScanTask && latest.activeScanTask.instanceId === currentInstance.id
+          ? latest.activeScanTask
+          : null;
+        if (activeScan) {
+          const idx = Math.min(Math.max(Number(activeScan.stageIndex || 0), 0), SCAN_STAGES.length - 1);
+          const elapsed = activeScan.startedAt ? Math.max(1, Math.round((Date.now() - Number(activeScan.startedAt)) / 1000)) : 1;
+          bannerContainer.innerHTML = `
+            <div class="task-banner running" id="active-scan-progress-banner">
+              <div>
+                <strong>实盘扫描任务 · 目标交易日 ${activeScan.targetDate} [执行中 · 已用时 ${elapsed}s]</strong>
+                <div class="task-steps">
+                  ${SCAN_STAGES.map((label, i) => `<span class="${i <= idx ? "done" : ""}">${i + 1}.${label}</span>`).join("")}
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="button button-sm button-primary" id="btn-demo-finish-scan">演示：完成扫描</button>
               </div>
             </div>
-            <div>
-              <button type="button" class="button button-sm button-secondary" id="dismiss-task-btn">关闭提示</button>
+          `;
+          document.getElementById("btn-demo-finish-scan")?.addEventListener("click", () => {
+            const cur = readState();
+            cur.activeScanTask = null;
+            cur.lastTask = {
+              title: `实盘扫描任务 · 目标交易日 ${activeScan.targetDate}`,
+              status: "COMPLETED",
+              step: 4
+            };
+            writeState(cur);
+            state.activeScanTask = null;
+            state.lastTask = cur.lastTask;
+            renderScanTaskBanner();
+          });
+          return;
+        }
+        if (latest.lastTask) {
+          const t = latest.lastTask;
+          bannerContainer.innerHTML = `
+            <div class="task-banner ${t.status === 'RUNNING' ? 'running' : t.status === 'BLOCKED' ? 'blocked' : 'completed'}">
+              <div>
+                <strong>${t.title} [${t.status === 'RUNNING' ? '处理中' : t.status === 'BLOCKED' ? '安全阻断' : '已完成'}]</strong>
+                <div class="task-steps">
+                  <span class="${t.step >= 1 ? 'done' : ''}">1.核验账户</span>
+                  <span class="${t.step >= 2 ? 'done' : ''}">2.只读行情</span>
+                  <span class="${t.step >= 3 ? 'done' : ''}">3.策略计算</span>
+                  <span class="${t.step >= 4 ? 'done' : ''}">4.生成建议</span>
+                </div>
+              </div>
+              <div>
+                <button type="button" class="button button-sm button-secondary" id="dismiss-task-btn">关闭提示</button>
+              </div>
             </div>
-          </div>
-        `;
-        document.getElementById("dismiss-task-btn")?.addEventListener("click", () => {
-          state.lastTask = null;
-          writeState(state);
+          `;
+          document.getElementById("dismiss-task-btn")?.addEventListener("click", () => {
+            const cur = readState();
+            cur.lastTask = null;
+            writeState(cur);
+            state.lastTask = null;
+            bannerContainer.innerHTML = "";
+          });
+        } else {
           bannerContainer.innerHTML = "";
-        });
+        }
       }
+      renderScanTaskBanner();
 
       // 模态框逻辑
       const dialog = document.getElementById("scan-dialog");
@@ -537,7 +587,22 @@
       const overwriteInput = document.getElementById("overwrite-confirm-input");
       const confirmBtn = document.getElementById("confirm-scan-dialog-btn");
 
+      function syncScanButtonWithDataUpdate() {
+        const latest = readState();
+        if (!openBtn) return;
+        if (latest.activeDataUpdateTask) {
+          openBtn.disabled = true;
+          openBtn.textContent = "数据更新中 · 暂停扫描";
+        } else {
+          openBtn.disabled = false;
+          openBtn.textContent = "手动触发扫描";
+        }
+      }
+      syncScanButtonWithDataUpdate();
+      window.addEventListener("dashu:dataupdatechange", syncScanButtonWithDataUpdate);
+
       openBtn?.addEventListener("click", () => {
+        if (readState().activeDataUpdateTask) return;
         dialog.showModal();
         checkScanDate();
       });
@@ -591,15 +656,28 @@
           }
         }
 
-        // 模拟提交任务
-        state.lastTask = {
-          title: `实盘扫描任务 · 目标交易日 ${val}`,
-          status: "RUNNING",
-          step: 2
+        if (readState().activeDataUpdateTask) {
+          blockBox.hidden = false;
+          blockText.textContent = "系统正在更新行情与缓存数据，暂停启动扫描任务。";
+          return;
+        }
+
+        // 模拟提交持久化任务（离开页面再返回不丢失）
+        const latest = readState();
+        latest.activeScanTask = {
+          taskId: "scan-" + Date.now().toString(36),
+          instanceId: currentInstance.id,
+          instanceName: currentInstance.name,
+          targetDate: val,
+          stageIndex: 1,
+          startedAt: Date.now()
         };
-        writeState(state);
+        latest.lastTask = null;
+        writeState(latest);
+        state.activeScanTask = latest.activeScanTask;
+        state.lastTask = null;
         dialog.close();
-        location.reload();
+        renderScanTaskBanner();
       });
 
       // 组合净值曲线渲染与按需增量续跑交互

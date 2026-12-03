@@ -47,6 +47,9 @@
       </div>
     </div>
 
+    <!-- 活动扫描进度提示 -->
+    <div id="scans-active-task-banner"></div>
+
     <!-- 三大视图页签 -->
     <div class="view-tabs" role="tablist">
       <button type="button" class="active" id="tab-btn-advice" role="tab" aria-selected="true" aria-controls="tab-pane-advice">今日交易建议 (<span id="count-advice">5</span>)</button>
@@ -468,6 +471,17 @@
       document.getElementById("filter-advice-direction").addEventListener("change", renderScanData);
       document.getElementById("search-advice-keyword").addEventListener("input", renderScanData);
       document.getElementById("filter-holdings-category").addEventListener("change", renderScanData);
+
+      const scanTaskBanner = document.getElementById("scans-active-task-banner");
+      const activeScan = window.DashuApp.readState().activeScanTask;
+      if (scanTaskBanner && activeScan && activeScan.instanceId === currentInstance.id) {
+        scanTaskBanner.innerHTML = `
+          <div class="task-banner running">
+            <div><strong>当前实例正在执行实盘扫描（目标日 ${activeScan.targetDate}）</strong></div>
+            <a class="button button-sm button-secondary" href="home.html">前往工作台查看进度 →</a>
+          </div>
+        `;
+      }
 
       renderScanData();
     });

@@ -636,19 +636,69 @@
     }
   ];
 
+  const DATA_UPDATE_STAGES = [
+    "校验交易日历与发布游标",
+    "追补核心与执行原始行情 (Raw)",
+    "刷新派生分析缓存 (Cache)",
+    "核验内容身份与发布就绪"
+  ];
+
+  const SCAN_STAGES = [
+    "核验账户快照与政策",
+    "只读校验已发布行情与缓存",
+    "执行大数策略信号计算",
+    "生成交易建议与归档报告"
+  ];
+
+  const DEFAULT_SYSTEM_SCHEDULE = {
+    dataLoopEnabled: true,
+    dataLoopStart: "17:30",
+    dataLoopIntervalMin: 60,
+    dataLoopStop: "06:30",
+    preopenRecheck: "05:30",
+    batchScanEnabled: true,
+    batchScanTime: "07:30"
+  };
+
+  const DEFAULT_ADMIN_USERS = [
+    { id: 1, email: "admin@dashu.local", isStaff: true, instanceCount: 1, joinedDate: "2026-06-01", active: true },
+    { id: 2, email: "user1@test.com", isStaff: false, instanceCount: 2, joinedDate: "2026-07-14", active: true },
+    { id: 3, email: "user2@test.com", isStaff: false, instanceCount: 1, joinedDate: "2026-09-10", active: true }
+  ];
+
+  const DEFAULT_ADMIN_TASK_HISTORY = [
+    { taskId: "task-20261202-batch", kind: "全站批量扫描", trigger: "定时 07:30", target: "全部未归档实例 (2)", stageLabel: "已完成 · 2 成功 / 0 失败", duration: "18s", status: "COMPLETED", createdAt: "2026-12-02 07:30" },
+    { taskId: "task-20261201-data", kind: "全局数据更新", trigger: "盘后循环 21:30", target: "Raw + Cache", stageLabel: "已完成 · 补齐分红公告", duration: "14s", status: "COMPLETED", createdAt: "2026-12-01 21:30" },
+    { taskId: "task-20261201-scan", kind: "单实例即时扫描", trigger: "手动触发", target: "晨星实盘 (rc-v2)", stageLabel: "已完成 · 生成 5 笔建议", duration: "9s", status: "COMPLETED", createdAt: "2026-12-01 18:12" }
+  ];
+
   function readState() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(stateKey));
-      if (saved && saved.instances) return saved;
-    } catch (_) {}
-    return {
+    let base = {
       activeInstanceId: "inst-morning",
       instances: DEFAULT_INSTANCES,
       accounts: DEFAULT_ACCOUNTS,
       onboarding: null,
       lastTask: null,
-      demoBlockedMode: false
+      demoBlockedMode: false,
+      systemSchedule: { ...DEFAULT_SYSTEM_SCHEDULE },
+      activeDataUpdateTask: null,
+      activeScanTask: null,
+      adminUsers: DEFAULT_ADMIN_USERS.map(u => ({ ...u })),
+      adminTaskHistory: DEFAULT_ADMIN_TASK_HISTORY.map(t => ({ ...t }))
     };
+    try {
+      const saved = JSON.parse(localStorage.getItem(stateKey));
+      if (saved && saved.instances) {
+        base = {
+          ...base,
+          ...saved,
+          systemSchedule: { ...DEFAULT_SYSTEM_SCHEDULE, ...(saved.systemSchedule || {}) },
+          adminUsers: Array.isArray(saved.adminUsers) && saved.adminUsers.length ? saved.adminUsers : base.adminUsers,
+          adminTaskHistory: Array.isArray(saved.adminTaskHistory) ? saved.adminTaskHistory : base.adminTaskHistory
+        };
+      }
+    } catch (_) {}
+    return base;
   }
 
   function writeState(st) {
@@ -827,6 +877,7 @@
         </div>
         <a href="account.html?style=${style}">账户与安全</a>
         <a href="instances.html?style=${style}#accounts">资金账号</a>
+        <a href="admin.html?style=${style}" id="menu-link-admin">系统管理 <small style="opacity:.75;">(管理员)</small></a>
         <a href="design.html?style=${style}">文字设计稿</a>
         <a href="login.html?style=${style}">退出演示</a>
       `;
@@ -958,11 +1009,56 @@
     });
   }
 
+  // 全站置顶数据更新公告条
+  let globalBannerEl = null;
+  if (!["login.html", "register.html", "index.html"].includes(currentPage)) {
+    const topbarEl = document.querySelector("header.topbar");
+    if (topbarEl) {
+      globalBannerEl = document.createElement("div");
+      globalBannerEl.id = "global-data-update-banner";
+      globalBannerEl.className = "global-data-banner";
+      globalBannerEl.hidden = true;
+      topbarEl.insertAdjacentElement("afterend", globalBannerEl);
+    }
+  }
+
+  function renderGlobalDataUpdateBanner() {
+    const latest = readState();
+    state.activeDataUpdateTask = latest.activeDataUpdateTask || null;
+    if (globalBannerEl) {
+      const task = state.activeDataUpdateTask;
+      if (!task) {
+        globalBannerEl.hidden = true;
+        globalBannerEl.innerHTML = "";
+      } else {
+        const idx = Math.min(Math.max(Number(task.stageIndex || 0), 0), DATA_UPDATE_STAGES.length - 1);
+        const stageText = DATA_UPDATE_STAGES[idx];
+        const elapsed = task.startedAt ? Math.max(1, Math.round((Date.now() - Number(task.startedAt)) / 1000)) : 1;
+        globalBannerEl.hidden = false;
+        globalBannerEl.innerHTML = `
+          <div class="global-data-banner-main">
+            <span class="global-data-pulse" aria-hidden="true"></span>
+            <div class="global-data-marquee">
+              <strong>系统公告：</strong>正在执行全局行情与缓存更新（阶段 ${idx + 1}/4：${stageText} · 已用时 ${elapsed}s）—— <strong>数据更新期间全站暂停实盘扫描任务</strong>
+            </div>
+          </div>
+          <a href="admin.html?style=${style}#schedule" class="button button-sm button-secondary">查看更新进度 →</a>
+        `;
+      }
+    }
+    window.dispatchEvent(new CustomEvent("dashu:dataupdatechange", { detail: { active: Boolean(state.activeDataUpdateTask), task: state.activeDataUpdateTask } }));
+  }
+
+  renderGlobalDataUpdateBanner();
+
   // 导出全局命名空间供具体页面驱动使用
   window.DashuApp = {
     STRATEGIES,
     PRESET_PARAM_DEFAULTS,
     STRATEGY_PARAM_META,
+    DATA_UPDATE_STAGES,
+    SCAN_STAGES,
+    renderGlobalDataUpdateBanner,
     formatParamValue,
     computeParamDiffs,
     openInstanceParamsModal,

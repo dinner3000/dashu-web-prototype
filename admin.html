@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="zh-CN" data-style="dense">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>系统管理 · 大数投资</title>
+  <link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body>
+  <div class="global-stylebar">
+    <strong>配色方案</strong>
+    <button type="button" class="theme-switch-btn" data-theme-option="navy" aria-current="page"><span class="theme-dot dot-navy"></span>投行深蓝</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="crimson"><span class="theme-dot dot-crimson"></span>朱红鎏金</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="slate"><span class="theme-dot dot-slate"></span>黑金雅致</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="emerald"><span class="theme-dot dot-emerald"></span>经典墨绿</button>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="home.html">
+      <span class="brand-mark">D</span>
+      <span>大数<span class="brand-light">投资</span><small>策略工作台</small></span>
+    </a>
+    <nav class="desktop-nav" aria-label="主导航">
+      <a href="home.html">今日工作台</a>
+      <a href="scans.html">扫描与持仓</a>
+      <a href="association.html">账单与关联</a>
+      <a href="instances.html">实例与策略</a>
+    </nav>
+    <div class="top-actions">
+      <button type="button" class="avatar" aria-label="管理员 admin@dashu.local">A</button>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">SYSTEM ADMINISTRATION &amp; SCHEDULER</p>
+        <h1>系统管理</h1>
+        <p class="lede">统一管理全站行情数据更新、盘前批量扫描调度、任务队列监控与用户账号。</p>
+      </div>
+      <div>
+        <a class="button button-secondary" href="home.html">返回工作台</a>
+      </div>
+    </div>
+
+    <!-- 管理员三大页签 -->
+    <div class="view-tabs" role="tablist">
+      <button type="button" class="active" id="tab-btn-schedule" role="tab" aria-selected="true" aria-controls="tab-pane-schedule">数据更新与计划调度</button>
+      <button type="button" id="tab-btn-tasks" role="tab" aria-selected="false" aria-controls="tab-pane-tasks">任务队列与执行记录 (<span id="admin-tasks-count">3</span>)</button>
+      <button type="button" id="tab-btn-users" role="tab" aria-selected="false" aria-controls="tab-pane-users">用户管理 (<span id="admin-users-count">3</span>)</button>
+    </div>
+
+    <!-- 页签 1：数据更新与计划调度 -->
+    <section id="tab-pane-schedule" role="tabpanel" aria-labelledby="tab-btn-schedule">
+      <!-- 卡片 A：全局行情与缓存底座 -->
+      <section class="card-panel" aria-labelledby="admin-market-heading">
+        <div class="card-panel-header">
+          <div>
+            <h2 id="admin-market-heading">全局行情与缓存底座（即时数据更新）</h2>
+            <p>全站共享唯一一份 Raw 与 Cache；更新期间将锁定写入并全站公告暂停所有实盘扫描任务。</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="button button-primary" id="btn-trigger-data-update">立即更新行情与缓存</button>
+          </div>
+        </div>
+
+        <div class="preview-summary-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));">
+          <div class="preview-summary-card">
+            <small>最新已就绪交易日</small>
+            <strong id="admin-latest-market-date">2026-12-02</strong>
+          </div>
+          <div class="preview-summary-card">
+            <small>Raw 行情覆盖</small>
+            <strong>READY · 截至 2026-12-02</strong>
+          </div>
+          <div class="preview-summary-card">
+            <small>Cache 分析库</small>
+            <strong>PUBLISHED · 8,776 交易日</strong>
+          </div>
+          <div class="preview-summary-card">
+            <small>Tushare 凭据</small>
+            <strong>tushare.token 已就绪</strong>
+          </div>
+        </div>
+
+        <div id="data-update-block-alert" class="callout callout-danger" hidden style="margin-top:14px;">
+          <span class="callout-icon">✕</span>
+          <div id="data-update-block-text"></div>
+        </div>
+
+        <div id="admin-data-update-progress" class="admin-progress-panel" hidden>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div>
+              <strong id="admin-data-update-title">全局行情与缓存更新任务执行中</strong>
+              <div id="admin-data-update-meta" style="font-size:12px;color:var(--muted);margin-top:2px;"></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="button button-sm button-secondary" id="btn-demo-advance-data-update">演示：推进阶段</button>
+              <button type="button" class="button button-sm button-primary" id="btn-demo-finish-data-update">演示：完成本次更新</button>
+            </div>
+          </div>
+          <div class="task-steps" id="admin-data-update-steps" style="margin-top:10px;"></div>
+        </div>
+      </section>
+
+      <!-- 卡片 B：收盘后循环数据更新计划 -->
+      <section class="card-panel" aria-labelledby="admin-data-loop-heading">
+        <div class="card-panel-header">
+          <div>
+            <h2 id="admin-data-loop-heading">收盘后循环数据更新计划</h2>
+            <p>交易日收盘后自动循环追补 Raw 与刷新 Cache，直至下一交易日开盘前 3 小时封窗；周末白天休眠。</p>
+          </div>
+          <span class="badge badge-ready" id="badge-data-loop-status">已启用</span>
+        </div>
+
+        <div class="callout" style="margin-bottom:14px;">
+          <span class="callout-icon">i</span>
+          <div>
+            <strong>Tushare 接口更新时间依据：</strong>
+            <code>daily</code> / <code>daily_basic</code> 交易日 15:00–17:00 入库，<code>dividend</code> 每日 20:00–21:00 更新，<code>suspend_d</code> / <code>namechange</code> 随晚间公告更新；<code>adj_factor</code> 与 <code>stk_limit</code> 盘前 09:00–09:20 入库。建议 <strong>17:30</strong> 启动、每 <strong>60</strong> 分钟循环至次日 <strong>06:30</strong> 封窗。
+          </div>
+        </div>
+
+        <form id="form-data-loop-schedule" novalidate>
+          <div class="admin-form-grid">
+            <div class="form-group">
+              <label for="cfg-data-loop-enabled">计划总开关</label>
+              <select id="cfg-data-loop-enabled">
+                <option value="true">启用（推荐）</option>
+                <option value="false">暂停循环更新</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="cfg-data-loop-start">盘后启动时间</label>
+              <input type="time" id="cfg-data-loop-start" value="17:30" required>
+            </div>
+            <div class="form-group">
+              <label for="cfg-data-loop-interval">循环间隔（分钟）</label>
+              <input type="number" id="cfg-data-loop-interval" min="5" max="720" value="60" required>
+            </div>
+            <div class="form-group">
+              <label for="cfg-data-loop-stop">盘前封窗时间（开盘前 3h）</label>
+              <input type="time" id="cfg-data-loop-stop" value="06:30" required>
+            </div>
+            <div class="form-group">
+              <label for="cfg-preopen-recheck">跨休市盘前兜底时间</label>
+              <input type="time" id="cfg-preopen-recheck" value="05:30" required>
+            </div>
+          </div>
+
+          <div id="data-loop-feedback" class="callout callout-success" hidden style="margin-top:10px;">
+            <span class="callout-icon">✓</span>
+            <div id="data-loop-feedback-text"></div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <button type="submit" class="button button-primary" id="btn-save-data-loop">保存数据更新计划</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 卡片 C：开盘前实盘实例批量扫描计划 -->
+      <section class="card-panel" aria-labelledby="admin-batch-scan-heading">
+        <div class="card-panel-header">
+          <div>
+            <h2 id="admin-batch-scan-heading">开盘前实盘实例批量扫描计划</h2>
+            <p>每个交易日开盘前 2 小时自动批量扫描全站所有未归档实例（纯只读消费已发布 Raw/Cache，不触发外部下载）。</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <span class="badge badge-ready" id="badge-batch-scan-status">已启用</span>
+            <button type="button" class="button button-secondary" id="btn-trigger-batch-scan">手动触发全站批量扫描</button>
+          </div>
+        </div>
+
+        <div id="batch-scan-feedback" class="callout" hidden style="margin-bottom:12px;">
+          <span class="callout-icon">i</span>
+          <div id="batch-scan-feedback-text"></div>
+        </div>
+
+        <form id="form-batch-scan-schedule" novalidate>
+          <div class="admin-form-grid" style="max-width:540px;">
+            <div class="form-group">
+              <label for="cfg-batch-scan-enabled">批量扫描总开关</label>
+              <select id="cfg-batch-scan-enabled">
+                <option value="true">启用（交易日自动执行）</option>
+                <option value="false">暂停自动批扫</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="cfg-batch-scan-time">交易日执行时间（开盘前 2h）</label>
+              <input type="time" id="cfg-batch-scan-time" value="07:30" required>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <button type="submit" class="button button-primary" id="btn-save-batch-scan">保存批量扫描计划</button>
+          </div>
+        </form>
+      </section>
+    </section>
+
+    <!-- 页签 2：任务队列与执行记录 -->
+    <section id="tab-pane-tasks" class="card-panel" role="tabpanel" aria-labelledby="tab-btn-tasks" hidden>
+      <div class="card-panel-header">
+        <div>
+          <h2>全站任务队列与执行记录</h2>
+          <p>实时展示全站数据更新、批量扫描与单实例即时扫描任务状态。</p>
+        </div>
+      </div>
+      <div class="table-wrap desktop-only-table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">任务类型</th>
+              <th scope="col">触发方式</th>
+              <th scope="col">目标对象</th>
+              <th scope="col">当前阶段 / 摘要</th>
+              <th scope="col">时间 / 耗时</th>
+              <th scope="col">状态</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody id="admin-tasks-tbody"></tbody>
+        </table>
+      </div>
+      <div id="admin-tasks-mobile" class="mobile-card-list"></div>
+    </section>
+
+    <!-- 页签 3：用户管理 -->
+    <section id="tab-pane-users" class="card-panel" role="tabpanel" aria-labelledby="tab-btn-users" hidden>
+      <div class="card-panel-header">
+        <div>
+          <h2>系统用户管理</h2>
+          <p>查看注册用户、关联实盘实例数，支持账号启用/禁用与密码重置（不提供代改用户账本后门）。</p>
+        </div>
+      </div>
+
+      <div id="admin-user-feedback" class="callout callout-success" hidden style="margin-bottom:14px;">
+        <span class="callout-icon">✓</span>
+        <div id="admin-user-feedback-text"></div>
+      </div>
+
+      <div class="table-wrap desktop-only-table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">登录邮箱</th>
+              <th scope="col">角色</th>
+              <th scope="col">关联实例</th>
+              <th scope="col">注册日期</th>
+              <th scope="col">账号状态</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody id="admin-users-tbody"></tbody>
+        </table>
+      </div>
+      <div id="admin-users-mobile" class="mobile-card-list"></div>
+    </section>
+
+    <!-- 弹窗：管理员重置用户密码 -->
+    <dialog class="modal-sheet" id="admin-reset-pwd-dialog" aria-labelledby="reset-pwd-title">
+      <div class="modal-header-row">
+        <div>
+          <h2 id="reset-pwd-title">重置用户登录密码</h2>
+          <p id="reset-pwd-subtitle">目标用户：—</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="close-reset-pwd-btn" aria-label="关闭">✕</button>
+      </div>
+      <form id="admin-reset-pwd-form" novalidate>
+        <div class="form-group">
+          <label for="admin-new-password">新密码（至少 8 位）</label>
+          <input type="password" id="admin-new-password" minlength="8" required placeholder="输入新登录密码">
+        </div>
+        <div id="admin-reset-pwd-error" class="callout callout-danger" hidden style="margin-bottom:12px;">
+          <span class="callout-icon">✕</span>
+          <div id="admin-reset-pwd-error-text"></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="button button-secondary" id="cancel-reset-pwd-btn">取消</button>
+          <button type="submit" class="button button-primary" id="confirm-reset-pwd-btn">确认重置</button>
+        </div>
+      </form>
+    </dialog>
+
+    <footer class="prototype-footer">
+      <span>大数投资 静态交互原型 · 系统管理工作台</span>
+      <div>
+        <a href="design.html#admin">文字设计稿</a> ·
+        <button type="button" data-reset-demo>重置演示数据</button>
+      </div>
+    </footer>
+  </main>
+
+  <script src="assets/prototype.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const {
+        state,
+        readState,
+        writeState,
+        DATA_UPDATE_STAGES,
+        renderGlobalDataUpdateBanner
+      } = window.DashuApp;
+
+      // 页签切换（支持 #schedule / #tasks / #users）
+      const tabMap = {
+        schedule: { btn: document.getElementById("tab-btn-schedule"), pane: document.getElementById("tab-pane-schedule") },
+        tasks: { btn: document.getElementById("tab-btn-tasks"), pane: document.getElementById("tab-pane-tasks") },
+        users: { btn: document.getElementById("tab-btn-users"), pane: document.getElementById("tab-pane-users") }
+      };
+
+      function switchTab(key) {
+        const targetKey = tabMap[key] ? key : "schedule";
+        Object.entries(tabMap).forEach(([k, pair]) => {
+          const active = k === targetKey;
+          pair.btn.classList.toggle("active", active);
+          pair.btn.setAttribute("aria-selected", active ? "true" : "false");
+          pair.pane.hidden = !active;
+        });
+      }
+
+      Object.keys(tabMap).forEach(k => {
+        tabMap[k].btn.addEventListener("click", () => {
+          history.replaceState(null, "", location.pathname + location.search + "#" + k);
+          switchTab(k);
+        });
+      });
+
+      window.addEventListener("hashchange", () => switchTab(location.hash.replace("#", "")));
+      window.addEventListener("dashu:hashtab", (e) => switchTab(String(e.detail?.hash || "").replace("#", "")));
+      switchTab(location.hash.replace("#", ""));
+
+      // 渲染数据更新进度面板（支持离开再返回恢复）
+      const triggerDataBtn = document.getElementById("btn-trigger-data-update");
+      const blockAlert = document.getElementById("data-update-block-alert");
+      const blockText = document.getElementById("data-update-block-text");
+      const progressPanel = document.getElementById("admin-data-update-progress");
+      const progressMeta = document.getElementById("admin-data-update-meta");
+      const progressSteps = document.getElementById("admin-data-update-steps");
+
+      function renderDataUpdateProgress() {
+        const latest = readState();
+        const task = latest.activeDataUpdateTask;
+        if (!task) {
+          progressPanel.hidden = true;
+          triggerDataBtn.disabled = false;
+          triggerDataBtn.textContent = "立即更新行情与缓存";
+          return;
+        }
+        const idx = Math.min(Math.max(Number(task.stageIndex || 0), 0), DATA_UPDATE_STAGES.length - 1);
+        const elapsed = task.startedAt ? Math.max(1, Math.round((Date.now() - Number(task.startedAt)) / 1000)) : 1;
+        progressPanel.hidden = false;
+        triggerDataBtn.disabled = true;
+        triggerDataBtn.textContent = "数据更新执行中...";
+        progressMeta.textContent = `任务 ${task.taskId} · 触发方式：${task.trigger === "manual" ? "管理员手动" : "定时循环"} · 阶段 ${idx + 1}/4 · 已用时 ${elapsed}s`;
+        progressSteps.innerHTML = DATA_UPDATE_STAGES.map((label, i) => `
+          <span class="${i <= idx ? "done" : ""}">${i + 1}.${label}</span>
+        `).join("");
+      }
+
+      triggerDataBtn.addEventListener("click", () => {
+        const latest = readState();
+        blockAlert.hidden = true;
+        if (latest.activeScanTask) {
+          blockAlert.hidden = false;
+          blockText.textContent = `拒绝启动数据更新：当前实例「${latest.activeScanTask.instanceName}」正在执行实盘扫描任务，请等待扫描结束后再试。`;
+          return;
+        }
+        if (latest.activeDataUpdateTask) return;
+        latest.activeDataUpdateTask = {
+          taskId: "data-" + Date.now().toString(36),
+          trigger: "manual",
+          stageIndex: 1,
+          startedAt: Date.now()
+        };
+        writeState(latest);
+        state.activeDataUpdateTask = latest.activeDataUpdateTask;
+        renderDataUpdateProgress();
+        renderGlobalDataUpdateBanner();
+        renderTasks();
+      });
+
+      document.getElementById("btn-demo-advance-data-update").addEventListener("click", () => {
+        const latest = readState();
+        if (!latest.activeDataUpdateTask) return;
+        latest.activeDataUpdateTask.stageIndex = Math.min(DATA_UPDATE_STAGES.length - 1, Number(latest.activeDataUpdateTask.stageIndex || 0) + 1);
+        writeState(latest);
+        renderDataUpdateProgress();
+        renderGlobalDataUpdateBanner();
+        renderTasks();
+      });
+
+      document.getElementById("btn-demo-finish-data-update").addEventListener("click", () => {
+        const latest = readState();
+        if (!latest.activeDataUpdateTask) return;
+        const doneTask = latest.activeDataUpdateTask;
+        latest.adminTaskHistory.unshift({
+          taskId: doneTask.taskId,
+          kind: "全局数据更新",
+          trigger: "管理员手动",
+          target: "Raw + Cache",
+          stageLabel: "已完成 · 核验通过",
+          duration: "12s",
+          status: "COMPLETED",
+          createdAt: "刚刚"
+        });
+        latest.activeDataUpdateTask = null;
+        writeState(latest);
+        state.activeDataUpdateTask = null;
+        renderDataUpdateProgress();
+        renderGlobalDataUpdateBanner();
+        renderTasks();
+      });
+
+      // 初始化调度表单
+      const cfg = state.systemSchedule || {};
+      const elLoopEnabled = document.getElementById("cfg-data-loop-enabled");
+      const elLoopStart = document.getElementById("cfg-data-loop-start");
+      const elLoopInterval = document.getElementById("cfg-data-loop-interval");
+      const elLoopStop = document.getElementById("cfg-data-loop-stop");
+      const elPreopen = document.getElementById("cfg-preopen-recheck");
+      const elBatchEnabled = document.getElementById("cfg-batch-scan-enabled");
+      const elBatchTime = document.getElementById("cfg-batch-scan-time");
+
+      elLoopEnabled.value = String(cfg.dataLoopEnabled !== false);
+      elLoopStart.value = cfg.dataLoopStart || "17:30";
+      elLoopInterval.value = String(cfg.dataLoopIntervalMin || 60);
+      elLoopStop.value = cfg.dataLoopStop || "06:30";
+      elPreopen.value = cfg.preopenRecheck || "05:30";
+      elBatchEnabled.value = String(cfg.batchScanEnabled !== false);
+      elBatchTime.value = cfg.batchScanTime || "07:30";
+
+      function syncScheduleBadges() {
+        const b1 = document.getElementById("badge-data-loop-status");
+        const on1 = elLoopEnabled.value === "true";
+        b1.className = "badge " + (on1 ? "badge-ready" : "badge-gray");
+        b1.textContent = on1 ? "已启用" : "已暂停";
+
+        const b2 = document.getElementById("badge-batch-scan-status");
+        const on2 = elBatchEnabled.value === "true";
+        b2.className = "badge " + (on2 ? "badge-ready" : "badge-gray");
+        b2.textContent = on2 ? "已启用" : "已暂停";
+      }
+      syncScheduleBadges();
+
+      document.getElementById("form-data-loop-schedule").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const latest = readState();
+        latest.systemSchedule = {
+          ...latest.systemSchedule,
+          dataLoopEnabled: elLoopEnabled.value === "true",
+          dataLoopStart: elLoopStart.value || "17:30",
+          dataLoopIntervalMin: Number(elLoopInterval.value || 60),
+          dataLoopStop: elLoopStop.value || "06:30",
+          preopenRecheck: elPreopen.value || "05:30"
+        };
+        writeState(latest);
+        syncScheduleBadges();
+        const fb = document.getElementById("data-loop-feedback");
+        fb.hidden = false;
+        document.getElementById("data-loop-feedback-text").textContent =
+          `已保存数据更新计划：${latest.systemSchedule.dataLoopEnabled ? "启用" : "暂停"} · ${latest.systemSchedule.dataLoopStart} 起每 ${latest.systemSchedule.dataLoopIntervalMin} 分钟循环至 ${latest.systemSchedule.dataLoopStop}。`;
+      });
+
+      document.getElementById("form-batch-scan-schedule").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const latest = readState();
+        latest.systemSchedule = {
+          ...latest.systemSchedule,
+          batchScanEnabled: elBatchEnabled.value === "true",
+          batchScanTime: elBatchTime.value || "07:30"
+        };
+        writeState(latest);
+        syncScheduleBadges();
+        const fb = document.getElementById("batch-scan-feedback");
+        fb.hidden = false;
+        fb.className = "callout callout-success";
+        fb.querySelector(".callout-icon").textContent = "✓";
+        document.getElementById("batch-scan-feedback-text").textContent =
+          `已保存批量扫描计划：${latest.systemSchedule.batchScanEnabled ? "每个交易日 " + latest.systemSchedule.batchScanTime + " 自动扫描全站未归档实例" : "已暂停自动批扫"}。`;
+      });
+
+      document.getElementById("btn-trigger-batch-scan").addEventListener("click", () => {
+        const latest = readState();
+        const fb = document.getElementById("batch-scan-feedback");
+        fb.hidden = false;
+        if (latest.activeDataUpdateTask) {
+          fb.className = "callout callout-danger";
+          fb.querySelector(".callout-icon").textContent = "✕";
+          document.getElementById("batch-scan-feedback-text").textContent =
+            "拒绝启动全站批量扫描：系统正在执行行情与缓存数据更新，请等待更新完成后再试。";
+          return;
+        }
+        latest.adminTaskHistory.unshift({
+          taskId: "batch-" + Date.now().toString(36),
+          kind: "全站批量扫描",
+          trigger: "管理员手动",
+          target: "全部未归档实例 (2)",
+          stageLabel: "已完成 · 2 成功 / 0 失败",
+          duration: "11s",
+          status: "COMPLETED",
+          createdAt: "刚刚"
+        });
+        writeState(latest);
+        fb.className = "callout callout-success";
+        fb.querySelector(".callout-icon").textContent = "✓";
+        document.getElementById("batch-scan-feedback-text").textContent =
+          "已触发全站批量只读扫描：2 个未归档实例已全部扫描完成。";
+        renderTasks();
+      });
+
+      // 渲染任务队列与历史
+      function renderTasks() {
+        const latest = readState();
+        const rows = [];
+        if (latest.activeDataUpdateTask) {
+          const t = latest.activeDataUpdateTask;
+          rows.push({
+            taskId: t.taskId,
+            kind: "全局数据更新",
+            trigger: t.trigger === "manual" ? "管理员手动" : "定时循环",
+            target: "Raw + Cache",
+            stageLabel: `阶段 ${Number(t.stageIndex || 0) + 1}/4：${DATA_UPDATE_STAGES[Number(t.stageIndex || 0)]}`,
+            duration: "执行中",
+            status: "RUNNING",
+            createdAt: "进行中"
+          });
+        }
+        if (latest.activeScanTask) {
+          const s = latest.activeScanTask;
+          rows.push({
+            taskId: s.taskId,
+            kind: "单实例即时扫描",
+            trigger: "用户手动",
+            target: s.instanceName,
+            stageLabel: `阶段 ${Number(s.stageIndex || 0) + 1}/4`,
+            duration: "执行中",
+            status: "RUNNING",
+            createdAt: "进行中"
+          });
+        }
+        (latest.adminTaskHistory || []).forEach(item => rows.push(item));
+        document.getElementById("admin-tasks-count").textContent = String(rows.length);
+
+        const tbody = document.getElementById("admin-tasks-tbody");
+        tbody.innerHTML = rows.map(r => `
+          <tr>
+            <td><strong>${r.kind}</strong></td>
+            <td>${r.trigger}</td>
+            <td>${r.target}</td>
+            <td>${r.stageLabel}</td>
+            <td>${r.createdAt} · ${r.duration}</td>
+            <td><span class="badge ${r.status === "RUNNING" ? "badge-warn" : "badge-ready"}">${r.status === "RUNNING" ? "执行中" : "已完成"}</span></td>
+            <td>${r.status === "RUNNING" ? '<span style="color:var(--muted);font-size:12px;">执行中</span>' : '<span style="color:var(--muted);font-size:12px;">—</span>'}</td>
+          </tr>
+        `).join("");
+
+        const mob = document.getElementById("admin-tasks-mobile");
+        mob.innerHTML = rows.map(r => `
+          <article class="m-card">
+            <div class="m-card-head">
+              <strong>${r.kind}</strong>
+              <span class="badge ${r.status === "RUNNING" ? "badge-warn" : "badge-ready"}">${r.status === "RUNNING" ? "执行中" : "已完成"}</span>
+            </div>
+            <div class="m-card-row"><span>目标</span><strong>${r.target}</strong></div>
+            <div class="m-card-row"><span>阶段</span><strong>${r.stageLabel}</strong></div>
+            <div class="m-card-row"><span>触发 / 时间</span><strong>${r.trigger} · ${r.createdAt}</strong></div>
+          </article>
+        `).join("");
+      }
+
+      // 渲染用户管理
+      const resetDialog = document.getElementById("admin-reset-pwd-dialog");
+      const resetPwdInput = document.getElementById("admin-new-password");
+      const resetPwdErr = document.getElementById("admin-reset-pwd-error");
+      const resetPwdErrText = document.getElementById("admin-reset-pwd-error-text");
+      let resetTargetUserId = null;
+
+      function showUserFeedback(msg) {
+        const box = document.getElementById("admin-user-feedback");
+        box.hidden = false;
+        document.getElementById("admin-user-feedback-text").textContent = msg;
+      }
+
+      function renderUsers() {
+        const latest = readState();
+        const users = latest.adminUsers || [];
+        document.getElementById("admin-users-count").textContent = String(users.length);
+
+        const tbody = document.getElementById("admin-users-tbody");
+        tbody.innerHTML = users.map(u => `
+          <tr data-user-id="${u.id}">
+            <td><strong>${u.email}</strong></td>
+            <td><span class="badge ${u.isStaff ? "badge-strat" : "badge-gray"}">${u.isStaff ? "系统管理员" : "一般用户"}</span></td>
+            <td>${u.instanceCount} 个</td>
+            <td>${u.joinedDate}</td>
+            <td><span class="badge ${u.active ? "badge-ready" : "badge-danger"}">${u.active ? "正常" : "已禁用"}</span></td>
+            <td>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="button button-sm button-secondary btn-toggle-user-active" data-user-id="${u.id}" ${u.isStaff ? "disabled title='不能禁用当前管理员'" : ""}>${u.active ? "禁用账号" : "启用账号"}</button>
+                <button type="button" class="button button-sm button-secondary btn-open-reset-pwd" data-user-id="${u.id}">重置密码</button>
+              </div>
+            </td>
+          </tr>
+        `).join("");
+
+        const mob = document.getElementById("admin-users-mobile");
+        mob.innerHTML = users.map(u => `
+          <article class="m-card" data-user-id="${u.id}">
+            <div class="m-card-head">
+              <strong>${u.email}</strong>
+              <span class="badge ${u.active ? "badge-ready" : "badge-danger"}">${u.active ? "正常" : "已禁用"}</span>
+            </div>
+            <div class="m-card-row"><span>角色</span><strong>${u.isStaff ? "系统管理员" : "一般用户"}</strong></div>
+            <div class="m-card-row"><span>关联实例</span><strong>${u.instanceCount} 个</strong></div>
+            <div class="m-card-actions" style="display:flex;gap:8px;margin-top:8px;">
+              <button type="button" class="button button-sm button-secondary btn-toggle-user-active" data-user-id="${u.id}" ${u.isStaff ? "disabled" : ""}>${u.active ? "禁用账号" : "启用账号"}</button>
+              <button type="button" class="button button-sm button-secondary btn-open-reset-pwd" data-user-id="${u.id}">重置密码</button>
+            </div>
+          </article>
+        `).join("");
+
+        document.querySelectorAll(".btn-toggle-user-active").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const uid = Number(btn.dataset.userId);
+            const latestState = readState();
+            const target = latestState.adminUsers.find(item => item.id === uid);
+            if (!target || target.isStaff) return;
+            target.active = !target.active;
+            writeState(latestState);
+            renderUsers();
+            showUserFeedback(`用户 ${target.email} 已${target.active ? "启用" : "禁用"}。`);
+          });
+        });
+
+        document.querySelectorAll(".btn-open-reset-pwd").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const uid = Number(btn.dataset.userId);
+            const latestState = readState();
+            const target = latestState.adminUsers.find(item => item.id === uid);
+            if (!target) return;
+            resetTargetUserId = uid;
+            document.getElementById("reset-pwd-subtitle").textContent = `目标用户：${target.email}`;
+            resetPwdInput.value = "";
+            resetPwdErr.hidden = true;
+            resetDialog.showModal();
+          });
+        });
+      }
+
+      document.getElementById("close-reset-pwd-btn").addEventListener("click", () => resetDialog.close());
+      document.getElementById("cancel-reset-pwd-btn").addEventListener("click", () => resetDialog.close());
+      document.getElementById("admin-reset-pwd-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        resetPwdErr.hidden = true;
+        if (resetPwdInput.value.length < 8) {
+          resetPwdErr.hidden = false;
+          resetPwdErrText.textContent = "新密码至少需要 8 位字符。";
+          return;
+        }
+        const latest = readState();
+        const target = latest.adminUsers.find(u => u.id === resetTargetUserId);
+        resetDialog.close();
+        if (target) showUserFeedback(`已重置用户 ${target.email} 的登录密码。`);
+      });
+
+      renderDataUpdateProgress();
+      renderTasks();
+      renderUsers();
+    });
+  </script>
+</body>
+</html>
