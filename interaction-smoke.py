@@ -620,6 +620,13 @@ def main():
 
         page.locator("#tab-btn-tasks").click()
         assert page.locator("#admin-tasks-tbody tr").count() >= 3
+        page.locator("#admin-tasks-tbody .btn-view-task-output").first.click()
+        assert page.locator("#admin-task-output-dialog").is_visible()
+        assert "启动任务" in page.locator("#admin-task-output-pre").inner_text()
+        page.locator("#append-demo-output-btn").click()
+        assert "实时追加" in page.locator("#admin-task-output-pre").inner_text()
+        page.locator("#close-task-output-btn").click()
+        assert not page.locator("#admin-task-output-dialog").is_visible()
         page.locator("#tab-btn-users").click()
         assert page.locator("#admin-users-tbody tr").count() >= 3
         first_toggle = page.locator("#admin-users-tbody .btn-toggle-user-active:not([disabled])").first

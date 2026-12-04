@@ -5,6 +5,51 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>系统管理 · 大数投资</title>
   <link rel="stylesheet" href="assets/prototype.css">
+  <style>
+    .task-output-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm, 8px);
+      background: var(--surface-alt, var(--bg));
+      font-size: 13px;
+    }
+    .sse-live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .sse-live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      display: inline-block;
+    }
+    .task-output-terminal {
+      margin: 0;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm, 8px);
+      border: 1px solid var(--line);
+      background: var(--surface-alt, #0f172a);
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      max-height: 340px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
 </head>
 <body>
   <div class="global-stylebar">
@@ -254,6 +299,29 @@
           <button type="submit" class="button button-primary" id="save-job-editor-btn">保存计划任务</button>
         </div>
       </form>
+    </dialog>
+
+    <!-- 弹窗：查看任务实时运行输出（SSE） -->
+    <dialog class="modal-sheet" id="admin-task-output-dialog" aria-labelledby="task-output-title">
+      <div class="modal-header-row">
+        <div>
+          <h2 id="task-output-title">任务运行输出</h2>
+          <p id="task-output-subtitle">通过 SSE 实时订阅后台任务阶段与子进程日志流。</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="close-task-output-btn" aria-label="关闭">✕</button>
+      </div>
+      <div class="task-output-meta">
+        <div id="task-output-meta">任务编号：—</div>
+        <span class="sse-live-pill" id="task-output-stream-badge">
+          <span class="sse-live-dot" aria-hidden="true"></span>
+          <span id="task-output-stream-text">SSE 实时流已连接</span>
+        </span>
+      </div>
+      <pre id="admin-task-output-pre" class="task-output-terminal">正在等待日志输出...</pre>
+      <div class="modal-actions" style="margin-top:14px;">
+        <button type="button" class="button button-secondary" id="append-demo-output-btn">模拟追加一行</button>
+        <button type="button" class="button button-primary" id="close-task-output-bottom-btn">关闭</button>
+      </div>
     </dialog>
 
     <!-- 弹窗：管理员重置用户密码 -->
@@ -673,7 +741,12 @@
             <td>${r.stageLabel}</td>
             <td>${r.createdAt} · ${r.duration}</td>
             <td><span class="badge ${r.status === "RUNNING" ? "badge-warn" : "badge-ready"}">${r.status === "RUNNING" ? "执行中" : "已完成"}</span></td>
-            <td>${r.status === "RUNNING" ? '<span style="color:var(--muted);font-size:12px;">执行中</span>' : '<span style="color:var(--muted);font-size:12px;">—</span>'}</td>
+            <td>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <button type="button" class="button button-sm button-secondary btn-view-task-output" data-task-id="${r.taskId}">查看输出</button>
+                ${r.status === "RUNNING" ? '<span style="color:var(--muted);font-size:12px;">执行中</span>' : ''}
+              </div>
+            </td>
           </tr>
         `).join("");
 
@@ -687,9 +760,78 @@
             <div class="m-card-row"><span>目标</span><strong>${r.target}</strong></div>
             <div class="m-card-row"><span>阶段</span><strong>${r.stageLabel}</strong></div>
             <div class="m-card-row"><span>触发 / 时间</span><strong>${r.trigger} · ${r.createdAt}</strong></div>
+            <div class="m-card-actions" style="display:flex;gap:8px;margin-top:8px;">
+              <button type="button" class="button button-sm button-secondary btn-view-task-output" data-task-id="${r.taskId}">查看输出</button>
+            </div>
           </article>
         `).join("");
+
+        document.querySelectorAll(".btn-view-task-output").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const target = rows.find(item => String(item.taskId) === String(btn.dataset.taskId));
+            if (target) openTaskOutputModal(target);
+          });
+        });
       }
+
+      const taskOutputDialog = document.getElementById("admin-task-output-dialog");
+      const taskOutputPre = document.getElementById("admin-task-output-pre");
+      const taskOutputMeta = document.getElementById("task-output-meta");
+      const taskOutputSubtitle = document.getElementById("task-output-subtitle");
+      const taskOutputStreamText = document.getElementById("task-output-stream-text");
+      let taskOutputTimer = null;
+      let taskOutputStep = 0;
+
+      function stopTaskOutputStream() {
+        if (taskOutputTimer) {
+          clearInterval(taskOutputTimer);
+          taskOutputTimer = null;
+        }
+      }
+
+      function appendTaskOutputLine(line) {
+        taskOutputPre.textContent += `\n${line}`;
+        taskOutputPre.scrollTop = taskOutputPre.scrollHeight;
+      }
+
+      function openTaskOutputModal(taskRow) {
+        stopTaskOutputStream();
+        taskOutputStep = 0;
+        taskOutputSubtitle.textContent = `${taskRow.kind} · ${taskRow.target}`;
+        taskOutputMeta.textContent = `任务 ${taskRow.taskId} · 阶段：${taskRow.stageLabel} · 状态：${taskRow.status === "RUNNING" ? "执行中" : "已完成"}`;
+        const isRunning = taskRow.status === "RUNNING";
+        taskOutputStreamText.textContent = isRunning ? "SSE 实时流已连接（1–2s 增量推送）" : "历史日志快照（已结束）";
+        taskOutputPre.textContent = [
+          `[16:30:01] [TASK] 启动任务 ${taskRow.taskId} (${taskRow.kind})`,
+          `[16:30:02] [CHECKING_CALENDAR] 校验交易日历与发布游标`,
+          `[16:30:05] [市场数据更新] 执行中 -> 最新交易日 2026-12-03`,
+          `[16:32:18] [缓存预检] 触发 50% 全量升级门限 -> FULL_CACHE_REBUILD_ESCALATED`,
+          isRunning
+            ? `[16:33:10] [缓存刷新] 正在全量重构核心 Cache [5/6] · 已用 68.4s`
+            : `[16:34:02] [VERIFYING_PUBLICATION] 核验内容身份与发布就绪 · 任务完成`,
+        ].join("\n");
+        taskOutputDialog.showModal();
+        if (isRunning) {
+          taskOutputTimer = setInterval(() => {
+            taskOutputStep += 1;
+            appendTaskOutputLine(`[16:33:${10 + taskOutputStep}] [缓存刷新] 写入单位切片 #${taskOutputStep} · SSE 实时推送`);
+          }, 1500);
+        }
+      }
+
+      document.getElementById("close-task-output-btn").addEventListener("click", () => {
+        stopTaskOutputStream();
+        taskOutputDialog.close();
+      });
+      document.getElementById("close-task-output-bottom-btn").addEventListener("click", () => {
+        stopTaskOutputStream();
+        taskOutputDialog.close();
+      });
+      document.getElementById("append-demo-output-btn").addEventListener("click", () => {
+        taskOutputStep += 1;
+        appendTaskOutputLine(`[实时追加] 阶段进度心跳 #${taskOutputStep} · SSE 增量到达`);
+      });
+      taskOutputDialog.addEventListener("close", stopTaskOutputStream);
 
       // 渲染用户管理
       const resetDialog = document.getElementById("admin-reset-pwd-dialog");
