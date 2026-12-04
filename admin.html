@@ -6,6 +6,10 @@
   <title>系统管理 · 大数投资</title>
   <link rel="stylesheet" href="assets/prototype.css">
   <style>
+    #admin-task-output-dialog.modal-sheet {
+      width: min(92vw, 960px);
+      max-width: 960px;
+    }
     .task-output-meta {
       display: flex;
       flex-wrap: wrap;
@@ -16,7 +20,7 @@
       padding: 10px 12px;
       border: 1px solid var(--line);
       border-radius: var(--radius-sm, 8px);
-      background: var(--surface-alt, var(--bg));
+      background: var(--bg);
       font-size: 13px;
     }
     .sse-live-pill {
@@ -36,18 +40,18 @@
     }
     .task-output-terminal {
       margin: 0;
-      padding: 12px 14px;
+      padding: 14px 16px;
       border-radius: var(--radius-sm, 8px);
       border: 1px solid var(--line);
-      background: var(--surface-alt, #0f172a);
+      background: var(--bg);
       color: var(--ink);
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 12px;
-      line-height: 1.55;
-      max-height: 340px;
-      overflow-y: auto;
-      white-space: pre-wrap;
-      word-break: break-word;
+      line-height: 1.6;
+      min-height: 260px;
+      max-height: 55vh;
+      overflow: auto;
+      white-space: pre;
     }
   </style>
 </head>
