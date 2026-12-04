@@ -144,6 +144,7 @@
               <div id="admin-data-update-meta" style="font-size:12px;color:var(--muted);margin-top:2px;"></div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="button button-sm button-secondary" id="btn-view-active-data-output">查看实时输出</button>
               <button type="button" class="button button-sm button-secondary" id="btn-demo-advance-data-update">演示：推进阶段</button>
               <button type="button" class="button button-sm button-primary" id="btn-demo-finish-data-update">演示：完成本次更新</button>
             </div>
@@ -397,8 +398,23 @@
         });
       });
 
-      window.addEventListener("hashchange", () => switchTab(location.hash.replace("#", "")));
-      window.addEventListener("dashu:hashtab", (e) => switchTab(String(e.detail?.hash || "").replace("#", "")));
+      function focusDataProgressPanel() {
+        const panel = document.getElementById("admin-data-update-progress");
+        if (panel && !panel.hidden) {
+          panel.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+
+      window.addEventListener("hashchange", () => {
+        const hashKey = location.hash.replace("#", "");
+        switchTab(hashKey);
+        if (hashKey === "schedule") focusDataProgressPanel();
+      });
+      window.addEventListener("dashu:hashtab", (e) => {
+        const hashKey = String(e.detail?.hash || "").replace("#", "");
+        switchTab(hashKey);
+        if (hashKey === "schedule" || e.detail?.focusProgress) focusDataProgressPanel();
+      });
       switchTab(location.hash.replace("#", ""));
 
       // 渲染数据更新进度面板（支持离开再返回恢复）
@@ -449,6 +465,20 @@
         renderDataUpdateProgress();
         renderGlobalDataUpdateBanner();
         renderTasks();
+      });
+
+      document.getElementById("btn-view-active-data-output").addEventListener("click", () => {
+        const latest = readState();
+        const task = latest.activeDataUpdateTask;
+        if (!task) return;
+        const idx = Math.min(Math.max(Number(task.stageIndex || 0), 0), DATA_UPDATE_STAGES.length - 1);
+        openTaskOutputModal({
+          taskId: task.taskId,
+          kind: "全局数据更新",
+          target: "Tushare 行情与派生缓存",
+          stageLabel: DATA_UPDATE_STAGES[idx],
+          status: "RUNNING"
+        });
       });
 
       document.getElementById("btn-demo-advance-data-update").addEventListener("click", () => {

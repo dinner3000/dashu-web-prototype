@@ -1067,8 +1067,19 @@
               <strong>系统公告：</strong>正在执行全局行情与缓存更新（阶段 ${idx + 1}/4：${stageText} · 已用时 ${elapsed}s）—— <strong>数据更新期间全站暂停实盘扫描任务</strong>
             </div>
           </div>
-          <a href="admin.html?style=${style}#schedule" class="button button-sm button-secondary">查看更新进度 →</a>
+          <a id="btn-banner-view-progress" href="admin.html?style=${style}#schedule" class="button button-sm button-secondary">查看更新进度 →</a>
         `;
+        const viewProgressBtn = document.getElementById("btn-banner-view-progress");
+        if (viewProgressBtn) {
+          viewProgressBtn.addEventListener("click", (event) => {
+            const currentPage = window.location.pathname.split("/").pop() || "home.html";
+            if (currentPage === "admin.html") {
+              event.preventDefault();
+              history.replaceState(null, "", window.location.pathname + window.location.search + "#schedule");
+              window.dispatchEvent(new CustomEvent("dashu:hashtab", { detail: { hash: "#schedule", focusProgress: true } }));
+            }
+          });
+        }
       }
     }
     window.dispatchEvent(new CustomEvent("dashu:dataupdatechange", { detail: { active: Boolean(state.activeDataUpdateTask), task: state.activeDataUpdateTask } }));
