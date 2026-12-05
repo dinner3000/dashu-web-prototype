@@ -172,7 +172,9 @@ def main():
         page.wait_for_selector("#tab-pane-email:not([hidden])")
         assert page.locator("#admin-email-password").is_visible()
         assert page.locator("#admin-email-password").get_attribute("placeholder") == "留空表示不修改"
-        assert page.locator("#admin-email-rules-form .recipient-chips .badge").count() == 2
+        assert not page.locator("#admin-email-self-toggle").is_checked()
+        assert page.locator("#admin-email-rules-form .recipient-chips .badge").count() == 0
+        assert page.locator("#admin-email-recipient-empty").is_visible()
         assert page.locator("#admin-email-register-recipients").count() == 0
         assert page.locator("#admin-email-current-admin").is_visible()
         assert page.locator("#admin-email-test-recipient").count() == 0
@@ -191,13 +193,30 @@ def main():
         page.locator("#admin-email-rules-form button[type='submit']").click()
         assert page.locator("#admin-email-rules-feedback").is_visible()
 
-        # 当前管理员自控开关：只影响自己，其他管理员保持；全部关闭时不发送
+        # 默认关闭；当前管理员开启后只加入自己
+        page.locator("#admin-email-self-toggle").check()
+        assert page.locator("#admin-email-recipient-chips .badge").count() == 1
+        assert "admin@dashu.local" in page.locator("#admin-email-recipient-chips").inner_text()
+        assert page.locator("#admin-email-recipient-empty").is_hidden()
+
+        # 另一个管理员自行开启后，全部接收
+        page.evaluate("""() => {
+          const state = window.DashuApp.readState();
+          const ops = state.adminUsers.find((user) => user.email === "ops@dashu.local");
+          if (ops) ops.emailNotifications = true;
+          window.DashuApp.writeState(state);
+        }""")
+        page.reload()
+        page.wait_for_selector("#tab-pane-email:not([hidden])")
+        assert page.locator("#admin-email-recipient-chips .badge").count() == 2
+        assert page.locator("#admin-email-self-toggle").is_checked()
+
+        # 当前管理员关闭后只剩另一个管理员
         page.locator("#admin-email-self-toggle").uncheck()
         assert page.locator("#admin-email-recipient-chips .badge").count() == 1
         assert "ops@dashu.local" in page.locator("#admin-email-recipient-chips").inner_text()
-        page.locator("#admin-email-self-toggle").check()
-        assert page.locator("#admin-email-recipient-chips .badge").count() == 2
 
+        # 全部关闭时不发送
         page.evaluate("""() => {
           const state = window.DashuApp.readState();
           state.adminUsers.forEach((user) => {
@@ -210,18 +229,6 @@ def main():
         assert page.locator("#admin-email-recipient-empty").is_visible()
         assert page.locator("#admin-email-recipient-chips").is_hidden()
         assert not page.locator("#admin-email-self-toggle").is_checked()
-
-        page.evaluate("""() => {
-          const state = window.DashuApp.readState();
-          state.adminUsers.forEach((user) => {
-            if (user.isStaff) user.emailNotifications = true;
-          });
-          window.DashuApp.writeState(state);
-        }""")
-        page.reload()
-        page.wait_for_selector("#tab-pane-email:not([hidden])")
-        assert page.locator("#admin-email-recipient-chips .badge").count() == 2
-        assert page.locator("#admin-email-recipient-empty").is_hidden()
 
         # 2. 桌面端核心交互测试
         # (1) 今日工作台与真实资金全景 (定稿方案 B 精简版：双柱对照图 + 核心指标卡)

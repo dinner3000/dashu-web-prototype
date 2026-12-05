@@ -355,24 +355,21 @@
               <span class="badge badge-gray">当前账号：<span id="admin-email-current-admin">admin@dashu.local</span></span>
             </div>
             <label class="check-row">
-              <input type="checkbox" id="admin-email-self-toggle" checked>
+              <input type="checkbox" id="admin-email-self-toggle">
               <span>接收管理员通知邮件
-                <small>只控制当前登录管理员本人；关闭后本账号从管理员通知收件人中移除，不影响其他管理员和普通用户。</small>
+                <small>默认关闭；开启后当前账号才接收管理员通知。只控制本人，不影响其他管理员和普通用户。</small>
               </span>
             </label>
           </div>
 
           <div class="form-group">
             <label>通知收件人（自动）</label>
-            <div class="recipient-chips" id="admin-email-recipient-chips">
-              <span class="badge badge-gray">admin@dashu.local</span>
-              <span class="badge badge-gray">ops@dashu.local</span>
-            </div>
+            <div class="recipient-chips" id="admin-email-recipient-chips" hidden></div>
             <div id="admin-email-recipient-empty" class="callout callout-warn" hidden style="margin:8px 0;">
               <span class="callout-icon">!</span>
               <div>当前没有开启邮件接收的管理员邮箱，系统将不发送管理员通知。</div>
             </div>
-            <small>发送给系统内全部“开启邮件接收”的管理员；可在用户管理逐行开关，全部关闭时不发送管理员通知。</small>
+            <small>发送给系统内全部“开启邮件接收”的管理员；每个管理员在本页“我的通知接收”自行开启，全部关闭时不发送管理员通知。</small>
           </div>
 
           <label class="check-row">
