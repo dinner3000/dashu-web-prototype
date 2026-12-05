@@ -1561,3 +1561,14 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
 .email-pref-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .email-pref-copy strong { font-size: 12px; font-weight: 600; color: var(--ink); }
 .email-pref-copy small { font-size: 11px; line-height: 1.5; color: var(--muted); }
+
+/* 管理员角色开关 */
+.role-switch { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; user-select: none; }
+.role-switch input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.role-switch-track { position: relative; width: 34px; height: 18px; border-radius: 999px; background: var(--line); transition: background .15s ease; flex: 0 0 auto; }
+.role-switch-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--paper); box-shadow: 0 1px 2px rgba(0,0,0,.18); transition: transform .15s ease; }
+.role-switch input:checked + .role-switch-track { background: var(--green); }
+.role-switch input:checked + .role-switch-track::after { transform: translateX(16px); }
+.role-switch input:disabled + .role-switch-track { opacity: .45; }
+.role-switch input:disabled ~ .role-switch-label { color: var(--muted); }
+.role-switch-label { font-size: 11px; color: var(--ink); white-space: nowrap; }

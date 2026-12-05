@@ -772,6 +772,21 @@ def main():
         page.locator("#admin-users-tbody .btn-toggle-user-active:not([disabled])").first.click()
         assert "已" in page.locator("#admin-user-feedback").inner_text()
 
+        # 管理员角色开关：当前管理员不可自改；普通用户可切换并恢复
+        current_role_switch = page.locator(
+            "#admin-users-tbody tr", has_text="admin@dashu.local"
+        ).locator(".btn-toggle-user-staff")
+        assert current_role_switch.is_disabled()
+        role_switch = page.locator(
+            "#admin-users-tbody .btn-toggle-user-staff:not([disabled])"
+        ).first
+        role_switch.evaluate("el => el.click()")
+        assert "已设为管理员" in page.locator("#admin-user-feedback-text").inner_text()
+        page.locator(
+            "#admin-users-tbody .btn-toggle-user-staff:not([disabled])"
+        ).first.evaluate("el => el.click()")
+        assert "取消管理员角色" in page.locator("#admin-user-feedback-text").inner_text()
+
         # 3. 移动端原生体验专项测试 (375×812 & 390×844)
         for vp in [{"width": 375, "height": 812}, {"width": 390, "height": 844}]:
             mob_context = browser.new_context(viewport=vp, is_mobile=True, has_touch=True)

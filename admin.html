@@ -247,6 +247,7 @@
             <tr>
               <th scope="col">登录邮箱</th>
               <th scope="col">角色</th>
+              <th scope="col">管理员角色</th>
               <th scope="col">关联实例</th>
               <th scope="col">注册日期</th>
               <th scope="col">账号状态</th>
@@ -1114,6 +1115,7 @@
       const resetPwdErr = document.getElementById("admin-reset-pwd-error");
       const resetPwdErrText = document.getElementById("admin-reset-pwd-error-text");
       let resetTargetUserId = null;
+      const USER_ADMIN_EMAIL = "admin@dashu.local";
 
       function showUserFeedback(msg) {
         const box = document.getElementById("admin-user-feedback");
@@ -1130,7 +1132,14 @@
         tbody.innerHTML = users.map(u => `
           <tr data-user-id="${u.id}">
             <td><strong>${u.email}</strong></td>
-            <td><span class="badge ${u.isStaff ? "badge-strat" : "badge-gray"}">${u.isStaff ? "系统管理员" : "一般用户"}</span></td>
+            <td><span class="badge ${u.isStaff ? "badge-strat" : "badge-gray"}">${u.isSuperuser ? "超级管理员" : (u.isStaff ? "系统管理员" : "一般用户")}</span></td>
+            <td>
+              <label class="role-switch" title="${u.email === USER_ADMIN_EMAIL ? "不能修改自己的管理员角色" : (u.isSuperuser ? "超级管理员角色固定" : "切换管理员角色")}">
+                <input type="checkbox" class="btn-toggle-user-staff" data-user-id="${u.id}" ${u.isStaff ? "checked" : ""} ${(u.email === USER_ADMIN_EMAIL || u.isSuperuser) ? "disabled" : ""}>
+                <span class="role-switch-track"></span>
+                <span class="role-switch-label">${u.isStaff ? "管理员" : "普通用户"}</span>
+              </label>
+            </td>
             <td>${u.instanceCount} 个</td>
             <td>${u.joinedDate}</td>
             <td><span class="badge ${u.active ? "badge-ready" : "badge-danger"}">${u.active ? "已激活" : (u.pendingActivation ? "待激活" : "已禁用")}</span></td>
@@ -1150,7 +1159,14 @@
               <strong>${u.email}</strong>
               <span class="badge ${u.active ? "badge-ready" : "badge-danger"}">${u.active ? "已激活" : (u.pendingActivation ? "待激活" : "已禁用")}</span>
             </div>
-            <div class="m-card-row"><span>角色</span><strong>${u.isStaff ? "系统管理员" : "一般用户"}</strong></div>
+            <div class="m-card-row"><span>角色</span><strong>${u.isSuperuser ? "超级管理员" : (u.isStaff ? "系统管理员" : "一般用户")}</strong></div>
+            <div class="m-card-row"><span>管理员角色</span>
+              <label class="role-switch" title="${u.email === USER_ADMIN_EMAIL ? "不能修改自己的管理员角色" : (u.isSuperuser ? "超级管理员角色固定" : "切换管理员角色")}">
+                <input type="checkbox" class="btn-toggle-user-staff" data-user-id="${u.id}" ${u.isStaff ? "checked" : ""} ${(u.email === USER_ADMIN_EMAIL || u.isSuperuser) ? "disabled" : ""}>
+                <span class="role-switch-track"></span>
+                <span class="role-switch-label">${u.isStaff ? "管理员" : "普通用户"}</span>
+              </label>
+            </div>
             <div class="m-card-row"><span>关联实例</span><strong>${u.instanceCount} 个</strong></div>
             <div class="m-card-actions" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
               <button type="button" class="button button-sm button-secondary btn-toggle-user-active" data-user-id="${u.id}" ${u.isStaff ? "disabled" : ""}>${u.active ? "禁用账号" : "激活账号"}</button>
@@ -1171,6 +1187,23 @@
             renderUsers();
             window.DashuEmail?.renderRecipients();
             showUserFeedback(`用户 ${target.email} 已${target.active ? "激活" : "禁用"}。`);
+          });
+        });
+
+        document.querySelectorAll(".btn-toggle-user-staff").forEach(input => {
+          input.addEventListener("change", () => {
+            const uid = Number(input.dataset.userId);
+            const latestState = readState();
+            const target = latestState.adminUsers.find(item => item.id === uid);
+            if (!target || target.email === USER_ADMIN_EMAIL || target.isSuperuser) {
+              input.checked = Boolean(target?.isStaff);
+              return;
+            }
+            target.isStaff = input.checked;
+            writeState(latestState);
+            renderUsers();
+            window.DashuEmail?.renderRecipients();
+            showUserFeedback(`用户 ${target.email} 已${target.isStaff ? "设为管理员" : "取消管理员角色"}。`);
           });
         });
 
