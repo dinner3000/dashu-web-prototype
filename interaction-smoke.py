@@ -184,9 +184,9 @@ def main():
         page.locator("#admin-email-config-form button[type='submit']").click()
         assert page.locator("#admin-email-config-feedback").is_visible()
         page.locator("#admin-email-test-btn").click()
-        assert page.locator("#admin-email-test-result").is_visible()
-        assert "测试邮件已发送" in page.locator("#admin-email-test-result-text").inner_text()
-        assert "admin@dashu.local" in page.locator("#admin-email-test-result-text").inner_text()
+        assert page.locator("#admin-email-config-feedback").is_visible()
+        assert "测试邮件已发送" in page.locator("#admin-email-config-feedback-text").inner_text()
+        assert "admin@dashu.local" in page.locator("#admin-email-config-feedback-text").inner_text()
         history_rows = page.locator("#admin-email-history-tbody tr")
         assert history_rows.count() == 10
         assert "测试发送" in history_rows.first.inner_text()

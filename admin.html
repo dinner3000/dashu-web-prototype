@@ -323,20 +323,15 @@
               <small>当 DNS 返回不可达 CDN 边缘时按顺序尝试；变更后保存并重启生效。</small>
             </div>
           </div>
-          <div id="admin-email-config-feedback" class="callout callout-success" hidden style="margin:14px 0;">
-            <span class="callout-icon">✓</span>
-            <div id="admin-email-config-feedback-text"></div>
-          </div>
           <div class="form-actions">
             <button type="submit" class="button button-primary" id="admin-email-save-btn">保存配置</button>
             <button type="button" class="button button-secondary" id="admin-email-test-btn">发送测试邮件</button>
           </div>
+          <div id="admin-email-config-feedback" class="callout callout-success" hidden style="margin:14px 0 0;">
+            <span class="callout-icon">✓</span>
+            <div id="admin-email-config-feedback-text"></div>
+          </div>
         </form>
-
-        <div id="admin-email-test-result" class="callout" hidden style="margin-top:12px;">
-          <span class="callout-icon">✓</span>
-          <div id="admin-email-test-result-text"></div>
-        </div>
       </section>
 
       <!-- 卡片 B：通知规则 -->
@@ -1220,8 +1215,6 @@
       const configForm = document.getElementById("admin-email-config-form");
       const configFeedback = document.getElementById("admin-email-config-feedback");
       const configFeedbackText = document.getElementById("admin-email-config-feedback-text");
-      const testResult = document.getElementById("admin-email-test-result");
-      const testResultText = document.getElementById("admin-email-test-result-text");
       const CURRENT_ADMIN_EMAIL = "admin@dashu.local";
       const selfToggle = document.getElementById("admin-email-self-toggle");
 
@@ -1338,8 +1331,8 @@
         const recipient =
           document.getElementById("admin-email-current-admin")?.textContent.trim() || CURRENT_ADMIN_EMAIL;
         show(
-          testResult,
-          testResultText,
+          configFeedback,
+          configFeedbackText,
           `测试邮件已发送至 ${recipient}（原型演示：实际发送会显示 SMTP 返回结果）。`
         );
 
