@@ -232,6 +232,7 @@
         <div>
           <h2>系统用户管理</h2>
           <p>查看注册用户、关联实盘实例数，支持账号启用/禁用与密码重置（不提供代改用户账本后门）。</p>
+          <p style="margin-top:6px;font-size:11px;color:var(--muted);">每个管理员可在“邮件通知”列控制自己账号是否接收管理员通知；测试管理员账号可直接关闭，避免向不可用邮箱发信。</p>
         </div>
       </div>
 
@@ -249,6 +250,7 @@
               <th scope="col">关联实例</th>
               <th scope="col">注册日期</th>
               <th scope="col">账号状态</th>
+              <th scope="col">邮件通知</th>
               <th scope="col">操作</th>
             </tr>
           </thead>
@@ -363,11 +365,15 @@
         <form id="admin-email-rules-form" novalidate>
           <div class="form-group">
             <label>通知收件人（自动）</label>
-            <div class="recipient-chips">
+            <div class="recipient-chips" id="admin-email-recipient-chips">
               <span class="badge badge-gray">admin@dashu.local</span>
               <span class="badge badge-gray">ops@dashu.local</span>
             </div>
-            <small>发送给系统内全部管理员（is_staff=True）；管理员账号变化后自动同步，无需逐个通知配置收件地址。</small>
+            <div id="admin-email-recipient-empty" class="callout callout-warn" hidden style="margin:8px 0;">
+              <span class="callout-icon">!</span>
+              <div>当前没有开启邮件接收的管理员邮箱，系统将不发送管理员通知。</div>
+            </div>
+            <small>发送给系统内全部“开启邮件接收”的管理员；可在用户管理逐行开关，全部关闭时不发送管理员通知。</small>
           </div>
 
           <label class="check-row">
@@ -1096,6 +1102,15 @@
         const users = latest.adminUsers || [];
         document.getElementById("admin-users-count").textContent = String(users.length);
 
+        const emailToggleButton = (u, compact = false) => {
+          if (!u.isStaff) return `<span class="badge badge-gray">—</span>`;
+          const enabled = u.emailNotifications !== false;
+          const label = compact
+            ? (enabled ? "关闭邮件通知" : "开启邮件通知")
+            : (enabled ? "接收中" : "已关闭");
+          return `<button type="button" class="button button-sm button-secondary btn-toggle-email-notifications" data-user-id="${u.id}" aria-pressed="${enabled}">${label}</button>`;
+        };
+
         const tbody = document.getElementById("admin-users-tbody");
         tbody.innerHTML = users.map(u => `
           <tr data-user-id="${u.id}">
@@ -1104,6 +1119,7 @@
             <td>${u.instanceCount} 个</td>
             <td>${u.joinedDate}</td>
             <td><span class="badge ${u.active ? "badge-ready" : "badge-danger"}">${u.active ? "已激活" : (u.pendingActivation ? "待激活" : "已禁用")}</span></td>
+            <td>${emailToggleButton(u)}</td>
             <td>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 <button type="button" class="button button-sm button-secondary btn-toggle-user-active" data-user-id="${u.id}" ${u.isStaff ? "disabled title='不能禁用当前管理员'" : ""}>${u.active ? "禁用账号" : "激活账号"}</button>
@@ -1122,9 +1138,11 @@
             </div>
             <div class="m-card-row"><span>角色</span><strong>${u.isStaff ? "系统管理员" : "一般用户"}</strong></div>
             <div class="m-card-row"><span>关联实例</span><strong>${u.instanceCount} 个</strong></div>
-            <div class="m-card-actions" style="display:flex;gap:8px;margin-top:8px;">
+            <div class="m-card-row"><span>邮件通知</span><strong>${u.isStaff ? (u.emailNotifications !== false ? "接收中" : "已关闭") : "—"}</strong></div>
+            <div class="m-card-actions" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
               <button type="button" class="button button-sm button-secondary btn-toggle-user-active" data-user-id="${u.id}" ${u.isStaff ? "disabled" : ""}>${u.active ? "禁用账号" : "激活账号"}</button>
               <button type="button" class="button button-sm button-secondary btn-open-reset-pwd" data-user-id="${u.id}">重置密码</button>
+              ${u.isStaff ? emailToggleButton(u, true) : ""}
             </div>
           </article>
         `).join("");
@@ -1139,7 +1157,23 @@
             if (target.active) target.pendingActivation = false;
             writeState(latestState);
             renderUsers();
+            window.DashuEmail?.renderRecipients();
             showUserFeedback(`用户 ${target.email} 已${target.active ? "激活" : "禁用"}。`);
+          });
+        });
+
+        document.querySelectorAll(".btn-toggle-email-notifications").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const uid = Number(btn.dataset.userId);
+            const latestState = readState();
+            const target = latestState.adminUsers.find(item => item.id === uid);
+            if (!target || !target.isStaff) return;
+            const enabled = target.emailNotifications !== false;
+            target.emailNotifications = !enabled;
+            writeState(latestState);
+            renderUsers();
+            window.DashuEmail?.renderRecipients();
+            showUserFeedback(`${target.email} 的管理员通知邮件已${target.emailNotifications ? "开启" : "关闭"}。`);
           });
         });
 
@@ -1187,6 +1221,25 @@
       const testResult = document.getElementById("admin-email-test-result");
       const testResultText = document.getElementById("admin-email-test-result-text");
       const lastDelivery = document.getElementById("admin-email-last-delivery");
+
+      function renderEmailRecipients() {
+        const { readState } = window.DashuApp;
+        const latest = readState();
+        const admins = (latest.adminUsers || []).filter(
+          (user) => user.isStaff && user.active && user.email && user.emailNotifications !== false
+        );
+        const chips = document.getElementById("admin-email-recipient-chips");
+        const empty = document.getElementById("admin-email-recipient-empty");
+        if (!chips || !empty) return;
+        chips.innerHTML = admins
+          .map((user) => `<span class="badge badge-gray">${user.email}</span>`)
+          .join("");
+        chips.hidden = admins.length === 0;
+        empty.hidden = admins.length !== 0;
+      }
+
+      window.DashuEmail = { renderRecipients: renderEmailRecipients };
+      renderEmailRecipients();
 
       function show(el, textEl, message, kind = "success") {
         el.hidden = false;

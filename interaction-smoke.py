@@ -187,6 +187,34 @@ def main():
         page.locator("#admin-email-rules-form button[type='submit']").click()
         assert page.locator("#admin-email-rules-feedback").is_visible()
 
+        # 管理员邮件接收总开关：逐个关闭后从收件人移除，全部关闭时不发送
+        page.goto(BASE + "admin.html#users")
+        page.locator("#admin-users-tbody tr", has_text="ops@dashu.local").locator(
+            ".btn-toggle-email-notifications"
+        ).click()
+        assert "已关闭" in page.locator(
+            "#admin-users-tbody tr", has_text="ops@dashu.local"
+        ).locator(".btn-toggle-email-notifications").inner_text()
+        page.locator("#admin-users-tbody tr", has_text="admin@dashu.local").locator(
+            ".btn-toggle-email-notifications"
+        ).click()
+        page.goto(BASE + "admin.html#email")
+        page.wait_for_selector("#tab-pane-email:not([hidden])")
+        assert page.locator("#admin-email-recipient-empty").is_visible()
+        assert page.locator("#admin-email-recipient-chips").is_hidden()
+
+        page.goto(BASE + "admin.html#users")
+        page.locator("#admin-users-tbody tr", has_text="ops@dashu.local").locator(
+            ".btn-toggle-email-notifications"
+        ).click()
+        page.locator("#admin-users-tbody tr", has_text="admin@dashu.local").locator(
+            ".btn-toggle-email-notifications"
+        ).click()
+        page.goto(BASE + "admin.html#email")
+        page.wait_for_selector("#tab-pane-email:not([hidden])")
+        assert page.locator("#admin-email-recipient-chips .badge").count() == 2
+        assert page.locator("#admin-email-recipient-empty").is_hidden()
+
         # 2. 桌面端核心交互测试
         # (1) 今日工作台与真实资金全景 (定稿方案 B 精简版：双柱对照图 + 核心指标卡)
         page.goto(BASE + "home.html")
