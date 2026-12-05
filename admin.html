@@ -1134,7 +1134,7 @@
         const tbody = document.getElementById("admin-users-tbody");
         tbody.innerHTML = users.map(u => `
           <tr data-user-id="${u.id}">
-            <td><strong>${u.email}</strong></td>
+            <td><strong>${u.email}</strong>${u.builtIn ? ' <span class="badge badge-gray">内置测试</span>' : ''}</td>
             <td><span class="badge ${u.isStaff ? "badge-strat" : "badge-gray"}">${u.isStaff ? "系统管理员" : "一般用户"}</span></td>
             <td>${u.instanceCount} 个</td>
             <td>${u.joinedDate}</td>
@@ -1155,7 +1155,7 @@
               <strong>${u.email}</strong>
               <span class="badge ${u.active ? "badge-ready" : "badge-danger"}">${u.active ? "已激活" : (u.pendingActivation ? "待激活" : "已禁用")}</span>
             </div>
-            <div class="m-card-row"><span>角色</span><strong>${u.isStaff ? "系统管理员" : "一般用户"}</strong></div>
+            <div class="m-card-row"><span>角色</span><strong>${u.isStaff ? "系统管理员" : "一般用户"}${u.builtIn ? " · 内置测试" : ""}</strong></div>
             <div class="m-card-row"><span>关联实例</span><strong>${u.instanceCount} 个</strong></div>
             <div class="m-card-actions" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
               <button type="button" class="button button-sm button-secondary btn-toggle-user-active" data-user-id="${u.id}" ${u.isStaff ? "disabled" : ""}>${u.active ? "禁用账号" : "激活账号"}</button>
