@@ -51,11 +51,7 @@
       <div id="register-request-error" class="callout callout-danger" hidden style="margin-top:14px;">
         <span class="callout-icon">✕</span>
         <div>
-          <strong id="register-request-error-text">该邮箱已注册，请直接登录或使用找回密码。</strong>
-          <div style="margin-top:8px;">
-            <a class="button button-sm button-primary" href="login.html">直接登录</a>
-            <a class="button button-sm button-secondary" href="reset.html">找回密码</a>
-          </div>
+          <strong id="register-request-error-text">该邮箱已注册。</strong>
         </div>
       </div>
 
@@ -97,7 +93,7 @@
         success.hidden = true;
         if (exists) {
           error.hidden = false;
-          errorText.textContent = "该邮箱已注册，请直接登录或使用找回密码。";
+          errorText.textContent = "该邮箱已注册。";
           return;
         }
         sessionStorage.setItem("dashu_register_email", email);
