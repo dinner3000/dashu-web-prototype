@@ -107,8 +107,10 @@ def main():
         page.locator("#register-password-confirm").fill("password123")
         assert not page.locator("#register-password-error").is_visible()
         page.locator("#register-form button[type='submit']").click()
-        assert page.locator("#register-pending-callout").is_visible()
-        assert "待激活" in page.locator("#register-pending-text").inner_text()
+        assert page.locator("#register-success-dialog").is_visible()
+        assert "待激活" in page.locator("#register-success-text").inner_text()
+        page.locator("#register-success-ok").click()
+        page.wait_for_url("**/login.html")
 
         # 未激活用户登录应被拦截
         page.goto(BASE + "login.html")
