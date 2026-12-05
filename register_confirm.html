@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN" data-style="dense">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>完成注册 · 大数投资</title>
+  <link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body>
+  <div class="global-stylebar">
+    <strong>配色方案</strong>
+    <button type="button" class="theme-switch-btn" data-theme-option="navy" aria-current="page"><span class="theme-dot dot-navy"></span>投行深蓝</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="crimson"><span class="theme-dot dot-crimson"></span>朱红鎏金</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="slate"><span class="theme-dot dot-slate"></span>黑金雅致</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="emerald"><span class="theme-dot dot-emerald"></span>经典墨绿</button>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="home.html">
+      <span class="brand-mark">D</span>
+      <span>大数<span class="brand-light">投资</span><small>策略工作台</small></span>
+    </a>
+    <div class="top-actions"></div>
+  </header>
+
+  <main class="page-shell" style="max-width:520px;margin-top:40px;">
+    <div class="page-heading" style="margin-bottom:18px;">
+      <div>
+        <h1>完成注册</h1>
+        <p class="lede">设置登录密码后，账号进入待管理员激活状态；激活后会收到通知邮件。</p>
+      </div>
+    </div>
+
+    <section class="card-panel" id="register-confirm-card" aria-labelledby="register-confirm-heading">
+      <div class="card-panel-header">
+        <div>
+          <h2 id="register-confirm-heading">设置登录密码</h2>
+          <p>该注册链接 24 小时内有效，只能使用一次。</p>
+        </div>
+      </div>
+
+      <form id="register-confirm-form" novalidate>
+        <div class="form-group">
+          <label for="register-confirm-password">登录密码（至少 8 位）</label>
+          <input type="password" id="register-confirm-password" required minlength="8" autocomplete="new-password" placeholder="至少 8 位字符">
+        </div>
+        <div class="form-group">
+          <label for="register-confirm-password-confirm">确认密码</label>
+          <input type="password" id="register-confirm-password-confirm" required minlength="8" autocomplete="new-password" placeholder="再次输入密码">
+        </div>
+
+        <div id="register-confirm-error" class="callout callout-danger" hidden style="margin-bottom:14px;">
+          <span class="callout-icon">✕</span>
+          <div id="register-confirm-error-text"></div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="button button-primary" id="register-confirm-submit">完成注册</button>
+          <a href="login.html" class="section-note" style="color:var(--green);font-weight:600;">返回登录</a>
+        </div>
+      </form>
+
+      <div id="register-confirm-success" class="callout callout-success" hidden style="margin-top:14px;">
+        <span class="callout-icon">✓</span>
+        <div>
+          <strong>注册完成，待管理员激活。</strong>激活后会向注册邮箱发送通知邮件。
+          <div style="margin-top:8px;">
+            <a class="button button-primary button-sm" href="login.html">返回登录</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card-panel" id="register-confirm-invalid" aria-labelledby="register-confirm-invalid-heading" hidden>
+      <div class="card-panel-header">
+        <div>
+          <h2 id="register-confirm-invalid-heading">链接无效或已过期</h2>
+          <p>该注册链接可能已被使用、已过期，或邮箱地址有误。</p>
+        </div>
+        <span class="badge badge-gray">不可用</span>
+      </div>
+
+      <div class="callout callout-danger" style="margin-bottom:16px;">
+        <span class="callout-icon">✕</span>
+        <div>请重新发送注册邮件；如仍无法完成注册，请联系系统管理员。</div>
+      </div>
+
+      <div class="form-actions">
+        <a class="button button-primary" href="register.html">重新发送注册邮件</a>
+        <a class="button button-secondary" href="login.html">返回登录</a>
+      </div>
+    </section>
+
+    <footer class="prototype-footer" style="justify-content:center;">
+      <span>大数投资 静态交互原型</span>
+    </footer>
+  </main>
+
+  <script src="assets/prototype.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const form = document.getElementById("register-confirm-form");
+      const validCard = document.getElementById("register-confirm-card");
+      const invalidCard = document.getElementById("register-confirm-invalid");
+      const error = document.getElementById("register-confirm-error");
+      const errorText = document.getElementById("register-confirm-error-text");
+      const success = document.getElementById("register-confirm-success");
+      const passwordInput = document.getElementById("register-confirm-password");
+      const passwordConfirmInput = document.getElementById("register-confirm-password-confirm");
+
+      const token = new URLSearchParams(window.location.search).get("token");
+      const valid = Boolean(token) && token !== "expired";
+      if (!valid) {
+        validCard.hidden = true;
+        invalidCard.hidden = false;
+        return;
+      }
+
+      form?.addEventListener("submit", (event) => {
+        event.preventDefault();
+        error.hidden = true;
+        const password = passwordInput.value;
+        const confirm = passwordConfirmInput.value;
+        if (password.length < 8) {
+          error.hidden = false;
+          errorText.textContent = "密码至少需要 8 位字符。";
+          return;
+        }
+        if (password !== confirm) {
+          error.hidden = false;
+          errorText.textContent = "两次输入的密码不一致。";
+          return;
+        }
+
+        const email = sessionStorage.getItem("dashu_register_email") || "new-user@example.com";
+        const { readState, writeState } = window.DashuApp;
+        const latest = readState();
+        latest.adminUsers = latest.adminUsers || [];
+        if (!latest.adminUsers.some((user) => user.email.toLowerCase() === email)) {
+          latest.adminUsers.push({
+            id: Date.now(),
+            email,
+            isStaff: false,
+            instanceCount: 0,
+            joinedDate: new Date().toISOString().slice(0, 10),
+            active: false,
+            pendingActivation: true
+          });
+          writeState(latest);
+        }
+        form.hidden = true;
+        success.hidden = false;
+      });
+    });
+  </script>
+</body>
+</html>

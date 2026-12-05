@@ -28,98 +28,59 @@
     <div class="page-heading" style="margin-bottom:18px;">
       <div>
         <h1>注册大数投资策略工作台</h1>
-        <p class="lede">输入邮箱和密码提交注册申请，系统会邮件通知管理员审批；激活后你会收到激活邮件。</p>
+        <p class="lede">输入邮箱，我们会发送一次性注册链接；验证邮箱后再设置登录密码。</p>
       </div>
     </div>
 
-    <form class="card-panel" id="register-form">
-      <div class="form-group">
-        <label for="register-email">邮箱</label>
-        <input type="email" id="register-email" name="email" required autocomplete="email" placeholder="name@example.com">
-      </div>
-      <div class="form-group">
-        <label for="register-password">设置密码</label>
-        <input type="password" id="register-password" name="password" required minlength="8" autocomplete="new-password" placeholder="至少8位字符">
-      </div>
-      <div class="form-group">
-        <label for="register-password-confirm">确认密码</label>
-        <input type="password" id="register-password-confirm" name="password_confirm" required minlength="8" autocomplete="new-password" placeholder="请再次输入密码" aria-describedby="register-password-error">
-        <small id="register-password-error" class="field-error" role="alert" hidden></small>
-      </div>
+    <section class="card-panel" id="register-request-card">
+      <form id="register-form" novalidate>
+        <div class="form-group">
+          <label for="register-email">注册邮箱</label>
+          <input type="email" id="register-email" name="email" required autocomplete="email" placeholder="name@example.com">
+        </div>
 
-      <div style="margin-top:20px;">
-        <button type="submit" class="button button-primary" id="register-submit-btn" style="width:100%;">提交注册申请</button>
-      </div>
+        <div style="margin-top:20px;">
+          <button type="submit" class="button button-primary" id="register-submit-btn" style="width:100%;">发送注册邮件</button>
+        </div>
 
-      <div style="margin-top:16px;font-size:11px;color:var(--muted);text-align:center;">
-        已有账号？<a href="login.html" style="color:var(--green);font-weight:600;">返回登录</a>
+        <div style="margin-top:16px;font-size:11px;color:var(--muted);text-align:center;">
+          已有账号？<a href="login.html" style="color:var(--green);font-weight:600;">返回登录</a>
+        </div>
+      </form>
+
+      <div id="register-request-success" class="callout callout-success" hidden style="margin-top:14px;">
+        <span class="callout-icon">✓</span>
+        <div>
+          <strong id="register-request-success-text">如果该邮箱可注册，注册链接已发送。</strong>
+          <div style="margin-top:8px;">
+            <a class="button button-sm button-secondary" id="show-register-confirm" href="register_confirm.html?token=demo">演示：打开注册链接</a>
+          </div>
+        </div>
       </div>
-    </form>
+    </section>
 
     <footer class="prototype-footer" style="justify-content:center;">
       <span>大数投资 静态交互原型</span>
     </footer>
   </main>
 
-  <dialog class="modal-sheet" id="register-success-dialog" aria-labelledby="register-success-title">
-    <h2 id="register-success-title">提交成功</h2>
-    <p id="register-success-text"></p>
-    <div class="modal-actions">
-      <button type="button" class="button button-primary" id="register-success-ok">确定</button>
-    </div>
-  </dialog>
-
   <script src="assets/prototype.js"></script>
   <script>
-    const registerForm = document.getElementById("register-form");
-    const passwordInput = document.getElementById("register-password");
-    const passwordConfirmInput = document.getElementById("register-password-confirm");
-    const passwordError = document.getElementById("register-password-error");
-    const successDialog = document.getElementById("register-success-dialog");
-    const successText = document.getElementById("register-success-text");
+    document.addEventListener("DOMContentLoaded", () => {
+      const form = document.getElementById("register-form");
+      const success = document.getElementById("register-request-success");
+      const successText = document.getElementById("register-request-success-text");
+      const submit = document.getElementById("register-submit-btn");
 
-    const validatePasswordMatch = () => {
-      const mismatch = passwordConfirmInput.value && passwordInput.value !== passwordConfirmInput.value;
-      passwordConfirmInput.setCustomValidity(mismatch ? "两次输入的密码不一致。" : "");
-      passwordConfirmInput.setAttribute("aria-invalid", mismatch ? "true" : "false");
-      passwordError.textContent = mismatch ? "两次输入的密码不一致，请重新确认。" : "";
-      passwordError.hidden = !mismatch;
-      return !mismatch;
-    };
-
-    passwordInput.addEventListener("input", validatePasswordMatch);
-    passwordConfirmInput.addEventListener("input", validatePasswordMatch);
-
-    registerForm?.addEventListener("submit", (e) => {
-      e.preventDefault();
-      if (!validatePasswordMatch() || !registerForm.reportValidity()) {
-        if (passwordConfirmInput.getAttribute("aria-invalid") === "true") passwordConfirmInput.focus();
-        return;
-      }
-      const { readState, writeState } = window.DashuApp;
-      const email = document.getElementById("register-email").value.trim().toLowerCase();
-      const latest = readState();
-      if (!(latest.adminUsers || []).some(u => u.email.toLowerCase() === email)) {
-        latest.adminUsers.push({
-          id: Date.now(),
-          email,
-          isStaff: false,
-          instanceCount: 0,
-          joinedDate: "2026-12-03",
-          active: false,
-          pendingActivation: true
-        });
-        writeState(latest);
-      }
-      successText.textContent = `注册申请已提交（${email}）！新账号处于待激活状态，系统已邮件通知管理员；激活后会向该邮箱发送确认邮件。`;
-      successDialog.showModal();
-    });
-
-    successDialog?.addEventListener("close", () => {
-      location.href = "login.html";
-    });
-    document.getElementById("register-success-ok")?.addEventListener("click", () => {
-      location.href = "login.html";
+      form?.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        const email = document.getElementById("register-email").value.trim().toLowerCase();
+        sessionStorage.setItem("dashu_register_email", email);
+        success.hidden = false;
+        successText.textContent = `如果 ${email} 可注册，注册链接已发送；请查收并在 24 小时内完成注册。`;
+        submit.disabled = true;
+      });
     });
   </script>
 </body>

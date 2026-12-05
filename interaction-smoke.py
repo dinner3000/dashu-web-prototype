@@ -27,6 +27,7 @@ EXPECTED_PAGES = {
     "instances.html",
     "login.html",
     "register.html",
+    "register_confirm.html",
     "reset.html",
     "scans.html",
     "setup.html"
@@ -38,7 +39,7 @@ def main():
     actual_pages = sorted(p.name for p in ROOT.glob("*.html"))
 
     if set(actual_pages) != EXPECTED_PAGES:
-        failures.append(f"Expected exact 11 HTML pages, found: {actual_pages}")
+        failures.append(f"Expected {len(EXPECTED_PAGES)} HTML pages, found: {actual_pages}")
 
     with sync_playwright() as p:
         launch = {"headless": True}
@@ -96,23 +97,29 @@ def main():
         register_link.click()
         assert page.locator("#register-email").is_editable()
         assert page.locator("#register-email").get_attribute("required") is not None
-        assert page.locator("#register-password").get_attribute("minlength") == "8"
-        assert page.locator("#register-password-confirm").get_attribute("minlength") == "8"
-        assert not page.locator("#register-password-error").is_visible()
-
+        assert page.locator("#register-password").count() == 0
+        assert "发送注册邮件" in page.locator("#register-submit-btn").inner_text()
         page.locator("#register-email").fill("new-user@example.com")
-        page.locator("#register-password").fill("password123")
-        page.locator("#register-password-confirm").fill("different123")
-        assert page.locator("#register-password-error").is_visible()
-        assert page.locator("#register-password-confirm").get_attribute("aria-invalid") == "true"
-
-        page.locator("#register-password-confirm").fill("password123")
-        assert not page.locator("#register-password-error").is_visible()
         page.locator("#register-form button[type='submit']").click()
-        assert page.locator("#register-success-dialog").is_visible()
-        assert "待激活" in page.locator("#register-success-text").inner_text()
-        page.locator("#register-success-ok").click()
-        page.wait_for_url("**/login.html")
+        assert page.locator("#register-request-success").is_visible()
+        assert "注册链接已发送" in page.locator("#register-request-success-text").inner_text()
+        page.locator("#show-register-confirm").click()
+        page.wait_for_url("**/register_confirm.html*")
+        assert page.locator("#register-confirm-password").get_attribute("minlength") == "8"
+        page.locator("#register-confirm-password").fill("password123")
+        page.locator("#register-confirm-password-confirm").fill("different123")
+        page.locator("#register-confirm-form button[type='submit']").click()
+        page.wait_for_selector("#register-confirm-error:not([hidden])", timeout=10000)
+        page.locator("#register-confirm-password-confirm").fill("password123")
+        page.locator("#register-confirm-form button[type='submit']").click()
+        assert page.locator("#register-confirm-success").is_visible()
+        assert "待管理员激活" in page.locator("#register-confirm-success").inner_text()
+        page.locator("#register-confirm-success a[href^='login.html']").click()
+        page.wait_for_url("**/login.html*")
+
+        # 失效的注册链接
+        page.goto(BASE + "register_confirm.html?token=expired")
+        assert page.locator("#register-confirm-invalid").is_visible()
 
         # 未激活用户登录应被拦截
         page.goto(BASE + "login.html")
@@ -779,9 +786,13 @@ def main():
             assert mob_page.locator("#admin-email-test-btn").is_visible()
             assert not mob_page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"), f"mobile {vp['width']} admin email overflow"
 
-            # register.html: 手机端注册字段完整可见，输入控件不超过视口
+            # register.html / register_confirm.html: 手机端字段完整可见，输入控件不超过视口
             mob_page.goto(BASE + "register.html", wait_until="domcontentloaded")
-            for field in ["#register-email", "#register-password", "#register-password-confirm"]:
+            for field in ["#register-email"]:
+                assert mob_page.locator(field).is_visible()
+                assert mob_page.locator(field).evaluate("el => el.getBoundingClientRect().right <= window.innerWidth")
+            mob_page.goto(BASE + "register_confirm.html?token=demo", wait_until="domcontentloaded")
+            for field in ["#register-confirm-password", "#register-confirm-password-confirm"]:
                 assert mob_page.locator(field).is_visible()
                 assert mob_page.locator(field).evaluate("el => el.getBoundingClientRect().right <= window.innerWidth")
 

@@ -32,7 +32,8 @@ python3 -m http.server 4173 --directory docs/interactive-prototype
 - `account.html`：账户与安全（登录邮箱展示、修改密码、邮件通知偏好、安全扩展预留）
 - `admin.html`：系统管理（数据更新与计划调度、全站任务队列、用户管理、邮件与通知）
 - `login.html`：用户登录页（含忘记密码入口）
-- `register.html`：开放注册页（管理员审批邮件通知）
+- `register.html`：注册邮箱验证入口（发送一次性注册链接）
+- `register_confirm.html`：完成注册（设置密码 / 链接失效）
 - `reset.html`：找回密码（发送重置链接、设置新密码）
 - `activate.html`：账号激活结果（激活成功 / 链接失效）
 - `design.html`：完整前端交互文字设计稿
