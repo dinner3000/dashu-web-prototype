@@ -170,6 +170,10 @@ def main():
 
         page.goto(BASE + "admin.html#email")
         page.wait_for_selector("#tab-pane-email:not([hidden])")
+        assert page.locator("#admin-email-password").is_visible()
+        assert page.locator("#admin-email-password").get_attribute("placeholder") == "留空表示不修改"
+        assert page.locator("#admin-email-rules-form .recipient-chips .badge").count() == 2
+        assert page.locator("#admin-email-register-recipients").count() == 0
         page.locator("#admin-email-config-form button[type='submit']").click()
         assert page.locator("#admin-email-config-feedback").is_visible()
         page.locator("#admin-email-test-btn").click()

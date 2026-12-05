@@ -270,10 +270,10 @@
           <span class="badge badge-ready" id="admin-email-service-status">已启用</span>
         </div>
 
-        <div class="callout callout-warn" style="margin-bottom:16px;">
-          <span class="callout-icon">!</span>
+        <div class="callout" style="margin-bottom:16px;">
+          <span class="callout-icon">i</span>
           <div>
-            <strong>密码不在后台保存：</strong>请在 <code>.env</code> 设置 <code>EMAIL_HOST_PASSWORD</code>；轮换后重启 web/worker。
+            <strong>密码可在此更新：</strong>保存后写入本机 <code>data/email/credentials.json</code>（0600），不进入 SQLite 备份，后台不回显。
             当前状态：<span id="admin-email-password-state">已配置（不显示）</span>
           </div>
         </div>
@@ -298,6 +298,11 @@
             <div class="form-group">
               <label for="admin-email-username">发信账号</label>
               <input id="admin-email-username" type="email" value="you@icloud.com" required>
+            </div>
+            <div class="form-group">
+              <label for="admin-email-password">App 专用密码</label>
+              <input id="admin-email-password" type="password" placeholder="留空表示不修改" autocomplete="new-password">
+              <small>已配置时留空保持原值；保存后不会再次显示。</small>
             </div>
             <div class="form-group">
               <label for="admin-email-from-name">发件人名称</label>
@@ -330,8 +335,8 @@
         <div style="border-top:1px solid var(--line);margin:18px 0 14px;"></div>
 
         <div class="form-group" style="max-width:420px;">
-          <label for="admin-email-test-recipient">测试收件人</label>
-          <input id="admin-email-test-recipient" type="email" value="you@icloud.com">
+          <label for="admin-email-test-recipient">测试收件人（默认当前管理员邮箱）</label>
+          <input id="admin-email-test-recipient" type="email" value="admin@dashu.local">
         </div>
         <div class="form-actions">
           <button type="button" class="button button-secondary" id="admin-email-test-btn">发送测试邮件</button>
@@ -348,21 +353,26 @@
         <div class="card-panel-header">
           <div>
             <h2 id="admin-email-rules-heading">全站通知规则</h2>
-            <p>控制注册审批与后台任务结果是否发送邮件；用户个人偏好由账户页管理。</p>
+            <p>控制注册审批与后台任务结果是否发送邮件；收件人自动取系统内全部管理员，用户个人偏好由账户页管理。</p>
           </div>
         </div>
 
         <form id="admin-email-rules-form" novalidate>
+          <div class="form-group">
+            <label>通知收件人（自动）</label>
+            <div class="recipient-chips">
+              <span class="badge badge-gray">admin@dashu.local</span>
+              <span class="badge badge-gray">ops@dashu.local</span>
+            </div>
+            <small>发送给系统内全部管理员（is_staff=True）；管理员账号变化后自动同步，无需逐个通知配置收件地址。</small>
+          </div>
+
           <label class="check-row">
             <input type="checkbox" id="admin-email-register-toggle" checked>
             <span>新用户注册时通知管理员
               <small>注册成功后立即发送，包含邮箱、注册时间与待审批入口。</small>
             </span>
           </label>
-          <div class="form-group" style="max-width:520px;">
-            <label for="admin-email-register-recipients">注册通知收件人（逗号分隔）</label>
-            <input id="admin-email-register-recipients" type="text" value="admin@dashu.local">
-          </div>
 
           <label class="check-row">
             <input type="checkbox" id="admin-email-task-toggle" checked>
@@ -370,10 +380,6 @@
               <small>批量扫描与数据更新结束后发送结果和概要；失败时优先发送。</small>
             </span>
           </label>
-          <div class="form-group" style="max-width:520px;">
-            <label for="admin-email-task-recipients">任务通知收件人（逗号分隔）</label>
-            <input id="admin-email-task-recipients" type="text" value="admin@dashu.local">
-          </div>
           <div class="check-row-group" role="group" aria-label="任务通知事件范围">
             <label class="check-row" style="margin-bottom:0;"><input type="checkbox" checked> 全站批量扫描</label>
             <label class="check-row" style="margin-bottom:0;"><input type="checkbox" checked> 数据更新</label>
