@@ -357,7 +357,7 @@
             <label class="check-row">
               <input type="checkbox" id="admin-email-self-toggle">
               <span>接收管理员通知邮件
-                <small>默认关闭；开启后当前账号才接收管理员通知。只控制本人，不影响其他管理员和普通用户。</small>
+                <small>默认关闭；开启后本账号进入管理员通知收件人，关闭则跳过。只控制本人，不影响其他管理员和普通用户。</small>
               </span>
             </label>
           </div>
@@ -369,7 +369,7 @@
               <span class="callout-icon">!</span>
               <div>当前没有开启邮件接收的管理员邮箱，系统将不发送管理员通知。</div>
             </div>
-            <small>发送给系统内全部“开启邮件接收”的管理员；每个管理员在本页“我的通知接收”自行开启，全部关闭时不发送管理员通知。</small>
+            <small>发送时按各管理员当时的开关生成收件人：开启的逐个发送，关闭的跳过；全部关闭时不发送。</small>
           </div>
 
           <label class="check-row">
