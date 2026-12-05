@@ -92,11 +92,12 @@
       </div>
     </div>
 
-    <!-- 管理员三大页签 -->
+    <!-- 管理员四大页签 -->
     <div class="view-tabs" role="tablist">
       <button type="button" class="active" id="tab-btn-schedule" role="tab" aria-selected="true" aria-controls="tab-pane-schedule">数据更新与计划调度</button>
       <button type="button" id="tab-btn-tasks" role="tab" aria-selected="false" aria-controls="tab-pane-tasks">任务队列与执行记录 (<span id="admin-tasks-count">3</span>)</button>
       <button type="button" id="tab-btn-users" role="tab" aria-selected="false" aria-controls="tab-pane-users">用户管理 (<span id="admin-users-count">3</span>)</button>
+      <button type="button" id="tab-btn-email" role="tab" aria-selected="false" aria-controls="tab-pane-email">邮件与通知</button>
     </div>
 
     <!-- 页签 1：数据更新与计划调度 -->
@@ -257,6 +258,206 @@
       <div id="admin-users-mobile" class="mobile-card-list"></div>
     </section>
 
+    <!-- 页签 4：邮件与通知 -->
+    <section id="tab-pane-email" role="tabpanel" aria-labelledby="tab-btn-email" hidden>
+      <!-- 卡片 A：发信服务 -->
+      <section class="card-panel" aria-labelledby="admin-email-service-heading">
+        <div class="card-panel-header">
+          <div>
+            <h2 id="admin-email-service-heading">发信服务（iCloud SMTP）</h2>
+            <p>非敏感参数可在此维护；App 专用密码只由本机 .env 提供，后台不读取、不回显。</p>
+          </div>
+          <span class="badge badge-ready" id="admin-email-service-status">已启用</span>
+        </div>
+
+        <div class="callout callout-warn" style="margin-bottom:16px;">
+          <span class="callout-icon">!</span>
+          <div>
+            <strong>密码不在后台保存：</strong>请在 <code>.env</code> 设置 <code>EMAIL_HOST_PASSWORD</code>；轮换后重启 web/worker。
+            当前状态：<span id="admin-email-password-state">已配置（不显示）</span>
+          </div>
+        </div>
+
+        <form id="admin-email-config-form" novalidate>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="admin-email-host">SMTP 主机</label>
+              <input id="admin-email-host" type="text" value="smtp.mail.me.com" required>
+            </div>
+            <div class="form-group">
+              <label for="admin-email-port">端口</label>
+              <input id="admin-email-port" type="number" value="587" min="1" max="65535" required>
+            </div>
+            <div class="form-group">
+              <label for="admin-email-encryption">加密方式</label>
+              <select id="admin-email-encryption">
+                <option value="starttls" selected>STARTTLS（587）</option>
+                <option value="ssl">SSL/TLS（465）</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="admin-email-username">发信账号</label>
+              <input id="admin-email-username" type="email" value="you@icloud.com" required>
+            </div>
+            <div class="form-group">
+              <label for="admin-email-from-name">发件人名称</label>
+              <input id="admin-email-from-name" type="text" value="大数投资" required>
+            </div>
+            <div class="form-group">
+              <label for="admin-email-from">发件地址</label>
+              <input id="admin-email-from" type="email" value="you@icloud.com" required>
+            </div>
+            <div class="form-group">
+              <label for="admin-email-timeout">超时（秒）</label>
+              <input id="admin-email-timeout" type="number" value="15" min="3" max="60">
+            </div>
+            <div class="form-group">
+              <label for="admin-email-edge-ips">边缘 IP（逗号分隔，可留空）</label>
+              <input id="admin-email-edge-ips" type="text" value="203.0.113.10">
+              <small>当 DNS 返回不可达 CDN 边缘时按顺序尝试；变更后保存并重启生效。</small>
+            </div>
+          </div>
+          <div id="admin-email-config-feedback" class="callout callout-success" hidden style="margin:14px 0;">
+            <span class="callout-icon">✓</span>
+            <div id="admin-email-config-feedback-text"></div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="button button-primary" id="admin-email-save-btn">保存配置</button>
+            <span class="section-note">保存后立即生效，无需重启。</span>
+          </div>
+        </form>
+
+        <div style="border-top:1px solid var(--line);margin:18px 0 14px;"></div>
+
+        <div class="form-group" style="max-width:420px;">
+          <label for="admin-email-test-recipient">测试收件人</label>
+          <input id="admin-email-test-recipient" type="email" value="you@icloud.com">
+        </div>
+        <div class="form-actions">
+          <button type="button" class="button button-secondary" id="admin-email-test-btn">发送测试邮件</button>
+          <span class="section-note" id="admin-email-last-delivery">最近投递：2026-12-05 13:20 · 成功</span>
+        </div>
+        <div id="admin-email-test-result" class="callout" hidden style="margin-top:12px;">
+          <span class="callout-icon">✓</span>
+          <div id="admin-email-test-result-text"></div>
+        </div>
+      </section>
+
+      <!-- 卡片 B：通知规则 -->
+      <section class="card-panel" aria-labelledby="admin-email-rules-heading">
+        <div class="card-panel-header">
+          <div>
+            <h2 id="admin-email-rules-heading">全站通知规则</h2>
+            <p>控制注册审批与后台任务结果是否发送邮件；用户个人偏好由账户页管理。</p>
+          </div>
+        </div>
+
+        <form id="admin-email-rules-form" novalidate>
+          <label class="check-row">
+            <input type="checkbox" id="admin-email-register-toggle" checked>
+            <span>新用户注册时通知管理员
+              <small>注册成功后立即发送，包含邮箱、注册时间与待审批入口。</small>
+            </span>
+          </label>
+          <div class="form-group" style="max-width:520px;">
+            <label for="admin-email-register-recipients">注册通知收件人（逗号分隔）</label>
+            <input id="admin-email-register-recipients" type="text" value="admin@dashu.local">
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" id="admin-email-task-toggle" checked>
+            <span>全站后台任务完成 / 失败通知
+              <small>批量扫描与数据更新结束后发送结果和概要；失败时优先发送。</small>
+            </span>
+          </label>
+          <div class="form-group" style="max-width:520px;">
+            <label for="admin-email-task-recipients">任务通知收件人（逗号分隔）</label>
+            <input id="admin-email-task-recipients" type="text" value="admin@dashu.local">
+          </div>
+          <div class="check-row-group" role="group" aria-label="任务通知事件范围">
+            <label class="check-row" style="margin-bottom:0;"><input type="checkbox" checked> 全站批量扫描</label>
+            <label class="check-row" style="margin-bottom:0;"><input type="checkbox" checked> 数据更新</label>
+            <label class="check-row" style="margin-bottom:0;"><input type="checkbox" checked> 仅失败时通知</label>
+          </div>
+          <div id="admin-email-rules-feedback" class="callout callout-success" hidden style="margin-bottom:12px;">
+            <span class="callout-icon">✓</span>
+            <div id="admin-email-rules-feedback-text"></div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="button button-primary">保存通知规则</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 卡片 C：模板 -->
+      <section class="card-panel" aria-labelledby="admin-email-templates-heading">
+        <div class="card-panel-header">
+          <div>
+            <h2 id="admin-email-templates-heading">邮件内容模板（配置文件）</h2>
+            <p>模板位于 <code>data/email-templates/*.yaml</code>；后台只读预览，修改文件后重启 worker 生效。</p>
+          </div>
+          <span class="badge badge-gray">配置文件</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">模板</th>
+                <th scope="col">用途</th>
+                <th scope="col">文件</th>
+                <th scope="col">状态</th>
+                <th scope="col">操作</th>
+              </tr>
+            </thead>
+            <tbody id="admin-email-templates-tbody">
+              <tr>
+                <td>注册审批通知</td>
+                <td>新用户注册 → 管理员</td>
+                <td><code>register_admin.yaml</code></td>
+                <td><span class="badge badge-ready">已加载</span></td>
+                <td><button type="button" class="button button-sm button-secondary" data-template-preview="register_admin">预览</button></td>
+              </tr>
+              <tr>
+                <td>任务结果通知</td>
+                <td>批量扫描 / 数据更新 → 管理员</td>
+                <td><code>task_result.yaml</code></td>
+                <td><span class="badge badge-ready">已加载</span></td>
+                <td><button type="button" class="button button-sm button-secondary" data-template-preview="task_result">预览</button></td>
+              </tr>
+              <tr>
+                <td>每日建议摘要</td>
+                <td>每日建议 → 账户所有者</td>
+                <td><code>daily_advice.yaml</code></td>
+                <td><span class="badge badge-ready">已加载</span></td>
+                <td><button type="button" class="button button-sm button-secondary" data-template-preview="daily_advice">预览</button></td>
+              </tr>
+              <tr>
+                <td>找回密码</td>
+                <td>用户 → 重置链接</td>
+                <td><code>password_reset.yaml</code></td>
+                <td><span class="badge badge-ready">已加载</span></td>
+                <td><button type="button" class="button button-sm button-secondary" data-template-preview="password_reset">预览</button></td>
+              </tr>
+              <tr>
+                <td>账号已激活</td>
+                <td>管理员激活 → 用户</td>
+                <td><code>account_activated.yaml</code></td>
+                <td><span class="badge badge-ready">已加载</span></td>
+                <td><button type="button" class="button button-sm button-secondary" data-template-preview="account_activated">预览</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div id="admin-email-template-preview" class="callout" hidden style="margin-top:14px;">
+          <span class="callout-icon">i</span>
+          <div>
+            <strong id="admin-email-template-preview-subject">主题</strong>
+            <pre id="admin-email-template-preview-body" style="white-space:pre-wrap;margin:6px 0 0;font-family:inherit;font-size:11px;"></pre>
+          </div>
+        </div>
+      </section>
+    </section>
+
     <!-- 弹窗：新建 / 编辑计划任务 -->
     <dialog class="modal-sheet" id="job-editor-dialog" aria-labelledby="job-editor-title">
       <div class="modal-header-row">
@@ -378,7 +579,8 @@
       const tabMap = {
         schedule: { btn: document.getElementById("tab-btn-schedule"), pane: document.getElementById("tab-pane-schedule") },
         tasks: { btn: document.getElementById("tab-btn-tasks"), pane: document.getElementById("tab-pane-tasks") },
-        users: { btn: document.getElementById("tab-btn-users"), pane: document.getElementById("tab-pane-users") }
+        users: { btn: document.getElementById("tab-btn-users"), pane: document.getElementById("tab-pane-users") },
+        email: { btn: document.getElementById("tab-btn-email"), pane: document.getElementById("tab-pane-email") }
       };
 
       function switchTab(key) {
@@ -966,6 +1168,88 @@
       renderDataUpdateProgress();
       renderTasks();
       renderUsers();
+    });
+  </script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const configForm = document.getElementById("admin-email-config-form");
+      const configFeedback = document.getElementById("admin-email-config-feedback");
+      const configFeedbackText = document.getElementById("admin-email-config-feedback-text");
+      const testResult = document.getElementById("admin-email-test-result");
+      const testResultText = document.getElementById("admin-email-test-result-text");
+      const lastDelivery = document.getElementById("admin-email-last-delivery");
+
+      function show(el, textEl, message, kind = "success") {
+        el.hidden = false;
+        el.className = "callout " + (kind === "error" ? "callout-danger" : "callout-success");
+        const icon = el.querySelector(".callout-icon");
+        if (icon) icon.textContent = kind === "error" ? "✕" : "✓";
+        textEl.textContent = message;
+      }
+
+      configForm?.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!configForm.reportValidity()) return;
+        show(configFeedback, configFeedbackText, "发信配置已保存（原型演示：真实保存后立即生效）。");
+      });
+
+      document.getElementById("admin-email-test-btn")?.addEventListener("click", () => {
+        const recipient = document.getElementById("admin-email-test-recipient").value.trim();
+        if (!recipient || !recipient.includes("@")) {
+          show(testResult, testResultText, "请输入有效的测试收件人邮箱。", "error");
+          return;
+        }
+        show(
+          testResult,
+          testResultText,
+          `测试邮件已发送至 ${recipient}（原型演示：实际发送会显示 SMTP 返回结果）。`
+        );
+        lastDelivery.textContent = "最近投递：刚刚 · 成功";
+      });
+
+      document.getElementById("admin-email-rules-form")?.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const feedback = document.getElementById("admin-email-rules-feedback");
+        document.getElementById("admin-email-rules-feedback-text").textContent =
+          "通知规则已保存（原型演示）。";
+        feedback.hidden = false;
+      });
+
+      const templates = {
+        register_admin: {
+          subject: "[大数投资] 新用户注册待审批",
+          body: "管理员您好：\n\n新用户 {{ email }} 于 {{ registered_at }} 提交注册申请，当前状态为待审批。\n请登录管理页完成激活：{{ admin_url }}\n\n此邮件由大数投资策略工作台自动发送。"
+        },
+        task_result: {
+          subject: "[大数投资] 后台任务{{ status_label }}：{{ task_name }}",
+          body: "任务：{{ task_name }}\n状态：{{ status_label }}\n耗时：{{ duration }}\n概要：{{ summary }}\n失败项：{{ failed_items }}\n\n查看详情：{{ task_url }}"
+        },
+        daily_advice: {
+          subject: "[大数投资] {{ trade_date }} 每日建议摘要",
+          body: "您好 {{ display_name }}：\n\n{{ trade_date }} 建议摘要：\n{{ account_lines }}\n\n完整建议与持仓请查看：{{ report_url }}\n\n如不希望接收，可在账户与安全页关闭每日建议邮件。"
+        },
+        password_reset: {
+          subject: "[大数投资] 重置登录密码",
+          body: "您好：\n\n我们收到了重置 {{ email }} 登录密码的请求。\n请在 {{ expires_minutes }} 分钟内打开以下链接设置新密码：\n{{ reset_url }}\n\n如果这不是你的操作，请忽略此邮件。"
+        },
+        account_activated: {
+          subject: "[大数投资] 账号已激活",
+          body: "您好 {{ display_name }}：\n\n你的账号 {{ email }} 已由管理员激活，现在可以登录：{{ login_url }}\n\n如非本人操作，请联系管理员。"
+        }
+      };
+
+      const preview = document.getElementById("admin-email-template-preview");
+      const previewSubject = document.getElementById("admin-email-template-preview-subject");
+      const previewBody = document.getElementById("admin-email-template-preview-body");
+      document.querySelectorAll("[data-template-preview]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const item = templates[btn.dataset.templatePreview];
+          if (!item) return;
+          preview.hidden = false;
+          previewSubject.textContent = "主题：" + item.subject;
+          previewBody.textContent = item.body;
+        });
+      });
     });
   </script>
 </body>

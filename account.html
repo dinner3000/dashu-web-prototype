@@ -103,7 +103,43 @@
       </form>
     </section>
 
-    <!-- 分区 3：安全扩展预留（只读说明态） -->
+    <!-- 分区 3：邮件通知偏好 -->
+    <section class="card-panel" aria-labelledby="email-prefs-heading">
+      <div class="card-panel-header">
+        <div>
+          <h2 id="email-prefs-heading">邮件通知</h2>
+          <p>选择接收哪些通知；账号安全邮件（找回密码、激活结果）无法关闭。</p>
+        </div>
+        <span class="badge badge-gray" id="email-prefs-address">user1@test.com</span>
+      </div>
+
+      <form id="email-prefs-form" novalidate>
+        <label class="check-row">
+          <input type="checkbox" id="pref-daily-advice" checked>
+          <span>每日建议摘要
+            <small>每个交易日汇总各实例建议，附站内报告链接。</small>
+          </span>
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="pref-task-result" checked>
+          <span>任务结果通知
+            <small>单账户扫描完成或失败时发送。</small>
+          </span>
+        </label>
+
+        <div id="email-prefs-feedback" class="callout callout-success" hidden style="margin:14px 0;">
+          <span class="callout-icon">✓</span>
+          <div id="email-prefs-feedback-text"></div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="button button-primary">保存偏好</button>
+          <button type="button" class="button button-secondary" id="account-email-test-btn">发送测试邮件</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 分区 4：安全扩展预留（只读说明态） -->
     <section class="card-panel" aria-labelledby="security-roadmap-heading">
       <div class="card-panel-header">
         <div>
@@ -115,7 +151,7 @@
       <div class="callout">
         <span class="callout-icon">i</span>
         <div>
-          <strong>预留扩展能力：</strong>邮箱找回密码 / 重置链接、登录设备与会话管理、个人默认通知偏好设置。
+          <strong>预留扩展能力：</strong>登录设备与会话管理。
         </div>
       </div>
     </section>
@@ -162,6 +198,29 @@
         }
         form.reset();
         showFeedback("登录密码已更新（原型演示：当前会话保持有效）。", "success");
+      });
+    });
+  </script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const form = document.getElementById("email-prefs-form");
+      const feedback = document.getElementById("email-prefs-feedback");
+      const feedbackText = document.getElementById("email-prefs-feedback-text");
+      const address = document.getElementById("email-prefs-address");
+
+      form?.addEventListener("submit", (event) => {
+        event.preventDefault();
+        feedback.hidden = false;
+        feedback.className = "callout callout-success";
+        feedback.querySelector(".callout-icon").textContent = "✓";
+        feedbackText.textContent = "邮件通知偏好已保存（原型演示）。";
+      });
+
+      document.getElementById("account-email-test-btn")?.addEventListener("click", () => {
+        feedback.hidden = false;
+        feedback.className = "callout callout-success";
+        feedback.querySelector(".callout-icon").textContent = "✓";
+        feedbackText.textContent = `测试邮件已发送至 ${address.textContent}（原型演示）。`;
       });
     });
   </script>

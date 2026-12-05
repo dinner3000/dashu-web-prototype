@@ -28,7 +28,7 @@
     <div class="page-heading" style="margin-bottom:18px;">
       <div>
         <h1>注册大数投资策略工作台</h1>
-        <p class="lede">输入邮箱和密码提交注册申请，由系统管理员激活后即可登录使用。</p>
+        <p class="lede">输入邮箱和密码提交注册申请，系统会邮件通知管理员审批；激活后你会收到激活邮件。</p>
       </div>
     </div>
 
@@ -111,7 +111,7 @@
         });
         writeState(latest);
       }
-      successText.textContent = `注册申请已提交（${email}）！新注册账号默认处于待激活状态，请等待系统管理员激活后再登录。`;
+      successText.textContent = `注册申请已提交（${email}）！新账号处于待激活状态，系统已邮件通知管理员；激活后会向该邮箱发送确认邮件。`;
       successDialog.showModal();
     });
 

@@ -1,4 +1,4 @@
-"""Comprehensive Playwright smoke check for DashuWeb interactive prototype (9-page architecture).
+"""Comprehensive Playwright smoke check for DashuWeb interactive prototype (13-page architecture).
 
 Run with: .venv/bin/python docs/interactive-prototype/interaction-smoke.py
 Requires the project's installed Playwright package and a Chromium browser.
@@ -18,6 +18,7 @@ if not BROWSER and Path("/Applications/Google Chrome.app/Contents/MacOS/Google C
 
 EXPECTED_PAGES = {
     "account.html",
+    "activate.html",
     "admin.html",
     "association.html",
     "design.html",
@@ -26,6 +27,7 @@ EXPECTED_PAGES = {
     "instances.html",
     "login.html",
     "register.html",
+    "reset.html",
     "scans.html",
     "setup.html"
 }
@@ -131,6 +133,53 @@ def main():
         page.locator("#login-password").fill("password123")
         page.locator("#login-form button[type='submit']").click()
         page.wait_for_url("**/home.html*")
+
+        # 邮件与通知原型：找回密码、激活结果、账户偏好、管理员配置
+        page.goto(BASE + "login.html")
+        assert page.locator("a[href^='reset.html']").count() == 1
+        page.locator("a[href^='reset.html']").click()
+        page.wait_for_url("**/reset.html*")
+        page.locator("#reset-email").fill("user@example.com")
+        page.locator("#reset-request-form button[type='submit']").click()
+        assert page.locator("#reset-request-success").is_visible()
+        assert "重置链接已发送" in page.locator("#reset-request-success-text").inner_text()
+        page.locator("#show-reset-confirm").click()
+        assert page.locator("#reset-confirm-card").is_visible()
+        page.locator("#reset-new-password").fill("newpassword123")
+        page.locator("#reset-new-password-confirm").fill("different123")
+        page.locator("#reset-confirm-form button[type='submit']").click()
+        assert page.locator("#reset-confirm-error").is_visible()
+        page.locator("#reset-new-password-confirm").fill("newpassword123")
+        page.locator("#reset-confirm-form button[type='submit']").click()
+        assert page.locator("#reset-confirm-success").is_visible()
+
+        page.goto(BASE + "activate.html")
+        assert page.locator("#activate-success-state").is_visible()
+        page.locator("#show-invalid-activation").click()
+        assert page.locator("#activate-invalid-state").is_visible()
+        page.locator("#show-valid-activation").click()
+        assert page.locator("#activate-success-state").is_visible()
+
+        page.goto(BASE + "account.html")
+        page.locator("#pref-daily-advice").uncheck()
+        page.locator("#email-prefs-form button[type='submit']").click()
+        assert page.locator("#email-prefs-feedback").is_visible()
+        assert "已保存" in page.locator("#email-prefs-feedback-text").inner_text()
+        page.locator("#account-email-test-btn").click()
+        assert "测试邮件已发送" in page.locator("#email-prefs-feedback-text").inner_text()
+
+        page.goto(BASE + "admin.html#email")
+        page.wait_for_selector("#tab-pane-email:not([hidden])")
+        page.locator("#admin-email-config-form button[type='submit']").click()
+        assert page.locator("#admin-email-config-feedback").is_visible()
+        page.locator("#admin-email-test-btn").click()
+        assert page.locator("#admin-email-test-result").is_visible()
+        assert "测试邮件已发送" in page.locator("#admin-email-test-result-text").inner_text()
+        page.locator("[data-template-preview='daily_advice']").click()
+        assert page.locator("#admin-email-template-preview").is_visible()
+        assert "每日建议" in page.locator("#admin-email-template-preview-subject").inner_text()
+        page.locator("#admin-email-rules-form button[type='submit']").click()
+        assert page.locator("#admin-email-rules-feedback").is_visible()
 
         # 2. 桌面端核心交互测试
         # (1) 今日工作台与真实资金全景 (定稿方案 B 精简版：双柱对照图 + 核心指标卡)
@@ -658,6 +707,13 @@ def main():
                 overflow = mob_page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
                 if overflow:
                     failures.append(f"mobile {vp['width']} {pname}: horizontal overflow detected")
+
+            # admin.html#email：邮件与通知页签在移动端无横向溢出，关键字段可见
+            mob_page.goto(BASE + "admin.html#email", wait_until="domcontentloaded")
+            mob_page.wait_for_selector("#tab-pane-email:not([hidden])")
+            assert mob_page.locator("#admin-email-host").is_visible()
+            assert mob_page.locator("#admin-email-test-btn").is_visible()
+            assert not mob_page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"), f"mobile {vp['width']} admin email overflow"
 
             # register.html: 手机端注册字段完整可见，输入控件不超过视口
             mob_page.goto(BASE + "register.html", wait_until="domcontentloaded")

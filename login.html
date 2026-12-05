@@ -42,6 +42,15 @@
         <input type="password" id="login-password" required minlength="8" value="password123">
       </div>
 
+      <div style="text-align:right;margin:-6px 0 12px;font-size:11px;">
+        <a href="reset.html" style="color:var(--green);font-weight:600;">忘记密码？</a>
+      </div>
+
+      <div id="login-success-callout" class="callout callout-success" hidden style="margin-top:12px;">
+        <span class="callout-icon">✓</span>
+        <div id="login-success-text"></div>
+      </div>
+
       <div id="login-error-callout" class="callout callout-danger" hidden style="margin-top:12px;">
         <span class="callout-icon">✕</span>
         <div id="login-error-text"></div>
@@ -63,6 +72,17 @@
 
   <script src="assets/prototype.js"></script>
   <script>
+    const loginParams = new URLSearchParams(location.search);
+    const loginSuccessBox = document.getElementById("login-success-callout");
+    const loginSuccessText = document.getElementById("login-success-text");
+    if (loginParams.get("activated") === "1") {
+      loginSuccessBox.hidden = false;
+      loginSuccessText.textContent = "账号已激活，请使用邮箱和密码登录。";
+    } else if (loginParams.get("reset") === "1") {
+      loginSuccessBox.hidden = false;
+      loginSuccessText.textContent = "密码已重置，请使用新密码登录。";
+    }
+
     document.getElementById("login-form")?.addEventListener("submit", (e) => {
       e.preventDefault();
       const { readState, state, style } = window.DashuApp;

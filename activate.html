@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN" data-style="dense">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>账号激活 · 大数投资</title>
+  <link rel="stylesheet" href="assets/prototype.css">
+</head>
+<body>
+  <div class="global-stylebar">
+    <strong>配色方案</strong>
+    <button type="button" class="theme-switch-btn" data-theme-option="navy" aria-current="page"><span class="theme-dot dot-navy"></span>投行深蓝</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="crimson"><span class="theme-dot dot-crimson"></span>朱红鎏金</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="slate"><span class="theme-dot dot-slate"></span>黑金雅致</button>
+    <button type="button" class="theme-switch-btn" data-theme-option="emerald"><span class="theme-dot dot-emerald"></span>经典墨绿</button>
+  </div>
+
+  <header class="topbar">
+    <a class="brand" href="home.html">
+      <span class="brand-mark">D</span>
+      <span>大数<span class="brand-light">投资</span><small>策略工作台</small></span>
+    </a>
+    <div class="top-actions"></div>
+  </header>
+
+  <main class="page-shell" style="max-width:560px;margin-top:40px;">
+    <div class="page-heading" style="margin-bottom:18px;">
+      <div>
+        <p class="eyebrow">ACCOUNT ACTIVATION</p>
+        <h1>账号激活</h1>
+        <p class="lede">管理员审批通过后，系统会向注册邮箱发送激活通知；此页是通知邮件中的落地页。</p>
+      </div>
+    </div>
+
+    <section class="card-panel" id="activate-success-state" aria-labelledby="activate-success-heading">
+      <div class="card-panel-header">
+        <div>
+          <h2 id="activate-success-heading">账号已激活</h2>
+          <p>管理员已为你激活账号，现在可以登录使用大数投资策略工作台。</p>
+        </div>
+        <span class="badge badge-ready">已激活</span>
+      </div>
+
+      <div class="callout callout-success" style="margin-bottom:16px;">
+        <span class="callout-icon">✓</span>
+        <div>激活结果已通过邮件通知；如刚完成审批，邮件可能延迟几分钟到达。</div>
+      </div>
+
+      <div class="form-actions">
+        <a class="button button-primary" href="login.html?activated=1">前往登录</a>
+        <button type="button" class="button button-secondary" id="show-invalid-activation">查看失效链接状态</button>
+      </div>
+    </section>
+
+    <section class="card-panel" id="activate-invalid-state" aria-labelledby="activate-invalid-heading" hidden>
+      <div class="card-panel-header">
+        <div>
+          <h2 id="activate-invalid-heading">链接无效或已过期</h2>
+          <p>该激活通知可能已被使用、已过期，或账号状态已变化。</p>
+        </div>
+        <span class="badge badge-gray">不可用</span>
+      </div>
+
+      <div class="callout callout-danger" style="margin-bottom:16px;">
+        <span class="callout-icon">✕</span>
+        <div>请返回登录；如仍无法登录，请联系系统管理员重新检查账号状态。</div>
+      </div>
+
+      <div class="form-actions">
+        <a class="button button-secondary" href="login.html">返回登录</a>
+        <button type="button" class="button button-secondary" id="show-valid-activation">查看激活成功状态</button>
+      </div>
+    </section>
+
+    <div class="callout" style="margin-top:16px;">
+      <span class="callout-icon">i</span>
+      <div>
+        <strong>流程说明：</strong>当前保留管理员审批，不提供邮件自助激活；激活邮件只用于通知结果。如需重发激活通知，请联系管理员。
+      </div>
+    </div>
+
+    <footer class="prototype-footer" style="justify-content:center;">
+      <span>大数投资 静态交互原型</span>
+    </footer>
+  </main>
+
+  <script src="assets/prototype.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const successState = document.getElementById("activate-success-state");
+      const invalidState = document.getElementById("activate-invalid-state");
+
+      document.getElementById("show-invalid-activation")?.addEventListener("click", () => {
+        successState.hidden = true;
+        invalidState.hidden = false;
+      });
+
+      document.getElementById("show-valid-activation")?.addEventListener("click", () => {
+        invalidState.hidden = true;
+        successState.hidden = false;
+      });
+    });
+  </script>
+</body>
+</html>
