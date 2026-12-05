@@ -99,6 +99,13 @@ def main():
         assert page.locator("#register-email").get_attribute("required") is not None
         assert page.locator("#register-password").count() == 0
         assert "发送注册邮件" in page.locator("#register-submit-btn").inner_text()
+
+        # 已注册邮箱明确提示登录/找回密码
+        page.locator("#register-email").fill("user1@test.com")
+        page.locator("#register-form button[type='submit']").click()
+        assert page.locator("#register-request-error").is_visible()
+        assert "已注册" in page.locator("#register-request-error-text").inner_text()
+
         page.locator("#register-email").fill("new-user@example.com")
         page.locator("#register-form button[type='submit']").click()
         assert page.locator("#register-request-success").is_visible()

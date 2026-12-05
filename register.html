@@ -48,6 +48,17 @@
         </div>
       </form>
 
+      <div id="register-request-error" class="callout callout-danger" hidden style="margin-top:14px;">
+        <span class="callout-icon">✕</span>
+        <div>
+          <strong id="register-request-error-text">该邮箱已注册，请直接登录或使用找回密码。</strong>
+          <div style="margin-top:8px;">
+            <a class="button button-sm button-primary" href="login.html">直接登录</a>
+            <a class="button button-sm button-secondary" href="reset.html">找回密码</a>
+          </div>
+        </div>
+      </div>
+
       <div id="register-request-success" class="callout callout-success" hidden style="margin-top:14px;">
         <span class="callout-icon">✓</span>
         <div>
@@ -70,12 +81,25 @@
       const form = document.getElementById("register-form");
       const success = document.getElementById("register-request-success");
       const successText = document.getElementById("register-request-success-text");
+      const error = document.getElementById("register-request-error");
+      const errorText = document.getElementById("register-request-error-text");
       const submit = document.getElementById("register-submit-btn");
 
       form?.addEventListener("submit", (event) => {
         event.preventDefault();
         if (!form.reportValidity()) return;
         const email = document.getElementById("register-email").value.trim().toLowerCase();
+        const latest = window.DashuApp.readState();
+        const exists = (latest.adminUsers || []).some(
+          (user) => String(user.email || "").toLowerCase() === email
+        );
+        error.hidden = true;
+        success.hidden = true;
+        if (exists) {
+          error.hidden = false;
+          errorText.textContent = "该邮箱已注册，请直接登录或使用找回密码。";
+          return;
+        }
         sessionStorage.setItem("dashu_register_email", email);
         success.hidden = false;
         successText.textContent = `如果 ${email} 可注册，注册链接已发送；请查收并在 24 小时内完成注册。`;
