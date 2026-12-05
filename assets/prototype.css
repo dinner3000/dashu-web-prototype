@@ -1546,6 +1546,7 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
 .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
 .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .section-note { font-size: 11px; color: var(--muted); }
+.history-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 
 @media (max-width: 720px) {
   .form-grid-2 { grid-template-columns: 1fr; }

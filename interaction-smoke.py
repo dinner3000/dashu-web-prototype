@@ -188,9 +188,16 @@ def main():
         assert "测试邮件已发送" in page.locator("#admin-email-test-result-text").inner_text()
         assert "admin@dashu.local" in page.locator("#admin-email-test-result-text").inner_text()
         history_rows = page.locator("#admin-email-history-tbody tr")
-        assert history_rows.count() >= 5
+        assert history_rows.count() == 10
         assert "测试发送" in history_rows.first.inner_text()
         assert "成功" in history_rows.first.inner_text()
+        assert "最近 7 天" in page.locator("#admin-email-history-count").inner_text()
+        assert "第 1/2 页" in page.locator("#admin-email-history-page").inner_text()
+        page.locator("#admin-email-history-next").click()
+        assert page.locator("#admin-email-history-tbody tr").count() == 3
+        assert "第 2/2 页" in page.locator("#admin-email-history-page").inner_text()
+        page.locator("#admin-email-history-prev").click()
+        assert page.locator("#admin-email-history-tbody tr").count() == 10
         page.locator("[data-template-preview='daily_advice']").click()
         assert page.locator("#admin-email-template-preview").is_visible()
         assert "每日建议" in page.locator("#admin-email-template-preview-subject").inner_text()

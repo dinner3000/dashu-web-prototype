@@ -170,7 +170,7 @@
           <span class="callout-icon">i</span>
           <div>
             <strong>Tushare 更新时间参考：</strong>
-            <code>daily</code>/<code>daily_basic</code> 交易日 15:00–17:00 入库，<code>dividend</code> 20:00–21:00 更新，<code>suspend_d</code>/<code>namechange</code> 随晚间公告更新。预设盘后更新 Cron 为 <code>30 17-23,0-6 * * *</code>（06:30 封窗），盘前批扫 Cron 为 <code>30 7 * * 1-5</code>。两条系统预设任务默认停止，启用后才按 Cron 执行。
+            <code>daily</code>/<code>daily_basic</code> 交易日 15:00–17:00 入库，<code>dividend</code> 20:00–21:00 更新，<code>suspend_d</code>/<code>namechange</code> 随晚间公告更新。预设盘后更新 Cron 为 <code>30 17-23,0-6 * * *</code>（06:30 封窗），盘前批扫 Cron 为 <code>30 7 * * 1-5</code>。两条系统预设任务默认停止，升级时现有预设也会统一停止，启用后才按 Cron 执行。
           </div>
         </div>
 
@@ -473,9 +473,17 @@
         <div class="card-panel-header">
           <div>
             <h2 id="admin-email-history-heading">邮件发送记录</h2>
-            <p>记录发送类型、收件人、状态与失败原因；不保存邮件正文或重置令牌。默认展示最近 50 条。</p>
+            <p>记录发送类型、收件人、状态与失败原因；不保存邮件正文或重置令牌。默认展示最近 7 天，每页 10 条。</p>
           </div>
           <span class="badge badge-gray">仅元数据</span>
+        </div>
+        <div class="history-toolbar">
+          <span class="section-note" id="admin-email-history-count">最近 7 天 · 共 0 条</span>
+          <div class="form-actions" style="gap:8px;">
+            <button type="button" class="button button-sm button-secondary" id="admin-email-history-prev" disabled>上一页</button>
+            <span class="section-note" id="admin-email-history-page">第 1/1 页</span>
+            <button type="button" class="button button-sm button-secondary" id="admin-email-history-next" disabled>下一页</button>
+          </div>
         </div>
         <div class="table-wrap">
           <table>
@@ -488,36 +496,7 @@
                 <th scope="col">说明</th>
               </tr>
             </thead>
-            <tbody id="admin-email-history-tbody">
-              <tr>
-                <td>2026-12-05 15:20</td>
-                <td>测试发送</td>
-                <td>admin@dashu.local</td>
-                <td><span class="badge badge-ready">成功</span></td>
-                <td>—</td>
-              </tr>
-              <tr>
-                <td>2026-12-05 07:30</td>
-                <td>全站批量扫描</td>
-                <td>—</td>
-                <td><span class="badge badge-gray">跳过</span></td>
-                <td>无已开启接收的管理员</td>
-              </tr>
-              <tr>
-                <td>2026-12-04 20:00</td>
-                <td>数据更新</td>
-                <td>admin@dashu.local, ops@dashu.local</td>
-                <td><span class="badge badge-sell">失败</span></td>
-                <td>SMTP timeout</td>
-              </tr>
-              <tr>
-                <td>2026-12-04 07:30</td>
-                <td>每日建议摘要</td>
-                <td>user1@test.com</td>
-                <td><span class="badge badge-ready">成功</span></td>
-                <td>—</td>
-              </tr>
-            </tbody>
+            <tbody id="admin-email-history-tbody"></tbody>
           </table>
         </div>
       </section>
@@ -1286,6 +1265,61 @@
 
       syncSelfToggle();
 
+      const EMAIL_HISTORY_PAGE_SIZE = 10;
+      const EMAIL_HISTORY_DAYS = 7;
+      const emailHistory = [
+        { time: "2026-12-05 15:20", kind: "测试发送", recipients: "admin@dashu.local", status: "成功", statusClass: "badge-ready", note: "—" },
+        { time: "2026-12-05 07:30", kind: "全站批量扫描", recipients: "—", status: "跳过", statusClass: "badge-gray", note: "无已开启接收的管理员" },
+        { time: "2026-12-04 20:00", kind: "数据更新", recipients: "admin@dashu.local, ops@dashu.local", status: "失败", statusClass: "badge-sell", note: "SMTP timeout" },
+        { time: "2026-12-04 07:30", kind: "每日建议摘要", recipients: "user1@test.com", status: "成功", statusClass: "badge-ready", note: "—" },
+        { time: "2026-12-03 20:00", kind: "数据更新", recipients: "admin@dashu.local", status: "成功", statusClass: "badge-ready", note: "—" },
+        { time: "2026-12-03 07:30", kind: "全站批量扫描", recipients: "admin@dashu.local", status: "成功", statusClass: "badge-ready", note: "—" },
+        { time: "2026-12-02 20:00", kind: "数据更新", recipients: "admin@dashu.local", status: "成功", statusClass: "badge-ready", note: "—" },
+        { time: "2026-12-02 07:30", kind: "每日建议摘要", recipients: "user1@test.com", status: "成功", statusClass: "badge-ready", note: "—" },
+        { time: "2026-12-01 20:00", kind: "数据更新", recipients: "admin@dashu.local", status: "失败", statusClass: "badge-sell", note: "SMTP timeout" },
+        { time: "2026-12-01 07:30", kind: "全站批量扫描", recipients: "—", status: "跳过", statusClass: "badge-gray", note: "无已开启接收的管理员" },
+        { time: "2026-11-30 20:00", kind: "数据更新", recipients: "admin@dashu.local", status: "成功", statusClass: "badge-ready", note: "—" },
+        { time: "2026-11-29 07:30", kind: "每日建议摘要", recipients: "user2@test.com", status: "成功", statusClass: "badge-ready", note: "—" }
+      ];
+      let emailHistoryPage = 1;
+
+      function renderEmailHistory() {
+        const tbody = document.getElementById("admin-email-history-tbody");
+        const total = emailHistory.length;
+        const pages = Math.max(1, Math.ceil(total / EMAIL_HISTORY_PAGE_SIZE));
+        emailHistoryPage = Math.min(Math.max(1, emailHistoryPage), pages);
+        const start = (emailHistoryPage - 1) * EMAIL_HISTORY_PAGE_SIZE;
+        const items = emailHistory.slice(start, start + EMAIL_HISTORY_PAGE_SIZE);
+        tbody.innerHTML = items
+          .map(
+            (item) => `
+              <tr>
+                <td>${item.time}</td>
+                <td>${item.kind}</td>
+                <td>${item.recipients}</td>
+                <td><span class="badge ${item.statusClass}">${item.status}</span></td>
+                <td>${item.note}</td>
+              </tr>`
+          )
+          .join("");
+        document.getElementById("admin-email-history-count").textContent =
+          `最近 ${EMAIL_HISTORY_DAYS} 天 · 共 ${total} 条`;
+        document.getElementById("admin-email-history-page").textContent =
+          `第 ${emailHistoryPage}/${pages} 页`;
+        document.getElementById("admin-email-history-prev").disabled = emailHistoryPage <= 1;
+        document.getElementById("admin-email-history-next").disabled = emailHistoryPage >= pages;
+      }
+
+      document.getElementById("admin-email-history-prev")?.addEventListener("click", () => {
+        emailHistoryPage -= 1;
+        renderEmailHistory();
+      });
+      document.getElementById("admin-email-history-next")?.addEventListener("click", () => {
+        emailHistoryPage += 1;
+        renderEmailHistory();
+      });
+      renderEmailHistory();
+
       function show(el, textEl, message, kind = "success") {
         el.hidden = false;
         el.className = "callout " + (kind === "error" ? "callout-danger" : "callout-success");
@@ -1311,31 +1345,17 @@
 
         const historyBody = document.getElementById("admin-email-history-tbody");
         if (historyBody) {
-          const row = document.createElement("tr");
           const time = new Date().toLocaleString("zh-CN", { hour12: false });
-          const cells = [
-            [time],
-            ["测试发送"],
-            [recipient],
-            ["成功", "badge-ready"],
-            ["—"]
-          ];
-          cells.forEach(([text, badge]) => {
-            const td = document.createElement("td");
-            if (badge) {
-              const span = document.createElement("span");
-              span.className = "badge " + badge;
-              span.textContent = text;
-              td.appendChild(span);
-            } else {
-              td.textContent = text;
-            }
-            row.appendChild(td);
+          emailHistory.unshift({
+            time,
+            kind: "测试发送",
+            recipients: recipient,
+            status: "成功",
+            statusClass: "badge-ready",
+            note: "—"
           });
-          historyBody.prepend(row);
-          while (historyBody.children.length > 50) {
-            historyBody.lastElementChild.remove();
-          }
+          emailHistoryPage = 1;
+          renderEmailHistory();
         }
       });
 
