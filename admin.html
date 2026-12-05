@@ -334,9 +334,12 @@
 
         <div style="border-top:1px solid var(--line);margin:18px 0 14px;"></div>
 
-        <div class="form-group" style="max-width:420px;">
-          <label for="admin-email-test-recipient">测试收件人（默认当前管理员邮箱）</label>
-          <input id="admin-email-test-recipient" type="email" value="admin@dashu.local">
+        <div class="form-group" style="max-width:520px;">
+          <label>测试收件人（当前管理员）</label>
+          <div class="recipient-chips">
+            <span class="badge badge-gray" id="admin-email-current-admin">admin@dashu.local</span>
+          </div>
+          <small>测试邮件只发送给当前登录管理员；通知邮件发送给全部管理员。</small>
         </div>
         <div class="form-actions">
           <button type="button" class="button button-secondary" id="admin-email-test-btn">发送测试邮件</button>
@@ -1200,11 +1203,7 @@
       });
 
       document.getElementById("admin-email-test-btn")?.addEventListener("click", () => {
-        const recipient = document.getElementById("admin-email-test-recipient").value.trim();
-        if (!recipient || !recipient.includes("@")) {
-          show(testResult, testResultText, "请输入有效的测试收件人邮箱。", "error");
-          return;
-        }
+        const recipient = document.getElementById("admin-email-current-admin").textContent.trim();
         show(
           testResult,
           testResultText,
