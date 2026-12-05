@@ -176,41 +176,49 @@ def main():
         assert page.locator("#admin-email-register-recipients").count() == 0
         assert page.locator("#admin-email-current-admin").is_visible()
         assert page.locator("#admin-email-test-recipient").count() == 0
+        assert page.locator("#admin-email-config-form .form-actions #admin-email-test-btn").count() == 1
+        assert page.locator("#admin-email-last-delivery").count() == 0
+        assert "email.credential" in page.locator("#tab-pane-email").inner_text()
         page.locator("#admin-email-config-form button[type='submit']").click()
         assert page.locator("#admin-email-config-feedback").is_visible()
         page.locator("#admin-email-test-btn").click()
         assert page.locator("#admin-email-test-result").is_visible()
         assert "测试邮件已发送" in page.locator("#admin-email-test-result-text").inner_text()
+        assert "admin@dashu.local" in page.locator("#admin-email-test-result-text").inner_text()
         page.locator("[data-template-preview='daily_advice']").click()
         assert page.locator("#admin-email-template-preview").is_visible()
         assert "每日建议" in page.locator("#admin-email-template-preview-subject").inner_text()
         page.locator("#admin-email-rules-form button[type='submit']").click()
         assert page.locator("#admin-email-rules-feedback").is_visible()
 
-        # 管理员邮件接收总开关：逐个关闭后从收件人移除，全部关闭时不发送
-        page.goto(BASE + "admin.html#users")
-        page.locator("#admin-users-tbody tr", has_text="ops@dashu.local").locator(
-            ".btn-toggle-email-notifications"
-        ).click()
-        assert "已关闭" in page.locator(
-            "#admin-users-tbody tr", has_text="ops@dashu.local"
-        ).locator(".btn-toggle-email-notifications").inner_text()
-        page.locator("#admin-users-tbody tr", has_text="admin@dashu.local").locator(
-            ".btn-toggle-email-notifications"
-        ).click()
-        page.goto(BASE + "admin.html#email")
+        # 当前管理员自控开关：只影响自己，其他管理员保持；全部关闭时不发送
+        page.locator("#admin-email-self-toggle").uncheck()
+        assert page.locator("#admin-email-recipient-chips .badge").count() == 1
+        assert "ops@dashu.local" in page.locator("#admin-email-recipient-chips").inner_text()
+        page.locator("#admin-email-self-toggle").check()
+        assert page.locator("#admin-email-recipient-chips .badge").count() == 2
+
+        page.evaluate("""() => {
+          const state = window.DashuApp.readState();
+          state.adminUsers.forEach((user) => {
+            if (user.isStaff) user.emailNotifications = false;
+          });
+          window.DashuApp.writeState(state);
+        }""")
+        page.reload()
         page.wait_for_selector("#tab-pane-email:not([hidden])")
         assert page.locator("#admin-email-recipient-empty").is_visible()
         assert page.locator("#admin-email-recipient-chips").is_hidden()
+        assert not page.locator("#admin-email-self-toggle").is_checked()
 
-        page.goto(BASE + "admin.html#users")
-        page.locator("#admin-users-tbody tr", has_text="ops@dashu.local").locator(
-            ".btn-toggle-email-notifications"
-        ).click()
-        page.locator("#admin-users-tbody tr", has_text="admin@dashu.local").locator(
-            ".btn-toggle-email-notifications"
-        ).click()
-        page.goto(BASE + "admin.html#email")
+        page.evaluate("""() => {
+          const state = window.DashuApp.readState();
+          state.adminUsers.forEach((user) => {
+            if (user.isStaff) user.emailNotifications = true;
+          });
+          window.DashuApp.writeState(state);
+        }""")
+        page.reload()
         page.wait_for_selector("#tab-pane-email:not([hidden])")
         assert page.locator("#admin-email-recipient-chips .badge").count() == 2
         assert page.locator("#admin-email-recipient-empty").is_hidden()

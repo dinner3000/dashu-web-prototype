@@ -232,7 +232,7 @@
         <div>
           <h2>系统用户管理</h2>
           <p>查看注册用户、关联实盘实例数，支持账号启用/禁用与密码重置（不提供代改用户账本后门）。</p>
-          <p style="margin-top:6px;font-size:11px;color:var(--muted);">每个管理员可在“邮件通知”列控制自己账号是否接收管理员通知；测试管理员账号可直接关闭，避免向不可用邮箱发信。</p>
+          <p style="margin-top:6px;font-size:11px;color:var(--muted);">管理员是否接收通知由本人在“邮件与通知”页签的“我的通知接收”开关控制；此处不提供代改其他管理员的收件设置。</p>
         </div>
       </div>
 
@@ -250,7 +250,6 @@
               <th scope="col">关联实例</th>
               <th scope="col">注册日期</th>
               <th scope="col">账号状态</th>
-              <th scope="col">邮件通知</th>
               <th scope="col">操作</th>
             </tr>
           </thead>
@@ -275,7 +274,7 @@
         <div class="callout" style="margin-bottom:16px;">
           <span class="callout-icon">i</span>
           <div>
-            <strong>密码可在此更新：</strong>保存后写入本机 <code>data/email/credentials.json</code>（0600），不进入 SQLite 备份，后台不回显。
+            <strong>密码可在此更新：</strong>保存后写入与 <code>tushare.token</code> 同目录的 <code>email.credential</code>（0600），不进入 SQLite 备份，后台不回显。
             当前状态：<span id="admin-email-password-state">已配置（不显示）</span>
           </div>
         </div>
@@ -330,23 +329,10 @@
           </div>
           <div class="form-actions">
             <button type="submit" class="button button-primary" id="admin-email-save-btn">保存配置</button>
-            <span class="section-note">保存后立即生效，无需重启。</span>
+            <button type="button" class="button button-secondary" id="admin-email-test-btn">发送测试邮件</button>
           </div>
         </form>
 
-        <div style="border-top:1px solid var(--line);margin:18px 0 14px;"></div>
-
-        <div class="form-group" style="max-width:520px;">
-          <label>测试收件人（当前管理员）</label>
-          <div class="recipient-chips">
-            <span class="badge badge-gray" id="admin-email-current-admin">admin@dashu.local</span>
-          </div>
-          <small>测试邮件只发送给当前登录管理员；通知邮件发送给全部管理员。</small>
-        </div>
-        <div class="form-actions">
-          <button type="button" class="button button-secondary" id="admin-email-test-btn">发送测试邮件</button>
-          <span class="section-note" id="admin-email-last-delivery">最近投递：2026-12-05 13:20 · 成功</span>
-        </div>
         <div id="admin-email-test-result" class="callout" hidden style="margin-top:12px;">
           <span class="callout-icon">✓</span>
           <div id="admin-email-test-result-text"></div>
@@ -363,6 +349,19 @@
         </div>
 
         <form id="admin-email-rules-form" novalidate>
+          <div class="form-group">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+              <strong>我的通知接收</strong>
+              <span class="badge badge-gray">当前账号：<span id="admin-email-current-admin">admin@dashu.local</span></span>
+            </div>
+            <label class="check-row">
+              <input type="checkbox" id="admin-email-self-toggle" checked>
+              <span>接收管理员通知邮件
+                <small>只控制当前登录管理员本人；关闭后本账号从管理员通知收件人中移除，不影响其他管理员和普通用户。</small>
+              </span>
+            </label>
+          </div>
+
           <div class="form-group">
             <label>通知收件人（自动）</label>
             <div class="recipient-chips" id="admin-email-recipient-chips">
@@ -1102,15 +1101,6 @@
         const users = latest.adminUsers || [];
         document.getElementById("admin-users-count").textContent = String(users.length);
 
-        const emailToggleButton = (u, compact = false) => {
-          if (!u.isStaff) return `<span class="badge badge-gray">—</span>`;
-          const enabled = u.emailNotifications !== false;
-          const label = compact
-            ? (enabled ? "关闭邮件通知" : "开启邮件通知")
-            : (enabled ? "接收中" : "已关闭");
-          return `<button type="button" class="button button-sm button-secondary btn-toggle-email-notifications" data-user-id="${u.id}" aria-pressed="${enabled}">${label}</button>`;
-        };
-
         const tbody = document.getElementById("admin-users-tbody");
         tbody.innerHTML = users.map(u => `
           <tr data-user-id="${u.id}">
@@ -1119,7 +1109,6 @@
             <td>${u.instanceCount} 个</td>
             <td>${u.joinedDate}</td>
             <td><span class="badge ${u.active ? "badge-ready" : "badge-danger"}">${u.active ? "已激活" : (u.pendingActivation ? "待激活" : "已禁用")}</span></td>
-            <td>${emailToggleButton(u)}</td>
             <td>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 <button type="button" class="button button-sm button-secondary btn-toggle-user-active" data-user-id="${u.id}" ${u.isStaff ? "disabled title='不能禁用当前管理员'" : ""}>${u.active ? "禁用账号" : "激活账号"}</button>
@@ -1138,11 +1127,9 @@
             </div>
             <div class="m-card-row"><span>角色</span><strong>${u.isStaff ? "系统管理员" : "一般用户"}</strong></div>
             <div class="m-card-row"><span>关联实例</span><strong>${u.instanceCount} 个</strong></div>
-            <div class="m-card-row"><span>邮件通知</span><strong>${u.isStaff ? (u.emailNotifications !== false ? "接收中" : "已关闭") : "—"}</strong></div>
             <div class="m-card-actions" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
               <button type="button" class="button button-sm button-secondary btn-toggle-user-active" data-user-id="${u.id}" ${u.isStaff ? "disabled" : ""}>${u.active ? "禁用账号" : "激活账号"}</button>
               <button type="button" class="button button-sm button-secondary btn-open-reset-pwd" data-user-id="${u.id}">重置密码</button>
-              ${u.isStaff ? emailToggleButton(u, true) : ""}
             </div>
           </article>
         `).join("");
@@ -1159,21 +1146,6 @@
             renderUsers();
             window.DashuEmail?.renderRecipients();
             showUserFeedback(`用户 ${target.email} 已${target.active ? "激活" : "禁用"}。`);
-          });
-        });
-
-        document.querySelectorAll(".btn-toggle-email-notifications").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const uid = Number(btn.dataset.userId);
-            const latestState = readState();
-            const target = latestState.adminUsers.find(item => item.id === uid);
-            if (!target || !target.isStaff) return;
-            const enabled = target.emailNotifications !== false;
-            target.emailNotifications = !enabled;
-            writeState(latestState);
-            renderUsers();
-            window.DashuEmail?.renderRecipients();
-            showUserFeedback(`${target.email} 的管理员通知邮件已${target.emailNotifications ? "开启" : "关闭"}。`);
           });
         });
 
@@ -1220,7 +1192,8 @@
       const configFeedbackText = document.getElementById("admin-email-config-feedback-text");
       const testResult = document.getElementById("admin-email-test-result");
       const testResultText = document.getElementById("admin-email-test-result-text");
-      const lastDelivery = document.getElementById("admin-email-last-delivery");
+      const CURRENT_ADMIN_EMAIL = "admin@dashu.local";
+      const selfToggle = document.getElementById("admin-email-self-toggle");
 
       function renderEmailRecipients() {
         const { readState } = window.DashuApp;
@@ -1241,6 +1214,27 @@
       window.DashuEmail = { renderRecipients: renderEmailRecipients };
       renderEmailRecipients();
 
+      function currentAdmin() {
+        const latest = window.DashuApp.readState();
+        return (latest.adminUsers || []).find((user) => user.email === CURRENT_ADMIN_EMAIL);
+      }
+
+      function syncSelfToggle() {
+        const admin = currentAdmin();
+        if (selfToggle && admin) selfToggle.checked = admin.emailNotifications !== false;
+      }
+
+      selfToggle?.addEventListener("change", () => {
+        const latest = window.DashuApp.readState();
+        const admin = (latest.adminUsers || []).find((user) => user.email === CURRENT_ADMIN_EMAIL);
+        if (!admin) return;
+        admin.emailNotifications = selfToggle.checked;
+        window.DashuApp.writeState(latest);
+        renderEmailRecipients();
+      });
+
+      syncSelfToggle();
+
       function show(el, textEl, message, kind = "success") {
         el.hidden = false;
         el.className = "callout " + (kind === "error" ? "callout-danger" : "callout-success");
@@ -1256,13 +1250,13 @@
       });
 
       document.getElementById("admin-email-test-btn")?.addEventListener("click", () => {
-        const recipient = document.getElementById("admin-email-current-admin").textContent.trim();
+        const recipient =
+          document.getElementById("admin-email-current-admin")?.textContent.trim() || CURRENT_ADMIN_EMAIL;
         show(
           testResult,
           testResultText,
           `测试邮件已发送至 ${recipient}（原型演示：实际发送会显示 SMTP 返回结果）。`
         );
-        lastDelivery.textContent = "最近投递：刚刚 · 成功";
       });
 
       document.getElementById("admin-email-rules-form")?.addEventListener("submit", (event) => {
