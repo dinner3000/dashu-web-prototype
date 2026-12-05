@@ -187,6 +187,10 @@ def main():
         assert page.locator("#admin-email-test-result").is_visible()
         assert "测试邮件已发送" in page.locator("#admin-email-test-result-text").inner_text()
         assert "admin@dashu.local" in page.locator("#admin-email-test-result-text").inner_text()
+        history_rows = page.locator("#admin-email-history-tbody tr")
+        assert history_rows.count() >= 5
+        assert "测试发送" in history_rows.first.inner_text()
+        assert "成功" in history_rows.first.inner_text()
         page.locator("[data-template-preview='daily_advice']").click()
         assert page.locator("#admin-email-template-preview").is_visible()
         assert "每日建议" in page.locator("#admin-email-template-preview-subject").inner_text()
@@ -718,6 +722,10 @@ def main():
         assert "截至 2026-12-02" in page.locator("#tab-pane-schedule").inner_text()
         assert "8,776 交易日" not in page.locator("#tab-pane-schedule").inner_text()
         assert page.locator("#admin-jobs-tbody tr").count() == 2
+        preset_rows = page.locator("#admin-jobs-tbody tr", has_text="系统预设")
+        assert preset_rows.count() == 2
+        for index in range(preset_rows.count()):
+            assert "已暂停" in preset_rows.nth(index).inner_text()
         page.locator("#btn-open-new-job-dialog").click()
         page.locator("#job-name-input").fill("午间补录测试")
         page.locator("#job-cron-input").fill("0 12 * * 1-5")

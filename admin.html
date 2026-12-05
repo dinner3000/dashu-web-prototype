@@ -159,7 +159,7 @@
         <div class="card-panel-header">
           <div>
             <h2 id="admin-jobs-heading">计划任务管理（系统预设 + 自定义 Cron）</h2>
-            <p>固化两条系统级计划任务（盘后循环数据更新 &amp; 盘前批量扫描），并支持按标准 5 段 Cron 自由创建数据更新或批量扫描任务。</p>
+            <p>固化两条系统级计划任务（默认停止，需手动启用），并支持按标准 5 段 Cron 自由创建数据更新或批量扫描任务。</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="button button-primary" id="btn-open-new-job-dialog">＋ 新建计划任务</button>
@@ -170,7 +170,7 @@
           <span class="callout-icon">i</span>
           <div>
             <strong>Tushare 更新时间参考：</strong>
-            <code>daily</code>/<code>daily_basic</code> 交易日 15:00–17:00 入库，<code>dividend</code> 20:00–21:00 更新，<code>suspend_d</code>/<code>namechange</code> 随晚间公告更新。预设盘后更新 Cron 为 <code>30 17-23,0-6 * * *</code>（06:30 封窗），盘前批扫 Cron 为 <code>30 7 * * 1-5</code>。
+            <code>daily</code>/<code>daily_basic</code> 交易日 15:00–17:00 入库，<code>dividend</code> 20:00–21:00 更新，<code>suspend_d</code>/<code>namechange</code> 随晚间公告更新。预设盘后更新 Cron 为 <code>30 17-23,0-6 * * *</code>（06:30 封窗），盘前批扫 Cron 为 <code>30 7 * * 1-5</code>。两条系统预设任务默认停止，启用后才按 Cron 执行。
           </div>
         </div>
 
@@ -274,7 +274,7 @@
         <div class="callout" style="margin-bottom:16px;">
           <span class="callout-icon">i</span>
           <div>
-            <strong>密码可在此更新：</strong>保存后写入 DashuWeb 项目根目录的 <code>email.credential</code>（0600），与 <code>tushare.token</code> 采用相同的项目级凭据文件模式；不进入 SQLite 备份，后台不回显。
+            <strong>密码可在此更新：</strong>保存后写入 DashuWeb 配置目录 <code>configs/email.credential</code>（0600），与 <code>tushare.token</code> 采用相同的项目级凭据文件模式；不进入 SQLite 备份，后台不回显。
             当前状态：<span id="admin-email-password-state">已配置（不显示）</span>
           </div>
         </div>
@@ -465,6 +465,60 @@
             <strong id="admin-email-template-preview-subject">主题</strong>
             <pre id="admin-email-template-preview-body" style="white-space:pre-wrap;margin:6px 0 0;font-family:inherit;font-size:11px;"></pre>
           </div>
+        </div>
+      </section>
+
+      <!-- 卡片 D：发送记录 -->
+      <section class="card-panel" aria-labelledby="admin-email-history-heading">
+        <div class="card-panel-header">
+          <div>
+            <h2 id="admin-email-history-heading">邮件发送记录</h2>
+            <p>记录发送类型、收件人、状态与失败原因；不保存邮件正文或重置令牌。默认展示最近 50 条。</p>
+          </div>
+          <span class="badge badge-gray">仅元数据</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">时间</th>
+                <th scope="col">类型</th>
+                <th scope="col">收件人</th>
+                <th scope="col">状态</th>
+                <th scope="col">说明</th>
+              </tr>
+            </thead>
+            <tbody id="admin-email-history-tbody">
+              <tr>
+                <td>2026-12-05 15:20</td>
+                <td>测试发送</td>
+                <td>admin@dashu.local</td>
+                <td><span class="badge badge-ready">成功</span></td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td>2026-12-05 07:30</td>
+                <td>全站批量扫描</td>
+                <td>—</td>
+                <td><span class="badge badge-gray">跳过</span></td>
+                <td>无已开启接收的管理员</td>
+              </tr>
+              <tr>
+                <td>2026-12-04 20:00</td>
+                <td>数据更新</td>
+                <td>admin@dashu.local, ops@dashu.local</td>
+                <td><span class="badge badge-sell">失败</span></td>
+                <td>SMTP timeout</td>
+              </tr>
+              <tr>
+                <td>2026-12-04 07:30</td>
+                <td>每日建议摘要</td>
+                <td>user1@test.com</td>
+                <td><span class="badge badge-ready">成功</span></td>
+                <td>—</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
     </section>
@@ -1254,6 +1308,35 @@
           testResultText,
           `测试邮件已发送至 ${recipient}（原型演示：实际发送会显示 SMTP 返回结果）。`
         );
+
+        const historyBody = document.getElementById("admin-email-history-tbody");
+        if (historyBody) {
+          const row = document.createElement("tr");
+          const time = new Date().toLocaleString("zh-CN", { hour12: false });
+          const cells = [
+            [time],
+            ["测试发送"],
+            [recipient],
+            ["成功", "badge-ready"],
+            ["—"]
+          ];
+          cells.forEach(([text, badge]) => {
+            const td = document.createElement("td");
+            if (badge) {
+              const span = document.createElement("span");
+              span.className = "badge " + badge;
+              span.textContent = text;
+              td.appendChild(span);
+            } else {
+              td.textContent = text;
+            }
+            row.appendChild(td);
+          });
+          historyBody.prepend(row);
+          while (historyBody.children.length > 50) {
+            historyBody.lastElementChild.remove();
+          }
+        }
       });
 
       document.getElementById("admin-email-rules-form")?.addEventListener("submit", (event) => {

@@ -657,7 +657,7 @@
       taskKind: "market_data_update",
       cronExpr: "30 17-23,0-6 * * *",
       calendarRule: "post_close_window",
-      enabled: true,
+      enabled: false,
       isPreset: true,
       lastRunAt: "2026-12-02 21:30"
     },
@@ -667,7 +667,7 @@
       taskKind: "batch_live_scan",
       cronExpr: "30 7 * * 1-5",
       calendarRule: "trading_day",
-      enabled: true,
+      enabled: false,
       isPreset: true,
       lastRunAt: "2026-12-02 07:30"
     }
