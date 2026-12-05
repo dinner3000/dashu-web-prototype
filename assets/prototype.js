@@ -688,7 +688,6 @@
     { id: 2, email: "user1@test.com", isStaff: false, instanceCount: 2, joinedDate: "2026-07-14", active: true, pendingActivation: false, emailNotifications: true },
     { id: 3, email: "user2@test.com", isStaff: false, instanceCount: 1, joinedDate: "2026-09-10", active: false, pendingActivation: true, emailNotifications: true },
     { id: 4, email: "ops@dashu.local", isStaff: true, instanceCount: 1, joinedDate: "2026-08-01", active: true, pendingActivation: false, emailNotifications: false },
-    { id: 5, email: "test-admin@example.com", isStaff: true, instanceCount: 0, joinedDate: "2026-12-05", active: true, pendingActivation: false, emailNotifications: false, builtIn: true }
   ];
 
   const DEFAULT_ADMIN_TASK_HISTORY = [
