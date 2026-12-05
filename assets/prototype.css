@@ -1552,3 +1552,12 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
   .form-grid-2 { grid-template-columns: 1fr; }
 }
 
+
+/* 账户页邮件偏好：两行式选项 */
+.email-pref-list { display: grid; gap: 10px; margin: 4px 0 16px; }
+.email-pref-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); cursor: pointer; transition: border-color .15s ease; }
+.email-pref-item:hover { border-color: var(--green); }
+.email-pref-item input[type="checkbox"] { width: auto; flex: 0 0 auto; margin: 2px 0 0; accent-color: var(--green); }
+.email-pref-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.email-pref-copy strong { font-size: 12px; font-weight: 600; color: var(--ink); }
+.email-pref-copy small { font-size: 11px; line-height: 1.5; color: var(--muted); }

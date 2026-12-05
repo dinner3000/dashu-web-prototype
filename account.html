@@ -114,18 +114,22 @@
       </div>
 
       <form id="email-prefs-form" novalidate>
-        <label class="check-row">
-          <input type="checkbox" id="pref-daily-advice" checked>
-          <span>每日建议摘要
-            <small>每个交易日汇总各实例建议，附站内报告链接。</small>
-          </span>
-        </label>
-        <label class="check-row">
-          <input type="checkbox" id="pref-task-result" checked>
-          <span>任务结果通知
-            <small>单账户扫描完成或失败时发送。</small>
-          </span>
-        </label>
+        <div class="email-pref-list">
+          <label class="email-pref-item">
+            <input type="checkbox" id="pref-daily-advice" checked>
+            <span class="email-pref-copy">
+              <strong>每日建议摘要</strong>
+              <small>每个交易日汇总各实例建议，附站内报告链接。</small>
+            </span>
+          </label>
+          <label class="email-pref-item">
+            <input type="checkbox" id="pref-task-result" checked>
+            <span class="email-pref-copy">
+              <strong>任务结果通知</strong>
+              <small>单账户扫描完成或失败时发送。</small>
+            </span>
+          </label>
+        </div>
 
         <div id="email-prefs-feedback" class="callout callout-success" hidden style="margin:14px 0;">
           <span class="callout-icon">✓</span>
