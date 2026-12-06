@@ -1125,7 +1125,9 @@
 
       function renderUsers() {
         const latest = readState();
-        const users = latest.adminUsers || [];
+        const users = [...(latest.adminUsers || [])].sort((a, b) =>
+          String(a.email).toLowerCase().localeCompare(String(b.email).toLowerCase())
+        );
         document.getElementById("admin-users-count").textContent = String(users.length);
 
         const tbody = document.getElementById("admin-users-tbody");
