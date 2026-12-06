@@ -1078,13 +1078,13 @@
         const isRunning = taskRow.status === "RUNNING";
         taskOutputStreamText.textContent = isRunning ? "SSE 实时流已连接（1–2s 增量推送）" : "历史日志快照（已结束）";
         taskOutputPre.textContent = [
-          `[16:30:01] [TASK] 启动任务 ${taskRow.taskId} (${taskRow.kind})`,
-          `[16:30:02] [CHECKING_CALENDAR] 校验交易日历与发布游标`,
-          `[16:30:05] [市场数据更新] 执行中 -> 最新交易日 2026-12-03`,
-          `[16:32:18] [缓存预检] 触发 50% 全量升级门限 -> FULL_CACHE_REBUILD_ESCALATED`,
+          `[2026-12-02T16:30:01+08:00] [TASK] 启动任务 ${taskRow.taskId} (${taskRow.kind})`,
+          `[2026-12-02T16:30:02+08:00] [CHECKING_CALENDAR] 校验交易日历与发布游标`,
+          `[2026-12-02T16:30:05+08:00] [市场数据更新] 执行中 -> 最新交易日 2026-12-03`,
+          `[2026-12-02T16:32:18+08:00] [缓存预检] 触发 50% 全量升级门限 -> FULL_CACHE_REBUILD_ESCALATED`,
           isRunning
-            ? `[16:33:10] [缓存刷新] 正在全量重构核心 Cache [5/6] · 已用 68.4s`
-            : `[16:34:02] [VERIFYING_PUBLICATION] 核验内容身份与发布就绪 · 任务完成`,
+            ? `[2026-12-02T16:33:10+08:00] [缓存刷新] 正在全量重构核心 Cache [5/6] · 已用 68.4s`
+            : `[2026-12-02T16:34:02+08:00] [VERIFYING_PUBLICATION] 核验内容身份与发布就绪 · 任务完成`,
         ].join("\n");
         taskOutputDialog.showModal();
         if (isRunning) {
@@ -1426,8 +1426,9 @@
           const item = templates[btn.dataset.templatePreview];
           if (!item) return;
           preview.hidden = false;
-          previewSubject.textContent = "主题：" + item.subject;
-          previewBody.textContent = item.body;
+          const envLabel = "DEV · dev · local";
+          previewSubject.textContent = "主题：[DEV] " + item.subject;
+          previewBody.textContent = item.body + "\n\n---\n发送环境：" + envLabel;
         });
       });
     });

@@ -763,6 +763,20 @@
   };
   renderStylebars();
 
+  // 环境标识：DEV / UAT / PROD；发布版本与 git 信息作为次级信息
+  const renderEnvBadge = () => {
+    const topbar = document.querySelector(".topbar");
+    if (!topbar || topbar.querySelector(".env-badge")) return;
+    const badge = document.createElement("span");
+    badge.className = "env-badge";
+    badge.title = "环境：DEV\nWeb：dev\nGit：local";
+    badge.innerHTML = '<span class="env-badge-dot"></span><strong>DEV</strong><span class="env-badge-meta">web-dev · local</span>';
+    const actions = topbar.querySelector(".top-actions");
+    if (actions) topbar.insertBefore(badge, actions);
+    else topbar.appendChild(badge);
+  };
+  renderEnvBadge();
+
   // 5. 顶栏导航与实例切换器构建
   const currentPage = location.pathname.split("/").pop() || "home.html";
   const authPages = ["login.html", "register.html", "index.html"];

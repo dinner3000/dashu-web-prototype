@@ -1572,3 +1572,10 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
 .role-switch input:disabled + .role-switch-track { opacity: .45; }
 .role-switch input:disabled ~ .role-switch-label { color: var(--muted); }
 .role-switch-label { font-size: 11px; color: var(--ink); white-space: nowrap; }
+
+/* 环境标识 */
+.env-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 10px; white-space: nowrap; }
+.env-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+.env-badge strong { font-size: 10px; letter-spacing: .04em; }
+.env-badge-meta { color: var(--muted); font-size: 9px; }
+@media (max-width: 720px) { .env-badge-meta { display: none; } .env-badge { padding: 3px 7px; } }
