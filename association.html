@@ -167,16 +167,26 @@
             <strong>2. 选择交易建议（按扫描日分组）</strong>
             <span style="font-size:11px;color:var(--muted);" id="advice-filter-summary">共 3 笔待关联</span>
           </div>
-          <div class="assoc-filter-bar">
+          <div class="assoc-filter-bar" style="flex-wrap:wrap;">
             <select id="assoc-status-filter" aria-label="建议关联状态筛选">
               <option value="pending" selected>待关联建议</option>
               <option value="all">全部建议 (含已关联/已失效)</option>
               <option value="linked">已关联建议</option>
               <option value="superseded">已失效 / 未执行</option>
             </select>
-            <select id="assoc-range-filter" aria-label="扫描日期范围筛选">
-              <option value="7d" selected>最近 7 个交易日</option>
-              <option value="all">全部历史扫描</option>
+            <div style="display:inline-flex;align-items:center;gap:4px;">
+              <button type="button" id="assoc-date-prev" class="button button-secondary button-sm" title="上一交易日" aria-label="上一交易日">◀</button>
+              <select id="assoc-range-filter" aria-label="扫描日期筛选">
+                <option value="7d" selected>最近 7 个交易日</option>
+                <option value="all">全部历史扫描</option>
+              </select>
+              <button type="button" id="assoc-date-next" class="button button-secondary button-sm" title="下一交易日" aria-label="下一交易日">▶</button>
+            </div>
+            <select id="assoc-market-filter" aria-label="市场筛选">
+              <option value="ALL" selected>全部市场</option>
+              <option value="SH">沪市 (SH)</option>
+              <option value="SZ">深市 (SZ)</option>
+              <option value="BJ">北交所 (BJ)</option>
             </select>
           </div>
           <div id="advice-split-list">
@@ -536,8 +546,54 @@
 
       const statusFilterEl = document.getElementById("assoc-status-filter");
       const rangeFilterEl = document.getElementById("assoc-range-filter");
+      const datePrevBtn = document.getElementById("assoc-date-prev");
+      const dateNextBtn = document.getElementById("assoc-date-next");
+      const marketFilterEl = document.getElementById("assoc-market-filter");
       const listContainer = document.getElementById("advice-split-list");
       const summaryEl = document.getElementById("advice-filter-summary");
+
+      const scanDatesDesc = Array.from(new Set(flatAdvices.map(a => a.scanDate))).sort((a, b) => b.localeCompare(a));
+      scanDatesDesc.forEach(d => {
+        const opt = document.createElement("option");
+        opt.value = d;
+        opt.textContent = d;
+        rangeFilterEl.appendChild(opt);
+      });
+
+      function syncAssocDateStepper() {
+        const cur = rangeFilterEl.value;
+        const idx = scanDatesDesc.indexOf(cur);
+        if (scanDatesDesc.length === 0) {
+          datePrevBtn.disabled = true;
+          dateNextBtn.disabled = true;
+          return;
+        }
+        if (idx < 0) {
+          datePrevBtn.disabled = false;
+          dateNextBtn.disabled = true;
+        } else {
+          datePrevBtn.disabled = idx >= scanDatesDesc.length - 1;
+          dateNextBtn.disabled = idx <= 0;
+        }
+      }
+      datePrevBtn.addEventListener("click", () => {
+        const idx = scanDatesDesc.indexOf(rangeFilterEl.value);
+        if (idx < 0 && scanDatesDesc.length > 0) {
+          rangeFilterEl.value = scanDatesDesc[0];
+          renderAdviceList();
+        } else if (idx >= 0 && idx < scanDatesDesc.length - 1) {
+          rangeFilterEl.value = scanDatesDesc[idx + 1];
+          renderAdviceList();
+        }
+      });
+      dateNextBtn.addEventListener("click", () => {
+        const idx = scanDatesDesc.indexOf(rangeFilterEl.value);
+        if (idx > 0) {
+          rangeFilterEl.value = scanDatesDesc[idx - 1];
+          renderAdviceList();
+        }
+      });
+      marketFilterEl.addEventListener("change", () => renderAdviceList());
 
       // 默认选中
       let urlAdviceId = query.get("advice");
@@ -555,21 +611,26 @@
       function getFilteredAdvices() {
         const stFilter = statusFilterEl.value;
         const rangeFilter = rangeFilterEl.value;
+        const mktFilter = marketFilterEl.value;
 
         return flatAdvices.filter(adv => {
-          // 日期范围过滤
-          if (rangeFilter === "7d") {
-            // 演示数据范围：2026-11-25 至 2026-11-27 均在 7 天内
+          // 日期范围或单日过滤
+          if (/^\d{4}-\d{2}-\d{2}$/.test(rangeFilter) && adv.scanDate !== rangeFilter) {
+            return false;
+          }
+          if (mktFilter !== "ALL" && !adv.symbol.toUpperCase().endsWith("." + mktFilter)) {
+            return false;
           }
           const st = getAdviceStatusInfo(adv);
           if (stFilter === "pending") return st.category === "pending";
           if (stFilter === "linked") return st.category === "linked";
           if (stFilter === "superseded") return st.category === "superseded" || st.category === "unexecuted";
           return true; // all
-        });
+        }).slice().sort((a, b) => a.symbol.localeCompare(b.symbol));
       }
 
       function renderAdviceList() {
+        syncAssocDateStepper();
         const filtered = getFilteredAdvices();
         summaryEl.textContent = `共 ${filtered.length} 笔建议`;
 

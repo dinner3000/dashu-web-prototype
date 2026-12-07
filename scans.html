@@ -38,11 +38,15 @@
         <p class="lede" id="scan-report-meta">晨星实盘 (rc-v2) · 覆盖沪深 A 股（主板/创业板/科创板）正常交易股票</p>
       </div>
       <div class="action-row-responsive">
-        <label for="scan-date-select" class="sr-only">选择扫描日期</label>
-        <select id="scan-date-select" class="button button-secondary" style="font-size:12px;padding:4px 8px;">
-          <option value="2026-11-27">2026-11-27 (5条建议 · 就绪)</option>
-          <option value="2026-11-26">2026-11-26 (0条建议 · 空结果示例)</option>
-        </select>
+        <div class="date-stepper" style="display:inline-flex;align-items:center;gap:4px;">
+          <button type="button" id="scan-date-prev" class="button button-secondary button-sm" title="上一交易日" aria-label="上一交易日">◀</button>
+          <label for="scan-date-select" class="sr-only">选择扫描日期</label>
+          <select id="scan-date-select" class="button button-secondary" style="font-size:12px;padding:4px 8px;">
+            <option value="2026-11-27">2026-11-27 (5条建议 · 就绪)</option>
+            <option value="2026-11-26">2026-11-26 (0条建议 · 空结果示例)</option>
+          </select>
+          <button type="button" id="scan-date-next" class="button button-secondary button-sm" title="下一交易日" aria-label="下一交易日">▶</button>
+        </div>
         <a class="button button-primary" href="home.html">返回工作台</a>
       </div>
     </div>
@@ -68,6 +72,15 @@
               <option value="ALL">全部方向</option>
               <option value="BUY">仅买入</option>
               <option value="SELL">仅卖出</option>
+            </select>
+          </label>
+          <label style="font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center;">
+            市场过滤:
+            <select id="filter-advice-market" style="font-size:11px;padding:2px 6px;">
+              <option value="ALL">全部市场</option>
+              <option value="SH">沪市 (SH)</option>
+              <option value="SZ">深市 (SZ)</option>
+              <option value="BJ">北交所 (BJ)</option>
             </select>
           </label>
           <input type="search" id="search-advice-keyword" placeholder="搜索代码/名称/行业" style="font-size:11px;padding:3px 8px;border:1px solid var(--line);border-radius:4px;">
@@ -233,7 +246,32 @@
       if (!currentInstance) return;
 
       const dateSelect = document.getElementById("scan-date-select");
+      const datePrevBtn = document.getElementById("scan-date-prev");
+      const dateNextBtn = document.getElementById("scan-date-next");
+      const marketFilterEl = document.getElementById("filter-advice-market");
       let activeScanDate = dateSelect.value || "2026-11-27";
+
+      function syncDateStepper() {
+        const idx = dateSelect.selectedIndex;
+        const count = dateSelect.options.length;
+        datePrevBtn.disabled = idx < 0 || idx >= count - 1;
+        dateNextBtn.disabled = idx <= 0;
+      }
+      datePrevBtn.addEventListener("click", () => {
+        if (dateSelect.selectedIndex < dateSelect.options.length - 1) {
+          dateSelect.selectedIndex += 1;
+          activeScanDate = dateSelect.value;
+          renderScanData();
+        }
+      });
+      dateNextBtn.addEventListener("click", () => {
+        if (dateSelect.selectedIndex > 0) {
+          dateSelect.selectedIndex -= 1;
+          activeScanDate = dateSelect.value;
+          renderScanData();
+        }
+      });
+      marketFilterEl.addEventListener("change", () => renderScanData());
 
       // 页签切换
       const tabAdviceBtn = document.getElementById("tab-btn-advice");
@@ -288,6 +326,7 @@
       });
 
       function renderScanData() {
+        syncDateStepper();
         const scan = currentInstance.scans?.find(s => s.date === activeScanDate) || currentInstance.scans?.[0];
         document.getElementById("scan-report-title").textContent = `扫描与持仓报告 · ${activeScanDate}`;
 
@@ -308,13 +347,15 @@
           countAdvice.textContent = String(scan.advices.length);
 
           const dirFilter = document.getElementById("filter-advice-direction").value;
+          const mktFilter = marketFilterEl.value;
           const kw = document.getElementById("search-advice-keyword").value.trim().toLowerCase();
 
           const filtered = scan.advices.filter(adv => {
             if (dirFilter !== "ALL" && adv.direction !== dirFilter) return false;
+            if (mktFilter !== "ALL" && !adv.symbol.toUpperCase().endsWith("." + mktFilter)) return false;
             if (kw && !adv.symbol.toLowerCase().includes(kw) && !adv.name.toLowerCase().includes(kw) && !adv.industry.toLowerCase().includes(kw)) return false;
             return true;
-          });
+          }).slice().sort((a, b) => a.symbol.localeCompare(b.symbol));
 
           adviceTbody.innerHTML = filtered.map(adv => {
             const isBuy = adv.direction === "BUY";
