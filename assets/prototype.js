@@ -282,7 +282,9 @@
     }
     if (key === "b2_fixed_notional") {
       const num = parseFloat(val);
-      return isNaN(num) ? String(val) : `¥${num.toLocaleString("zh-CN")}`;
+      return isNaN(num)
+        ? String(val)
+        : `¥${num.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
     for (const group of [STRATEGY_PARAM_META.common, STRATEGY_PARAM_META.advanced]) {
       const field = group.find(f => f.key === key);
