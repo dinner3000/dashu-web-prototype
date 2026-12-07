@@ -5,6 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>账单与成交关联 · 大数投资</title>
   <link rel="stylesheet" href="assets/prototype.css">
+  <style>
+    .assoc-date-picker-wrap { position: relative; display: inline-flex; align-items: center; }
+    #assoc-date-picker-btn { min-width: 126px; justify-content: space-between; gap: 6px; font-variant-numeric: tabular-nums; }
+    .assoc-date-popover {
+      position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; width: 252px;
+      background: #fff; border: 1px solid var(--line); border-radius: 10px;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14); padding: 10px;
+    }
+    .assoc-cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; font-weight: 700; }
+    .assoc-cal-weekdays, .assoc-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+    .assoc-cal-weekdays span { font-size: 10px; color: var(--muted); padding: 2px 0; }
+    .assoc-cal-day {
+      border: 1px solid transparent; background: transparent; border-radius: 6px;
+      height: 28px; font-size: 12px; cursor: default; color: #94a3b8;
+    }
+    .assoc-cal-day.is-scanned { color: var(--ink); font-weight: 600; background: #f1f5f9; cursor: pointer; }
+    .assoc-cal-day.is-scanned:hover { background: #e2e8f0; }
+    .assoc-cal-day.is-active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .assoc-cal-day.is-active:hover { background: var(--accent); }
+  </style>
 </head>
 <body>
   <div class="global-stylebar">
@@ -168,20 +188,23 @@
             <span style="font-size:11px;color:var(--muted);" id="advice-filter-summary">共 3 笔待关联</span>
           </div>
           <div class="assoc-filter-bar" style="flex-wrap:wrap;">
+            <div style="display:inline-flex;align-items:center;gap:4px;">
+              <button type="button" id="assoc-date-prev" class="button button-secondary button-sm" title="上一交易日" aria-label="上一交易日">◀</button>
+              <div class="assoc-date-picker-wrap">
+                <button type="button" id="assoc-date-picker-btn" class="button button-secondary button-sm" aria-haspopup="dialog" aria-expanded="false" aria-label="选择扫描交易日">
+                  <span id="assoc-date-label">--</span>
+                  <span aria-hidden="true">📅</span>
+                </button>
+                <div id="assoc-date-popover" class="assoc-date-popover" hidden role="dialog" aria-label="已扫描交易日历"></div>
+              </div>
+              <button type="button" id="assoc-date-next" class="button button-secondary button-sm" title="下一交易日" aria-label="下一交易日">▶</button>
+            </div>
             <select id="assoc-status-filter" aria-label="建议关联状态筛选">
               <option value="pending" selected>待关联建议</option>
               <option value="all">全部建议 (含已关联/已失效)</option>
               <option value="linked">已关联建议</option>
               <option value="superseded">已失效 / 未执行</option>
             </select>
-            <div style="display:inline-flex;align-items:center;gap:4px;">
-              <button type="button" id="assoc-date-prev" class="button button-secondary button-sm" title="上一交易日" aria-label="上一交易日">◀</button>
-              <select id="assoc-range-filter" aria-label="扫描日期筛选">
-                <option value="7d" selected>最近 7 个交易日</option>
-                <option value="all">全部历史扫描</option>
-              </select>
-              <button type="button" id="assoc-date-next" class="button button-secondary button-sm" title="下一交易日" aria-label="下一交易日">▶</button>
-            </div>
             <select id="assoc-market-filter" aria-label="市场筛选">
               <option value="ALL" selected>全部市场</option>
               <option value="SH">沪市 (SH)</option>
@@ -545,51 +568,115 @@
       }
 
       const statusFilterEl = document.getElementById("assoc-status-filter");
-      const rangeFilterEl = document.getElementById("assoc-range-filter");
       const datePrevBtn = document.getElementById("assoc-date-prev");
+      const datePickerBtn = document.getElementById("assoc-date-picker-btn");
+      const dateLabelEl = document.getElementById("assoc-date-label");
+      const datePopoverEl = document.getElementById("assoc-date-popover");
       const dateNextBtn = document.getElementById("assoc-date-next");
       const marketFilterEl = document.getElementById("assoc-market-filter");
       const listContainer = document.getElementById("advice-split-list");
       const summaryEl = document.getElementById("advice-filter-summary");
 
       const scanDatesDesc = Array.from(new Set(flatAdvices.map(a => a.scanDate))).sort((a, b) => b.localeCompare(a));
-      scanDatesDesc.forEach(d => {
-        const opt = document.createElement("option");
-        opt.value = d;
-        opt.textContent = d;
-        rangeFilterEl.appendChild(opt);
+      const scanDateSet = new Set(scanDatesDesc);
+      let activeScanDate = scanDatesDesc[0] || "";
+      let calendarMonth = activeScanDate ? activeScanDate.slice(0, 7) : "2026-11";
+
+      function shiftYearMonth(ym, delta) {
+        const [y, m] = ym.split("-").map(Number);
+        const dt = new Date(Date.UTC(y, m - 1 + delta, 1));
+        return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}`;
+      }
+
+      function renderDatePopover() {
+        const [y, m] = calendarMonth.split("-").map(Number);
+        const firstWeekday = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+        const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+        const weekdays = ["日", "一", "二", "三", "四", "五", "六"].map(w => `<span>${w}</span>`).join("");
+        let cells = "";
+        for (let i = 0; i < firstWeekday; i++) {
+          cells += `<span></span>`;
+        }
+        for (let d = 1; d <= daysInMonth; d++) {
+          const iso = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          const isScanned = scanDateSet.has(iso);
+          const isActive = iso === activeScanDate;
+          cells += `<button type="button" class="assoc-cal-day ${isScanned ? "is-scanned" : ""} ${isActive ? "is-active" : ""}" data-cal-date="${iso}" ${isScanned ? "" : "disabled"}>${d}</button>`;
+        }
+        datePopoverEl.innerHTML = `
+          <div class="assoc-cal-head">
+            <button type="button" class="button button-secondary button-sm" data-cal-nav="-1" aria-label="上一月">◀</button>
+            <span>${y}年${String(m).padStart(2, "0")}月</span>
+            <button type="button" class="button button-secondary button-sm" data-cal-nav="1" aria-label="下一月">▶</button>
+          </div>
+          <div class="assoc-cal-weekdays">${weekdays}</div>
+          <div class="assoc-cal-grid">${cells}</div>
+        `;
+      }
+
+      function closeDatePopover() {
+        datePopoverEl.hidden = true;
+        datePickerBtn.setAttribute("aria-expanded", "false");
+      }
+
+      datePickerBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!datePopoverEl.hidden) {
+          closeDatePopover();
+          return;
+        }
+        if (activeScanDate) calendarMonth = activeScanDate.slice(0, 7);
+        renderDatePopover();
+        datePopoverEl.hidden = false;
+        datePickerBtn.setAttribute("aria-expanded", "true");
+      });
+
+      datePopoverEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const navBtn = e.target.closest("[data-cal-nav]");
+        if (navBtn) {
+          calendarMonth = shiftYearMonth(calendarMonth, Number(navBtn.getAttribute("data-cal-nav")));
+          renderDatePopover();
+          return;
+        }
+        const dayBtn = e.target.closest("button[data-cal-date]");
+        if (dayBtn && !dayBtn.disabled) {
+          activeScanDate = dayBtn.getAttribute("data-cal-date");
+          closeDatePopover();
+          renderAdviceList();
+        }
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!datePopoverEl.hidden && !e.target.closest(".assoc-date-picker-wrap")) {
+          closeDatePopover();
+        }
       });
 
       function syncAssocDateStepper() {
-        const cur = rangeFilterEl.value;
-        const idx = scanDatesDesc.indexOf(cur);
-        if (scanDatesDesc.length === 0) {
+        dateLabelEl.textContent = activeScanDate || "暂无扫描";
+        const idx = scanDatesDesc.indexOf(activeScanDate);
+        if (scanDatesDesc.length === 0 || idx < 0) {
           datePrevBtn.disabled = true;
           dateNextBtn.disabled = true;
           return;
         }
-        if (idx < 0) {
-          datePrevBtn.disabled = false;
-          dateNextBtn.disabled = true;
-        } else {
-          datePrevBtn.disabled = idx >= scanDatesDesc.length - 1;
-          dateNextBtn.disabled = idx <= 0;
-        }
+        datePrevBtn.disabled = idx >= scanDatesDesc.length - 1;
+        dateNextBtn.disabled = idx <= 0;
       }
       datePrevBtn.addEventListener("click", () => {
-        const idx = scanDatesDesc.indexOf(rangeFilterEl.value);
-        if (idx < 0 && scanDatesDesc.length > 0) {
-          rangeFilterEl.value = scanDatesDesc[0];
-          renderAdviceList();
-        } else if (idx >= 0 && idx < scanDatesDesc.length - 1) {
-          rangeFilterEl.value = scanDatesDesc[idx + 1];
+        const idx = scanDatesDesc.indexOf(activeScanDate);
+        if (idx >= 0 && idx < scanDatesDesc.length - 1) {
+          activeScanDate = scanDatesDesc[idx + 1];
+          closeDatePopover();
           renderAdviceList();
         }
       });
       dateNextBtn.addEventListener("click", () => {
-        const idx = scanDatesDesc.indexOf(rangeFilterEl.value);
+        const idx = scanDatesDesc.indexOf(activeScanDate);
         if (idx > 0) {
-          rangeFilterEl.value = scanDatesDesc[idx - 1];
+          activeScanDate = scanDatesDesc[idx - 1];
+          closeDatePopover();
           renderAdviceList();
         }
       });
@@ -600,6 +687,7 @@
       if (urlAdviceId) {
         const targetAdv = flatAdvices.find(a => a.id === urlAdviceId);
         if (targetAdv) {
+          activeScanDate = targetAdv.scanDate;
           const st = getAdviceStatusInfo(targetAdv);
           if (st.category !== "pending") {
             statusFilterEl.value = "all";
@@ -610,12 +698,10 @@
 
       function getFilteredAdvices() {
         const stFilter = statusFilterEl.value;
-        const rangeFilter = rangeFilterEl.value;
         const mktFilter = marketFilterEl.value;
 
         return flatAdvices.filter(adv => {
-          // 日期范围或单日过滤
-          if (/^\d{4}-\d{2}-\d{2}$/.test(rangeFilter) && adv.scanDate !== rangeFilter) {
+          if (activeScanDate && adv.scanDate !== activeScanDate) {
             return false;
           }
           if (mktFilter !== "ALL" && !adv.symbol.toUpperCase().endsWith("." + mktFilter)) {
@@ -803,7 +889,6 @@
       }
 
       statusFilterEl.addEventListener("change", renderAdviceList);
-      rangeFilterEl.addEventListener("change", renderAdviceList);
 
       document.getElementById("mobile-back-list-btn")?.addEventListener("click", () => {
         document.querySelector(".split-list")?.scrollIntoView({ behavior: "smooth", block: "start" });
