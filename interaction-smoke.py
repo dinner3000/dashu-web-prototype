@@ -394,7 +394,9 @@ def main():
 
         # 切换回建议页签并切换到 2026-11-26 空结果
         page.locator("#tab-btn-advice").click()
-        page.locator("#scan-date-select").select_option(value="2026-11-26")
+        page.locator("#scan-date-picker-btn").click()
+        assert page.locator("#scan-date-popover").is_visible()
+        page.locator("#scan-date-popover button[data-cal-date='2026-11-26']").click()
         assert page.locator("#advice-empty-box").is_visible()
         assert "今日无交易建议" in page.locator("#advice-empty-box").inner_text()
 
@@ -403,10 +405,14 @@ def main():
         assert page.locator("#advice-filter-summary").inner_text() == "共 3 笔建议"
         assert page.locator("#advice-split-list .split-list-item").count() == 3
 
-        # 切换状态筛选至全部建议（验证按日分组与旧建议自动失效）
+        # 切换状态筛选至全部建议（单日视图 + 切换至上一扫描日验证旧建议自动失效）
         page.locator("#assoc-status-filter").select_option("all")
-        assert page.locator("#advice-split-list .split-list-item").count() == 7
-        assert page.locator("#advice-split-list .assoc-date-group-header").count() == 2
+        assert page.locator("#advice-split-list .assoc-date-group-header").count() == 1
+        assert page.locator("#advice-split-list .split-list-item").count() == 5
+        page.locator("#assoc-date-picker-btn").click()
+        assert page.locator("#assoc-date-popover").is_visible()
+        page.locator("#assoc-date-popover button[data-cal-date='2026-11-25']").click()
+        assert page.locator("#advice-split-list .split-list-item").count() == 2
         assert "已失效" in page.locator("[data-advice-id='adv-20261125-01']").inner_text()
 
         # 点击已失效建议并检查提示条与成交独占置灰
@@ -417,7 +423,8 @@ def main():
         assert fill_checkbox.is_disabled()
         assert "不可重复占用" in page.locator("#candidate-fills-container").inner_text()
 
-        # 切回待关联筛选并进行勾选保存
+        # 切回最新交易日与待关联筛选并进行勾选保存
+        page.locator("#assoc-date-next").click()
         page.locator("#assoc-status-filter").select_option("pending")
         assert page.locator("#advice-split-list .split-list-item").count() == 3
 
@@ -701,9 +708,11 @@ def main():
         page.locator("#scan-target-date").fill("2026-11-28")
         page.locator("#confirm-scan-dialog-btn").click()
         assert page.locator("#active-scan-progress-banner").is_visible()
+        assert page.locator("#open-scan-dialog-btn").is_disabled()
         page.goto(BASE + "instances.html")
         page.goto(BASE + "home.html?instance=inst-morning")
         assert page.locator("#active-scan-progress-banner").is_visible()
+        assert page.locator("#open-scan-dialog-btn").is_disabled()
 
         # 扫描运行中进入 admin.html 尝试触发数据更新，验证互斥拒绝
         page.goto(BASE + "admin.html")
@@ -715,6 +724,7 @@ def main():
         page.goto(BASE + "home.html?instance=inst-morning")
         page.locator("#btn-demo-finish-scan").click()
         assert page.locator("#active-scan-progress-banner").count() == 0
+        assert not page.locator("#open-scan-dialog-btn").is_disabled()
 
         # 在 admin.html 启动数据更新 -> 切回 home.html 验证全站置顶公告与按钮禁用 -> 回 admin.html 验证进度不丢失并完成
         page.goto(BASE + "admin.html")

@@ -215,7 +215,7 @@
               <th scope="col">触发方式</th>
               <th scope="col">目标对象</th>
               <th scope="col">当前阶段 / 摘要</th>
-              <th scope="col">时间 / 耗时</th>
+              <th scope="col">开始 / 结束时间</th>
               <th scope="col">状态</th>
               <th scope="col">操作</th>
             </tr>
@@ -737,6 +737,11 @@
         const latest = readState();
         if (!latest.activeDataUpdateTask) return;
         const doneTask = latest.activeDataUpdateTask;
+        const nowProtoText = () => {
+          const d = new Date();
+          const pad = n => String(n).padStart(2, "0");
+          return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+        };
         latest.adminTaskHistory.unshift({
           taskId: doneTask.taskId,
           kind: "全局数据更新",
@@ -745,6 +750,8 @@
           stageLabel: "已完成 · 核验通过",
           duration: "12s",
           status: "COMPLETED",
+          startedAt: doneTask.startedAtText || nowProtoText(),
+          finishedAt: nowProtoText(),
           createdAt: "刚刚"
         });
         latest.activeDataUpdateTask = null;
@@ -888,6 +895,11 @@
               showJobsFeedback("拒绝启动全站批量扫描：系统正在执行行情与缓存数据更新。", true);
               return;
             }
+            const nowProtoText = (() => {
+              const d = new Date();
+              const pad = n => String(n).padStart(2, "0");
+              return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+            })();
             st.adminTaskHistory.unshift({
               taskId: "batch-" + Date.now().toString(36),
               kind: "全站批量扫描",
@@ -896,6 +908,8 @@
               stageLabel: "已完成 · 2 成功 / 0 失败",
               duration: "11s",
               status: "COMPLETED",
+              startedAt: nowProtoText,
+              finishedAt: nowProtoText,
               createdAt: "刚刚"
             });
             job.lastRunAt = "刚刚";
@@ -989,6 +1003,8 @@
             stageLabel: `阶段 ${Number(t.stageIndex || 0) + 1}/4：${DATA_UPDATE_STAGES[Number(t.stageIndex || 0)]}`,
             duration: "执行中",
             status: "RUNNING",
+            startedAt: t.startedAtText || "2026-12-07 21:30:06",
+            finishedAt: "进行中",
             createdAt: "进行中"
           });
         }
@@ -1002,6 +1018,8 @@
             stageLabel: `阶段 ${Number(s.stageIndex || 0) + 1}/4`,
             duration: "执行中",
             status: "RUNNING",
+            startedAt: s.startedAtText || "2026-12-07 21:35:00",
+            finishedAt: "进行中",
             createdAt: "进行中"
           });
         }
@@ -1015,7 +1033,12 @@
             <td>${r.trigger}</td>
             <td>${r.target}</td>
             <td>${r.stageLabel}</td>
-            <td>${r.createdAt} · ${r.duration}</td>
+            <td>
+              <div style="font-size:12px;line-height:1.45;font-variant-numeric:tabular-nums;white-space:nowrap;">
+                <div><span style="color:var(--muted);">开始：</span>${r.startedAt || r.createdAt || "—"}</div>
+                <div><span style="color:var(--muted);">结束：</span>${r.finishedAt || (r.status === "RUNNING" ? "进行中" : "—")}${r.duration && r.status !== "RUNNING" ? ` (${r.duration})` : ""}</div>
+              </div>
+            </td>
             <td><span class="badge ${r.status === "RUNNING" ? "badge-warn" : "badge-ready"}">${r.status === "RUNNING" ? "执行中" : "已完成"}</span></td>
             <td>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
@@ -1035,7 +1058,9 @@
             </div>
             <div class="m-card-row"><span>目标</span><strong>${r.target}</strong></div>
             <div class="m-card-row"><span>阶段</span><strong>${r.stageLabel}</strong></div>
-            <div class="m-card-row"><span>触发 / 时间</span><strong>${r.trigger} · ${r.createdAt}</strong></div>
+            <div class="m-card-row"><span>开始时间</span><strong>${r.startedAt || r.createdAt || "—"}</strong></div>
+            <div class="m-card-row"><span>结束时间</span><strong>${r.finishedAt || (r.status === "RUNNING" ? "进行中" : "—")}${r.duration && r.status !== "RUNNING" ? ` (${r.duration})` : ""}</strong></div>
+            <div class="m-card-row"><span>触发方式</span><strong>${r.trigger}</strong></div>
             <div class="m-card-actions" style="display:flex;gap:8px;margin-top:8px;">
               <button type="button" class="button button-sm button-secondary btn-view-task-output" data-task-id="${r.taskId}">查看输出</button>
             </div>

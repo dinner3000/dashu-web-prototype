@@ -693,9 +693,9 @@
   ];
 
   const DEFAULT_ADMIN_TASK_HISTORY = [
-    { taskId: "task-20261202-batch", kind: "全站批量扫描", trigger: "定时 07:30", target: "全部未归档实例 (2)", stageLabel: "已完成 · 2 成功 / 0 失败", duration: "18s", status: "COMPLETED", createdAt: "2026-12-02 07:30" },
-    { taskId: "task-20261201-data", kind: "全局数据更新", trigger: "盘后循环 21:30", target: "Raw + Cache", stageLabel: "已完成 · 补齐分红公告", duration: "14s", status: "COMPLETED", createdAt: "2026-12-01 21:30" },
-    { taskId: "task-20261201-scan", kind: "单实例即时扫描", trigger: "手动触发", target: "晨星实盘 (rc-v2)", stageLabel: "已完成 · 生成 5 笔建议", duration: "9s", status: "COMPLETED", createdAt: "2026-12-01 18:12" }
+    { taskId: "task-20261202-batch", kind: "全站批量扫描", trigger: "定时 07:30", target: "全部未归档实例 (2)", stageLabel: "已完成 · 2 成功 / 0 失败", duration: "18s", status: "COMPLETED", startedAt: "2026-12-02 07:30:05", finishedAt: "2026-12-02 07:30:23", createdAt: "2026-12-02 07:30:05" },
+    { taskId: "task-20261201-data", kind: "全局数据更新", trigger: "盘后循环 21:30", target: "Raw + Cache", stageLabel: "已完成 · 补齐分红公告", duration: "14s", status: "COMPLETED", startedAt: "2026-12-01 21:30:04", finishedAt: "2026-12-01 21:30:18", createdAt: "2026-12-01 21:30:04" },
+    { taskId: "task-20261201-scan", kind: "单实例即时扫描", trigger: "手动触发", target: "晨星实盘 (rc-v2)", stageLabel: "已完成 · 生成 5 笔建议", duration: "9s", status: "COMPLETED", startedAt: "2026-12-01 18:12:10", finishedAt: "2026-12-01 18:12:19", createdAt: "2026-12-01 18:12:10" }
   ];
 
   function readState() {
