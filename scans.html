@@ -458,12 +458,25 @@
             return true;
           }).slice().sort((a, b) => a.symbol.localeCompare(b.symbol));
 
+          const latestBySymDir = {};
+          (currentInstance.scans || []).forEach(sc => {
+            (sc.advices || []).forEach(a => {
+              const k = `${a.symbol}::${a.direction}`;
+              if (!latestBySymDir[k] || sc.date > latestBySymDir[k]) latestBySymDir[k] = sc.date;
+            });
+          });
+
           adviceTbody.innerHTML = filtered.map(adv => {
             const isBuy = adv.direction === "BUY";
             const isReady = adv.status === "READY";
             const assoc = currentInstance.associations?.[adv.id] || [];
+            const newerDate = latestBySymDir[`${adv.symbol}::${adv.direction}`] || "";
+            const isSuperseded = assoc.length === 0 && newerDate && newerDate > scan.date;
+            const noteText = isSuperseded
+              ? (adv.reviewNote ? `${adv.reviewNote}；已失效：已有 ${newerDate} 同向新建议` : `已失效：已有 ${newerDate} 同向新建议`)
+              : adv.reviewNote;
             return `
-              <tr>
+              <tr class="${isSuperseded ? "is-muted" : ""}">
                 <td><span class="badge ${isBuy ? "badge-buy" : "badge-sell"}">${isBuy ? "买入" : "卖出"}</span></td>
                 <td><code>${adv.symbol}</code></td>
                 <td><strong>${adv.name}</strong></td>
@@ -475,11 +488,12 @@
                 <td>${adv.peTtm}</td>
                 <td>${adv.rule}</td>
                 <td><span class="badge ${isReady ? "badge-ready" : "badge-review"}">${isReady ? "就绪" : "待核对"}</span></td>
-                <td><small style="color:var(--muted);">${adv.reviewNote}</small></td>
+                <td><small style="color:var(--muted);">${noteText}</small></td>
                 <td>
-                  <a class="button button-secondary button-sm" href="association.html?instance=${currentInstance.id}&advice=${adv.id}">
-                    ${assoc.length > 0 ? `已关联 ${assoc.length} 笔` : "去关联"}
-                  </a>
+                  ${isSuperseded
+                    ? `<a class="badge badge-muted-warn" href="association.html?instance=${currentInstance.id}&advice=${adv.id}" title="已有更新交易日建议">已失效</a>`
+                    : `<a class="button button-secondary button-sm" href="association.html?instance=${currentInstance.id}&advice=${adv.id}">${assoc.length > 0 ? `已关联 ${assoc.length} 笔` : "去关联"}</a>`
+                  }
                 </td>
               </tr>
             `;
@@ -489,8 +503,13 @@
             const isBuy = adv.direction === "BUY";
             const isReady = adv.status === "READY";
             const assoc = currentInstance.associations?.[adv.id] || [];
+            const newerDate = latestBySymDir[`${adv.symbol}::${adv.direction}`] || "";
+            const isSuperseded = assoc.length === 0 && newerDate && newerDate > scan.date;
+            const noteText = isSuperseded
+              ? (adv.reviewNote ? `${adv.reviewNote}；已失效：已有 ${newerDate} 同向新建议` : `已失效：已有 ${newerDate} 同向新建议`)
+              : adv.reviewNote;
             return `
-              <article class="m-card">
+              <article class="m-card ${isSuperseded ? "is-muted" : ""}">
                 <div class="m-card-head">
                   <div class="m-card-title">
                     <span class="badge ${isBuy ? "badge-buy" : "badge-sell"}">${isBuy ? "买入" : "卖出"}</span>
@@ -505,11 +524,12 @@
                   <div class="m-card-metric"><small>参考收盘</small><strong>¥${adv.refPrice}</strong></div>
                   <div class="m-card-metric"><small>${adv.industry} · PB/PE</small><strong>${adv.pb} / ${adv.peTtm}</strong></div>
                 </div>
-                <div class="m-card-note"><strong>${adv.rule}</strong> · ${adv.reviewNote}</div>
+                <div class="m-card-note"><strong>${adv.rule}</strong> · ${noteText}</div>
                 <div class="m-card-actions">
-                  <a class="button button-secondary button-sm" href="association.html?instance=${currentInstance.id}&advice=${adv.id}">
-                    ${assoc.length > 0 ? `已关联 ${assoc.length} 笔成交` : "去关联成交 →"}
-                  </a>
+                  ${isSuperseded
+                    ? `<a class="badge badge-muted-warn" href="association.html?instance=${currentInstance.id}&advice=${adv.id}">已失效</a>`
+                    : `<a class="button button-secondary button-sm" href="association.html?instance=${currentInstance.id}&advice=${adv.id}">${assoc.length > 0 ? `已关联 ${assoc.length} 笔成交` : "去关联成交 →"}</a>`
+                  }
                 </div>
               </article>
             `;

@@ -544,6 +544,7 @@
             state.activeScanTask = null;
             state.lastTask = cur.lastTask;
             renderScanTaskBanner();
+            syncScanButtonState();
           });
           return;
         }
@@ -591,22 +592,29 @@
       const overwriteInput = document.getElementById("overwrite-confirm-input");
       const confirmBtn = document.getElementById("confirm-scan-dialog-btn");
 
-      function syncScanButtonWithDataUpdate() {
+      function syncScanButtonState() {
         const latest = readState();
         if (!openBtn) return;
+        const activeScan = latest.activeScanTask && latest.activeScanTask.instanceId === currentInstance.id
+          ? latest.activeScanTask
+          : null;
         if (latest.activeDataUpdateTask) {
           openBtn.disabled = true;
           openBtn.textContent = "数据更新中 · 暂停扫描";
+        } else if (activeScan) {
+          openBtn.disabled = true;
+          openBtn.textContent = "扫描进行中…";
         } else {
           openBtn.disabled = false;
           openBtn.textContent = "手动触发扫描";
         }
       }
-      syncScanButtonWithDataUpdate();
-      window.addEventListener("dashu:dataupdatechange", syncScanButtonWithDataUpdate);
+      syncScanButtonState();
+      window.addEventListener("dashu:dataupdatechange", syncScanButtonState);
 
       openBtn?.addEventListener("click", () => {
-        if (readState().activeDataUpdateTask) return;
+        const latest = readState();
+        if (latest.activeDataUpdateTask || (latest.activeScanTask && latest.activeScanTask.instanceId === currentInstance.id)) return;
         dialog.showModal();
         checkScanDate();
       });
@@ -682,6 +690,7 @@
         state.lastTask = null;
         dialog.close();
         renderScanTaskBanner();
+        syncScanButtonState();
       });
 
       // 组合净值曲线渲染与按需增量续跑交互
