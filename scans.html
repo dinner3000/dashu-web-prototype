@@ -5,6 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>扫描与持仓报告 · 大数投资</title>
   <link rel="stylesheet" href="assets/prototype.css">
+  <style>
+    .scan-date-picker-wrap { position: relative; display: inline-flex; align-items: center; }
+    #scan-date-picker-btn { min-width: 126px; justify-content: space-between; gap: 6px; font-variant-numeric: tabular-nums; }
+    .assoc-date-popover {
+      position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; width: 252px;
+      background: #fff; border: 1px solid var(--line); border-radius: 10px;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14); padding: 10px;
+    }
+    .assoc-cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; font-weight: 700; }
+    .assoc-cal-weekdays, .assoc-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+    .assoc-cal-weekdays span { font-size: 10px; color: var(--muted); padding: 2px 0; }
+    .assoc-cal-day {
+      border: 1px solid transparent; background: transparent; border-radius: 6px;
+      height: 28px; font-size: 12px; cursor: default; color: #94a3b8;
+    }
+    .assoc-cal-day.is-scanned { color: var(--ink); font-weight: 600; background: #f1f5f9; cursor: pointer; }
+    .assoc-cal-day.is-scanned:hover { background: #e2e8f0; }
+    .assoc-cal-day.is-active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .assoc-cal-day.is-active:hover { background: var(--accent); }
+  </style>
 </head>
 <body>
   <div class="global-stylebar">
@@ -40,11 +60,13 @@
       <div class="action-row-responsive">
         <div class="date-stepper" style="display:inline-flex;align-items:center;gap:4px;">
           <button type="button" id="scan-date-prev" class="button button-secondary button-sm" title="上一交易日" aria-label="上一交易日">◀</button>
-          <label for="scan-date-select" class="sr-only">选择扫描日期</label>
-          <select id="scan-date-select" class="button button-secondary" style="font-size:12px;padding:4px 8px;">
-            <option value="2026-11-27">2026-11-27 (5条建议 · 就绪)</option>
-            <option value="2026-11-26">2026-11-26 (0条建议 · 空结果示例)</option>
-          </select>
+          <div class="scan-date-picker-wrap">
+            <button type="button" id="scan-date-picker-btn" class="button button-secondary button-sm" aria-haspopup="dialog" aria-expanded="false" aria-label="选择扫描交易日">
+              <span id="scan-date-label">2026-11-27</span>
+              <span aria-hidden="true">📅</span>
+            </button>
+            <div id="scan-date-popover" class="assoc-date-popover" hidden role="dialog" aria-label="已扫描交易日历"></div>
+          </div>
           <button type="button" id="scan-date-next" class="button button-secondary button-sm" title="下一交易日" aria-label="下一交易日">▶</button>
         </div>
         <a class="button button-primary" href="home.html">返回工作台</a>
@@ -245,29 +267,112 @@
       const { currentInstance } = window.DashuApp;
       if (!currentInstance) return;
 
-      const dateSelect = document.getElementById("scan-date-select");
       const datePrevBtn = document.getElementById("scan-date-prev");
+      const datePickerBtn = document.getElementById("scan-date-picker-btn");
+      const dateLabelEl = document.getElementById("scan-date-label");
+      const datePopoverEl = document.getElementById("scan-date-popover");
       const dateNextBtn = document.getElementById("scan-date-next");
       const marketFilterEl = document.getElementById("filter-advice-market");
-      let activeScanDate = dateSelect.value || "2026-11-27";
+      const scanDatesDesc = Array.from(new Set((currentInstance.scans || []).map(s => s.date))).sort((a, b) => b.localeCompare(a));
+      const scanDateSet = new Set(scanDatesDesc);
+      let activeScanDate = scanDatesDesc[0] || "2026-11-27";
+      let calendarMonth = activeScanDate.slice(0, 7);
+
+      function shiftYearMonth(ym, delta) {
+        const [y, m] = ym.split("-").map(Number);
+        const dt = new Date(Date.UTC(y, m - 1 + delta, 1));
+        return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}`;
+      }
+
+      function renderDatePopover() {
+        const [y, m] = calendarMonth.split("-").map(Number);
+        const firstWeekday = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+        const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+        const weekdays = ["日", "一", "二", "三", "四", "五", "六"].map(w => `<span>${w}</span>`).join("");
+        let cells = "";
+        for (let i = 0; i < firstWeekday; i++) {
+          cells += `<span></span>`;
+        }
+        for (let d = 1; d <= daysInMonth; d++) {
+          const iso = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          const isScanned = scanDateSet.has(iso);
+          const isActive = iso === activeScanDate;
+          cells += `<button type="button" class="assoc-cal-day ${isScanned ? "is-scanned" : ""} ${isActive ? "is-active" : ""}" data-cal-date="${iso}" ${isScanned ? "" : "disabled"}>${d}</button>`;
+        }
+        datePopoverEl.innerHTML = `
+          <div class="assoc-cal-head">
+            <button type="button" class="button button-secondary button-sm" data-cal-nav="-1" aria-label="上一月">◀</button>
+            <span>${y}年${String(m).padStart(2, "0")}月</span>
+            <button type="button" class="button button-secondary button-sm" data-cal-nav="1" aria-label="下一月">▶</button>
+          </div>
+          <div class="assoc-cal-weekdays">${weekdays}</div>
+          <div class="assoc-cal-grid">${cells}</div>
+        `;
+      }
+
+      function closeDatePopover() {
+        datePopoverEl.hidden = true;
+        datePickerBtn.setAttribute("aria-expanded", "false");
+      }
+
+      datePickerBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!datePopoverEl.hidden) {
+          closeDatePopover();
+          return;
+        }
+        if (activeScanDate) calendarMonth = activeScanDate.slice(0, 7);
+        renderDatePopover();
+        datePopoverEl.hidden = false;
+        datePickerBtn.setAttribute("aria-expanded", "true");
+      });
+
+      datePopoverEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const navBtn = e.target.closest("[data-cal-nav]");
+        if (navBtn) {
+          calendarMonth = shiftYearMonth(calendarMonth, Number(navBtn.getAttribute("data-cal-nav")));
+          renderDatePopover();
+          return;
+        }
+        const dayBtn = e.target.closest("button[data-cal-date]");
+        if (dayBtn && !dayBtn.disabled) {
+          activeScanDate = dayBtn.getAttribute("data-cal-date");
+          closeDatePopover();
+          renderScanData();
+        }
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!datePopoverEl.hidden && !e.target.closest(".scan-date-picker-wrap")) {
+          closeDatePopover();
+        }
+      });
 
       function syncDateStepper() {
-        const idx = dateSelect.selectedIndex;
-        const count = dateSelect.options.length;
-        datePrevBtn.disabled = idx < 0 || idx >= count - 1;
+        dateLabelEl.textContent = activeScanDate || "暂无扫描";
+        const idx = scanDatesDesc.indexOf(activeScanDate);
+        if (scanDatesDesc.length === 0 || idx < 0) {
+          datePrevBtn.disabled = true;
+          dateNextBtn.disabled = true;
+          return;
+        }
+        datePrevBtn.disabled = idx >= scanDatesDesc.length - 1;
         dateNextBtn.disabled = idx <= 0;
       }
       datePrevBtn.addEventListener("click", () => {
-        if (dateSelect.selectedIndex < dateSelect.options.length - 1) {
-          dateSelect.selectedIndex += 1;
-          activeScanDate = dateSelect.value;
+        const idx = scanDatesDesc.indexOf(activeScanDate);
+        if (idx >= 0 && idx < scanDatesDesc.length - 1) {
+          activeScanDate = scanDatesDesc[idx + 1];
+          closeDatePopover();
           renderScanData();
         }
       });
       dateNextBtn.addEventListener("click", () => {
-        if (dateSelect.selectedIndex > 0) {
-          dateSelect.selectedIndex -= 1;
-          activeScanDate = dateSelect.value;
+        const idx = scanDatesDesc.indexOf(activeScanDate);
+        if (idx > 0) {
+          activeScanDate = scanDatesDesc[idx - 1];
+          closeDatePopover();
           renderScanData();
         }
       });
@@ -319,11 +424,7 @@
       window.addEventListener("hashchange", syncTabFromHash);
       window.addEventListener("dashu:hashtab", syncTabFromHash);
 
-      // 日期选择切换
-      dateSelect.addEventListener("change", (e) => {
-        activeScanDate = e.target.value;
-        renderScanData();
-      });
+      // 日期选择切换已由日历选择器与左右箭头处理
 
       function renderScanData() {
         syncDateStepper();
