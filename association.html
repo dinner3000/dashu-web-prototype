@@ -30,9 +30,25 @@
       font-size: 11.5px; line-height: 1.55; white-space: pre-wrap; max-height: 180px; overflow: auto;
     }
     .csv-paste-area {
-      width: 100%; min-height: 104px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+      width: 100%; height: 92px; min-height: 92px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px;
       resize: vertical; box-sizing: border-box; background: #fff; color: var(--ink);
+    }
+    .intake-helper-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: #f8fafc;
+      font-size: 12px; margin-bottom: 10px; min-height: 44px; box-sizing: border-box;
+    }
+    .intake-input-stage {
+      border: 1px solid var(--line); border-radius: 8px; padding: 12px; background: #fff;
+      min-height: 152px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .intake-file-drop {
+      flex: 1; display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+      border: 1px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; padding: 14px 16px; min-height: 92px; box-sizing: border-box;
+    }
+    .intake-footer-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px;
     }
     .parser-mode-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; font-size: 12px; }
   </style>
@@ -112,25 +128,34 @@
 
       <!-- 通道 1：上传券商交割单原件 -->
       <div id="intake-pane-original" role="tabpanel" aria-labelledby="intake-tab-original">
-        <form id="upload-statement-form" style="display:flex;flex-direction:column;gap:12px;margin-top:8px;">
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <label for="statement-parser-select" style="font-size:12px;font-weight:600;color:var(--muted);margin:0;min-width:56px;">解析格式</label>
-            <select id="statement-parser-select" style="height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;background:#fff;color:var(--ink);min-width:260px;max-width:100%;">
-              <option value="auto">自动识别（内置 + 我的已启用配置）</option>
-              <option value="builtin:guojin">国金证券 · 综合对账单（内置 L3）</option>
-              <option value="custom:huatai-l1">华泰证券-纯流水（我的自定义 · L1 纯流水）</option>
-              <option value="custom:cmb-l2">招商证券-交割单（我的自定义 · L2 含余额）</option>
-            </select>
-            <a href="instances.html#parsers" id="manage-parsers-link" style="font-size:12px;font-weight:600;color:var(--green-deep);text-decoration:none;">管理/新增自定义格式 ↗</a>
+        <div class="intake-helper-bar">
+          <span><strong>直接上传券商原件</strong> · 支持自动识别内置国金格式与你的私有自定义配置</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <a class="button button-sm button-secondary" href="instances.html#parsers" id="manage-parsers-link">管理/新增自定义格式 ↗</a>
           </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:10px;border-top:1px dashed var(--line);">
+        </div>
+
+        <form id="upload-statement-form">
+          <div class="intake-input-stage">
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <label for="statement-parser-select" style="font-size:12px;font-weight:600;color:var(--muted);margin:0;">解析格式</label>
+              <select id="statement-parser-select" style="height:32px;padding:0 10px;border:1px solid var(--line);border-radius:7px;font-size:12px;background:#fff;color:var(--ink);min-width:260px;max-width:100%;">
+                <option value="auto">自动识别（内置 + 我的已启用配置）</option>
+                <option value="builtin:guojin">国金证券 · 综合对账单（内置 L3）</option>
+                <option value="custom:huatai-l1">华泰证券-纯流水（我的自定义 · L1 纯流水）</option>
+                <option value="custom:cmb-l2">招商证券-交割单（我的自定义 · L2 含余额）</option>
+              </select>
+            </div>
+            <div class="intake-file-drop">
               <label for="statement-file-input" class="button button-secondary" style="margin:0;">
                 <span>选择交割单文件 (支持多选)</span>
                 <input type="file" id="statement-file-input" accept=".csv,.xls,.xlsx,.tsv,.txt" multiple style="display:none;">
               </label>
-              <span id="file-chosen-text" style="font-size:12px;color:var(--muted);">未选择新文件</span>
+              <span id="file-chosen-text" style="font-size:12px;color:var(--muted);">未选择新文件（支持 .csv / .xls / .xlsx / .tsv）</span>
             </div>
+          </div>
+          <div class="intake-footer-bar">
+            <span style="font-size:11.5px;color:var(--muted);">纯流水与综合对账单均支持预览核对后写入（重叠区间自动去重）</span>
             <button type="submit" class="button button-primary" id="submit-upload-btn" disabled>解析并预览</button>
           </div>
         </form>
@@ -138,41 +163,38 @@
 
       <!-- 通道 2：AI 转换为标准 CSV（粘贴或上传） -->
       <div id="intake-pane-aicsv" role="tabpanel" aria-labelledby="intake-tab-aicsv" hidden>
-        <div class="callout" style="margin-bottom:10px;">
-          <span class="callout-icon">AI</span>
-          <div style="width:100%;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-              <strong>不限券商 · 复制提示词让任意 AI 转换为标准 CSV（支持纯流水，不依赖期初期末金额）</strong>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" class="button button-sm button-primary" id="copy-neutral-csv-prompt-btn">一键复制 AI 转换提示词</button>
-                <button type="button" class="button button-sm button-secondary" id="toggle-neutral-csv-prompt-btn" aria-expanded="false">展开查看提示词</button>
-              </div>
-            </div>
-            <div id="copy-prompt-feedback" style="font-size:11.5px;color:var(--green);margin-top:4px;" hidden>✓ 已复制自包含 AI 转换提示词，请连同脱敏后的交割单一起发送给你的 AI。</div>
-            <pre id="neutral-csv-prompt-preview" class="prompt-code-box" hidden>请将我提供的券商交割单/对账单转换为 BrokerAccount 中性 CSV v1 格式（UTF-8）。
+        <div class="intake-helper-bar">
+          <span><strong>不限券商</strong> · 复制提示词让任意 AI 转为标准 CSV（支持纯流水，不依赖期初期末金额）</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="button button-sm button-primary" id="copy-neutral-csv-prompt-btn">一键复制 AI 转换提示词</button>
+            <button type="button" class="button button-sm button-secondary" id="toggle-neutral-csv-prompt-btn" aria-expanded="false">展开查看提示词</button>
+          </div>
+        </div>
+        <div id="copy-prompt-feedback" style="font-size:11.5px;color:var(--green);margin:-4px 0 8px;" hidden>✓ 已复制自包含 AI 转换提示词，请连同脱敏后的交割单一起发送给你的 AI。</div>
+        <pre id="neutral-csv-prompt-preview" class="prompt-code-box" style="margin-bottom:10px;" hidden>请将我提供的券商交割单/对账单转换为 BrokerAccount 中性 CSV v1 格式（UTF-8）。
 1. 首行必须严格使用以下 16 个英文列名：
 row_type,trade_date,currency,broker_account,shareholder_account,security_code,security_name,event_type,quantity,price,fees,cash_change,cash_balance,market_value,declared_period_start,declared_period_end
 2. row_type 仅允许 transaction（流水）、holding（可选期末持仓）、cash（可选期末现金）；若原件为纯流水交割单，仅输出 transaction 行即可，无需伪造持仓或现金余额。
 3. 严禁猜测或用 0 填补缺失值，缺失字段一律留空；日期格式 YYYY-MM-DD；金额/价格/费用用十进制数字。
 4. 仅输出纯 CSV 文本，不要包含 Markdown 代码围栏或额外解释。</pre>
-          </div>
-        </div>
 
         <form id="paste-csv-form">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-            <label for="ai-csv-textarea" style="font-size:12px;font-weight:600;margin:0;">粘贴 AI 生成的标准 CSV 文本（或上传 .csv 文件）</label>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-              <button type="button" class="button button-sm button-secondary button-demo" id="demo-fill-csv-btn">演示：填入示例纯流水 CSV</button>
-              <label for="ai-csv-file-input" class="button button-sm button-secondary" style="margin:0;">
-                <span>上传标准 .csv</span>
-                <input type="file" id="ai-csv-file-input" accept=".csv,.txt" style="display:none;">
-              </label>
+          <div class="intake-input-stage">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <label for="ai-csv-textarea" style="font-size:12px;font-weight:600;color:var(--muted);margin:0;">粘贴 AI 生成的标准 CSV 文本（或上传 .csv 文件）</label>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <button type="button" class="button button-sm button-secondary button-demo" id="demo-fill-csv-btn">演示：填入示例纯流水 CSV</button>
+                <label for="ai-csv-file-input" class="button button-sm button-secondary" style="margin:0;">
+                  <span>上传标准 .csv</span>
+                  <input type="file" id="ai-csv-file-input" accept=".csv,.txt" style="display:none;">
+                </label>
+              </div>
             </div>
+            <textarea id="ai-csv-textarea" class="csv-paste-area" placeholder="row_type,trade_date,currency,broker_account,shareholder_account,security_code,security_name,event_type,quantity,price,fees,cash_change,cash_balance,market_value,declared_period_start,declared_period_end&#10;transaction,2026-11-28,CNY,HT-8891,A880123456,600519,贵州茅台,证券买入,100,1520.00,45.60,-152045.60,,,2026-11-28,2026-11-28"></textarea>
           </div>
-          <textarea id="ai-csv-textarea" class="csv-paste-area" placeholder="row_type,trade_date,currency,broker_account,shareholder_account,security_code,security_name,event_type,quantity,price,fees,cash_change,cash_balance,market_value,declared_period_start,declared_period_end&#10;transaction,2026-11-28,CNY,HT-8891,A880123456,600519,贵州茅台,证券买入,100,1520.00,45.60,-152045.60,,,2026-11-28,2026-11-28"></textarea>
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;">
+          <div class="intake-footer-bar">
             <span id="ai-csv-status-text" style="font-size:11.5px;color:var(--muted);">支持纯流水（自动按事件去重重叠区间）</span>
-            <button type="submit" class="button button-primary" id="submit-ai-csv-btn" disabled>解析粘贴内容并预览</button>
+            <button type="submit" class="button button-primary" id="submit-ai-csv-btn" disabled>解析并预览</button>
           </div>
         </form>
       </div>
