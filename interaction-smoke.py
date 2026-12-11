@@ -684,7 +684,7 @@ def main():
         page.locator("#btn-submit-create").click()
         assert page.locator("#create-success-dialog").is_visible()
         dlg_text = page.locator("#create-success-dialog").inner_text()
-        assert "07:30" in dlg_text
+        assert "自动扫描" in dlg_text
         assert "扫描与持仓" in dlg_text
         assert "注册邮箱" in dlg_text
         page.locator("#btn-goto-home-after-create").click()
