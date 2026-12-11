@@ -22,14 +22,8 @@
     }
     .assoc-cal-day.is-scanned { color: var(--ink); font-weight: 600; background: #f1f5f9; cursor: pointer; }
     .assoc-cal-day.is-scanned:hover { background: #e2e8f0; }
-    .assoc-cal-day.is-active { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .assoc-cal-day.is-active:hover { background: var(--accent); }
-    .intake-mode-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 10px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
-    .intake-mode-tab {
-      border: 1px solid var(--line); background: var(--bg); color: var(--ink);
-      border-radius: 7px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
-    }
-    .intake-mode-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .assoc-cal-day.is-active { background: var(--green); color: #fff; border-color: var(--green); }
+    .assoc-cal-day.is-active:hover { background: var(--green); }
     .prompt-code-box {
       margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
       background: #f8fafc; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -111,9 +105,9 @@
       </div>
 
       <!-- 导入通道切换 -->
-      <div class="intake-mode-tabs" role="tablist" aria-label="交割单导入方式">
-        <button type="button" class="intake-mode-tab active" id="intake-tab-original" role="tab" aria-selected="true" aria-controls="intake-pane-original">通道 1：上传券商原件（内置 / 自定义格式）</button>
-        <button type="button" class="intake-mode-tab" id="intake-tab-aicsv" role="tab" aria-selected="false" aria-controls="intake-pane-aicsv">通道 2：AI 转换为标准 CSV（粘贴 / 上传）</button>
+      <div class="view-tabs" role="tablist" aria-label="交割单导入方式" style="margin:12px 0 12px;">
+        <button type="button" class="active" id="intake-tab-original" role="tab" aria-selected="true" aria-controls="intake-pane-original">通道 1：上传券商原件（内置 / 自定义格式）</button>
+        <button type="button" id="intake-tab-aicsv" role="tab" aria-selected="false" aria-controls="intake-pane-aicsv">通道 2：AI 转换为标准 CSV（粘贴 / 上传）</button>
       </div>
 
       <!-- 通道 1：上传券商交割单原件 -->
