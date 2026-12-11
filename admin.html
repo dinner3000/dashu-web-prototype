@@ -170,7 +170,7 @@
           <span class="callout-icon">i</span>
           <div>
             <strong>Tushare 更新时间参考：</strong>
-            <code>daily</code>/<code>daily_basic</code> 交易日 15:00–17:00 入库，<code>dividend</code> 20:00–21:00 更新，<code>suspend_d</code>/<code>namechange</code> 随晚间公告更新。预设盘后更新 Cron 为 <code>30 17-23,0-6 * * *</code>（06:30 封窗），盘前批扫 Cron 为 <code>30 7 * * 1-5</code>。两条系统预设任务默认停止，升级时现有预设也会统一停止，启用后才按 Cron 执行。
+            <code>daily</code>/<code>daily_basic</code> 交易日 15:00–17:00 入库，<code>dividend</code> 20:00–21:00 更新，<code>suspend_d</code>/<code>namechange</code> 随晚间公告更新。预设盘后更新 Cron 为 <code>30 17,21,6 * * *</code>（17:30 / 21:30 / 次日 06:30 三窗执行），盘前批扫 Cron 为 <code>30 7 * * 1-5</code>。两条系统预设任务默认停止，升级时现有预设也会统一停止，启用后才按 Cron 执行。
           </div>
         </div>
 
@@ -525,7 +525,7 @@
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
             <button type="button" class="button button-sm button-secondary btn-cron-preset" data-cron="30 7 * * 1-5">工作日 07:30</button>
             <button type="button" class="button button-sm button-secondary btn-cron-preset" data-cron="0 20 * * 1-5">工作日 20:00</button>
-            <button type="button" class="button button-sm button-secondary btn-cron-preset" data-cron="30 17-23,0-6 * * *">盘后每小时 :30</button>
+            <button type="button" class="button button-sm button-secondary btn-cron-preset" data-cron="30 17,21,6 * * *">盘后三窗 (17:30/21:30/06:30)</button>
           </div>
         </div>
         <div class="form-group">
@@ -563,6 +563,7 @@
           <span id="task-output-stream-text">SSE 实时流已连接</span>
         </span>
       </div>
+      <div id="task-output-detail" class="task-output-detail" hidden></div>
       <pre id="admin-task-output-pre" class="task-output-terminal">正在等待日志输出...</pre>
       <div class="modal-actions" style="margin-top:14px;">
         <button type="button" class="button button-secondary" id="append-demo-output-btn">模拟追加一行</button>
@@ -990,6 +991,44 @@
       renderJobs();
 
       // 渲染任务队列与历史
+      function taskBadgeClass(status) {
+        if (status === "FAILED") return "badge-danger";
+        if (status === "WARNING" || status === "PARTIAL_FAILED" || status === "RUNNING") return "badge-warn";
+        if (status === "CANCELLED") return "badge-gray";
+        return "badge-ready";
+      }
+      function taskBadgeLabel(status) {
+        if (status === "FAILED") return "失败";
+        if (status === "PARTIAL_FAILED") return "部分失败";
+        if (status === "WARNING") return "带警告";
+        if (status === "CANCELLED") return "已取消";
+        if (status === "RUNNING") return "执行中";
+        return "已完成";
+      }
+      function taskRowClass(status) {
+        if (status === "FAILED") return "task-row-failed";
+        if (status === "WARNING" || status === "PARTIAL_FAILED") return "task-row-warn";
+        if (status === "CANCELLED") return "task-row-cancelled";
+        return "";
+      }
+      function taskCardClass(status) {
+        if (status === "FAILED") return "task-card-failed";
+        if (status === "WARNING" || status === "PARTIAL_FAILED") return "task-card-warn";
+        if (status === "CANCELLED") return "task-card-cancelled";
+        return "";
+      }
+      function taskSummaryClass(status) {
+        if (status === "FAILED") return "task-summary-danger";
+        if (status === "WARNING" || status === "PARTIAL_FAILED") return "task-summary-warn";
+        return "";
+      }
+      function compactTaskSummary(text) {
+        return String(text || "")
+          .replace(/;\s*(?:report|log)=[^;）)]+/g, "")
+          .replace(/\s{2,}/g, " ")
+          .trim();
+      }
+
       function renderTasks() {
         const latest = readState();
         const rows = [];
@@ -1012,7 +1051,7 @@
           const s = latest.activeScanTask;
           rows.push({
             taskId: s.taskId,
-            kind: "单实例即时扫描",
+            kind: "单实例扫描",
             trigger: "用户手动",
             target: s.instanceName,
             stageLabel: `阶段 ${Number(s.stageIndex || 0) + 1}/4`,
@@ -1028,18 +1067,18 @@
 
         const tbody = document.getElementById("admin-tasks-tbody");
         tbody.innerHTML = rows.map(r => `
-          <tr>
+          <tr class="${taskRowClass(r.status)}">
             <td><strong>${r.kind}</strong></td>
             <td>${r.trigger}</td>
             <td>${r.target}</td>
-            <td>${r.stageLabel}</td>
+            <td class="task-summary-cell" title="${String(r.stageLabel || "").replace(/"/g, "&quot;")}"><div class="task-summary-clamp ${taskSummaryClass(r.status)}">${compactTaskSummary(r.stageLabel)}</div></td>
             <td>
               <div style="font-size:12px;line-height:1.45;font-variant-numeric:tabular-nums;white-space:nowrap;">
                 <div><span style="color:var(--muted);">开始：</span>${r.startedAt || r.createdAt || "—"}</div>
                 <div><span style="color:var(--muted);">结束：</span>${r.finishedAt || (r.status === "RUNNING" ? "进行中" : "—")}${r.duration && r.status !== "RUNNING" ? ` (${r.duration})` : ""}</div>
               </div>
             </td>
-            <td><span class="badge ${r.status === "RUNNING" ? "badge-warn" : "badge-ready"}">${r.status === "RUNNING" ? "执行中" : "已完成"}</span></td>
+            <td><span class="badge ${taskBadgeClass(r.status)}">${taskBadgeLabel(r.status)}</span></td>
             <td>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                 <button type="button" class="button button-sm button-secondary btn-view-task-output" data-task-id="${r.taskId}">查看输出</button>
@@ -1051,16 +1090,16 @@
 
         const mob = document.getElementById("admin-tasks-mobile");
         mob.innerHTML = rows.map(r => `
-          <article class="m-card">
+          <article class="m-card ${taskCardClass(r.status)}">
             <div class="m-card-head">
               <strong>${r.kind}</strong>
-              <span class="badge ${r.status === "RUNNING" ? "badge-warn" : "badge-ready"}">${r.status === "RUNNING" ? "执行中" : "已完成"}</span>
+              <span class="badge ${taskBadgeClass(r.status)}">${taskBadgeLabel(r.status)}</span>
             </div>
-            <div class="m-card-row"><span>目标</span><strong>${r.target}</strong></div>
-            <div class="m-card-row"><span>阶段</span><strong>${r.stageLabel}</strong></div>
+            <div class="m-card-row"><span>目标对象</span><strong>${r.target}</strong></div>
+            <div class="m-card-row"><span>触发方式</span><strong>${r.trigger}</strong></div>
+            <div class="m-card-row"><span>摘要</span><strong class="task-summary-clamp ${taskSummaryClass(r.status)}">${compactTaskSummary(r.stageLabel)}</strong></div>
             <div class="m-card-row"><span>开始时间</span><strong>${r.startedAt || r.createdAt || "—"}</strong></div>
             <div class="m-card-row"><span>结束时间</span><strong>${r.finishedAt || (r.status === "RUNNING" ? "进行中" : "—")}${r.duration && r.status !== "RUNNING" ? ` (${r.duration})` : ""}</strong></div>
-            <div class="m-card-row"><span>触发方式</span><strong>${r.trigger}</strong></div>
             <div class="m-card-actions" style="display:flex;gap:8px;margin-top:8px;">
               <button type="button" class="button button-sm button-secondary btn-view-task-output" data-task-id="${r.taskId}">查看输出</button>
             </div>
@@ -1078,6 +1117,7 @@
       const taskOutputDialog = document.getElementById("admin-task-output-dialog");
       const taskOutputPre = document.getElementById("admin-task-output-pre");
       const taskOutputMeta = document.getElementById("task-output-meta");
+      const taskOutputDetail = document.getElementById("task-output-detail");
       const taskOutputSubtitle = document.getElementById("task-output-subtitle");
       const taskOutputStreamText = document.getElementById("task-output-stream-text");
       let taskOutputTimer = null;
@@ -1099,7 +1139,15 @@
         stopTaskOutputStream();
         taskOutputStep = 0;
         taskOutputSubtitle.textContent = `${taskRow.kind} · ${taskRow.target}`;
-        taskOutputMeta.textContent = `任务 ${taskRow.taskId} · 阶段：${taskRow.stageLabel} · 状态：${taskRow.status === "RUNNING" ? "执行中" : "已完成"}`;
+        taskOutputMeta.textContent = `任务 ${taskRow.taskId} · 状态：${taskBadgeLabel(taskRow.status)}`;
+        if (taskRow.stageLabel) {
+          taskOutputDetail.hidden = false;
+          taskOutputDetail.className = "task-output-detail" + (taskRow.status === "FAILED" ? " is-danger" : (taskRow.status === "WARNING" || taskRow.status === "PARTIAL_FAILED" ? " is-warn" : ""));
+          taskOutputDetail.textContent = taskRow.stageLabel;
+        } else {
+          taskOutputDetail.hidden = true;
+          taskOutputDetail.textContent = "";
+        }
         const isRunning = taskRow.status === "RUNNING";
         taskOutputStreamText.textContent = isRunning ? "SSE 实时流已连接（1–2s 增量推送）" : "历史日志快照（已结束）";
         taskOutputPre.textContent = [

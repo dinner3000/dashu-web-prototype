@@ -657,7 +657,7 @@
       id: "job-preset-data-loop",
       name: "盘后循环数据更新",
       taskKind: "market_data_update",
-      cronExpr: "30 17-23,0-6 * * *",
+      cronExpr: "30 17,21,6 * * *",
       calendarRule: "post_close_window",
       enabled: false,
       isPreset: true,
@@ -693,9 +693,12 @@
   ];
 
   const DEFAULT_ADMIN_TASK_HISTORY = [
-    { taskId: "task-20261202-batch", kind: "全站批量扫描", trigger: "定时 07:30", target: "全部未归档实例 (2)", stageLabel: "已完成 · 2 成功 / 0 失败", duration: "18s", status: "COMPLETED", startedAt: "2026-12-02 07:30:05", finishedAt: "2026-12-02 07:30:23", createdAt: "2026-12-02 07:30:05" },
-    { taskId: "task-20261201-data", kind: "全局数据更新", trigger: "盘后循环 21:30", target: "Raw + Cache", stageLabel: "已完成 · 补齐分红公告", duration: "14s", status: "COMPLETED", startedAt: "2026-12-01 21:30:04", finishedAt: "2026-12-01 21:30:18", createdAt: "2026-12-01 21:30:04" },
-    { taskId: "task-20261201-scan", kind: "单实例即时扫描", trigger: "手动触发", target: "晨星实盘 (rc-v2)", stageLabel: "已完成 · 生成 5 笔建议", duration: "9s", status: "COMPLETED", startedAt: "2026-12-01 18:12:10", finishedAt: "2026-12-01 18:12:19", createdAt: "2026-12-01 18:12:10" }
+    { taskId: "task-20261202-batch-ok", kind: "全站批量扫描", trigger: "定时 · 开盘前全站批量扫描", target: "开盘前全站批量扫描", stageLabel: "已完成 · 2 成功 / 0 跳过 / 0 失败", duration: "18.2s", status: "COMPLETED", startedAt: "2026-12-02 07:30:05", finishedAt: "2026-12-02 07:30:23", createdAt: "2026-12-02 07:30:05" },
+    { taskId: "task-20261202-shadow-warn", kind: "影子净值推演", trigger: "扫描后自动", target: "UAT本地验证实盘实例-1204", stageLabel: "带警告 · NAV_NO_MARKET_DATES：尚无基线日之后的交易日行情，暂无法生成理论影子净值", duration: "0.2s", status: "WARNING", startedAt: "2026-12-02 07:30:24", finishedAt: "2026-12-02 07:30:24", createdAt: "2026-12-02 07:30:24" },
+    { taskId: "task-20261202-batch-partial", kind: "全站批量扫描", trigger: "管理员手动", target: "手动 · 全站", stageLabel: "部分失败 · 1 成功 / 0 跳过 / 1 失败（旧实例: HANDOFF_STATUS_REJECTED: account status BLOCKED is not accepted by this operation; report=/data/broker-account/55fc/scans/.preparing/20261208-042221-10df43c3/account.published.2026-12-04.report.json; log=/data/broker-account/55fc/scans/.preparing/20261208-042221-10df43c3/account-published.log）", duration: "62.8s", status: "PARTIAL_FAILED", startedAt: "2026-12-02 07:15:10", finishedAt: "2026-12-02 07:16:13", createdAt: "2026-12-02 07:15:10" },
+    { taskId: "task-20261201-data-fail", kind: "全局数据更新", trigger: "定时 · 盘后循环数据更新", target: "盘后循环数据更新", stageLabel: "TUSHARE_TOKEN_MISSING：未配置 Tushare Token", duration: "1.4s", status: "FAILED", startedAt: "2026-12-01 21:30:04", finishedAt: "2026-12-01 21:30:05", createdAt: "2026-12-01 21:30:04" },
+    { taskId: "task-20261201-create", kind: "创建实盘实例", trigger: "用户手动", target: "UAT本地验证实盘实例-1204", stageLabel: "已完成 · 已创建实盘实例", duration: "0.6s", status: "COMPLETED", startedAt: "2026-12-01 18:10:01", finishedAt: "2026-12-01 18:10:02", createdAt: "2026-12-01 18:10:01" },
+    { taskId: "task-20261201-cancel", kind: "全站批量扫描", trigger: "管理员手动", target: "手动 · 全站", stageLabel: "已由管理员强制取消", duration: "12.0s", status: "CANCELLED", startedAt: "2026-12-01 17:40:00", finishedAt: "2026-12-01 17:40:12", createdAt: "2026-12-01 17:40:00" }
   ];
 
   function readState() {

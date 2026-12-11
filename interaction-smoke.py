@@ -667,6 +667,11 @@ def main():
         assert page.locator("#step-pane-4").is_visible()
         assert "自定义微调 (2 项)" in page.locator("#summary-params-badge").inner_text()
 
+        # 未勾选知悉时点击提交应展示中文提示
+        page.locator("#btn-submit-create").click()
+        assert page.locator("#create-step4-error").is_visible()
+        assert "请先勾选知悉" in page.locator("#create-step4-error").inner_text()
+
         # 测试别名校验（纯十六进制拦截）
         page.locator("#inst-name-input").fill("7c2a")
         page.locator("#confirm-contract-checkbox").check()
@@ -674,10 +679,17 @@ def main():
         page.on("dialog", lambda d: d.accept())
         page.locator("#btn-submit-create").click()
 
-        # 改为合法名称创建
+        # 改为合法名称创建，弹出成功模态窗并包含自动扫描与接收途径说明
         page.locator("#inst-name-input").fill("微调实盘测试号")
         page.locator("#btn-submit-create").click()
+        assert page.locator("#create-success-dialog").is_visible()
+        dlg_text = page.locator("#create-success-dialog").inner_text()
+        assert "07:30" in dlg_text
+        assert "今日工作台" in dlg_text
+        assert "注册邮箱" in dlg_text
+        page.locator("#btn-goto-home-after-create").click()
         page.wait_for_url("**/home.html*")
+        assert "Cron" not in page.locator("#system-schedule-hint").inner_text()
         assert "微调实盘测试号" in page.locator("#instance-header-title").inner_text()
 
         # 验证工作台顶栏微调徽章并点击查看差异弹窗
@@ -766,9 +778,18 @@ def main():
         assert page.locator("#admin-jobs-tbody tr").count() == 2
 
         page.locator("#tab-btn-tasks").click()
-        assert page.locator("#admin-tasks-tbody tr").count() >= 3
+        assert page.locator("#admin-tasks-tbody tr").count() >= 6
+        tasks_text = page.locator("#admin-tasks-tbody").inner_text()
+        for expected_label in ("已完成", "带警告", "部分失败", "失败", "已取消", "创建实盘实例"):
+            assert expected_label in tasks_text, f"missing {expected_label} in admin tasks"
+        assert page.locator("#admin-tasks-tbody tr.task-row-warn").count() >= 2
+        assert page.locator("#admin-tasks-tbody tr.task-row-failed").count() >= 1
+        assert page.locator("#admin-tasks-tbody tr.task-row-cancelled").count() >= 1
+        assert page.locator("#admin-tasks-tbody .task-summary-clamp").count() >= 6
+        assert "report=/data/" not in tasks_text
         page.locator("#admin-tasks-tbody .btn-view-task-output").first.click()
         assert page.locator("#admin-task-output-dialog").is_visible()
+        assert page.locator("#task-output-detail").is_visible()
         assert "启动任务" in page.locator("#admin-task-output-pre").inner_text()
         page.locator("#append-demo-output-btn").click()
         assert "实时追加" in page.locator("#admin-task-output-pre").inner_text()

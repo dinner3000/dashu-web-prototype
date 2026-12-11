@@ -180,7 +180,7 @@
         </div>
       </div>
 
-      <form id="create-instance-form">
+      <form id="create-instance-form" novalidate>
         <div class="callout" style="margin-bottom:16px;">
           <span class="callout-icon">✓</span>
           <div>
@@ -206,10 +206,15 @@
         </div>
 
         <div class="form-group" style="margin-top:16px;">
-          <label style="display:flex;gap:8px;align-items:center;cursor:pointer;">
+          <label class="check-row" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;">
             <input type="checkbox" id="confirm-contract-checkbox" required>
             <span>我已知悉：策略方案、参数设定与计划预算将在创建后永久固定，后续如需更换需开立新实例。</span>
           </label>
+        </div>
+
+        <div id="create-step4-error" class="callout callout-danger" hidden style="margin-bottom:12px;">
+          <span class="callout-icon">✕</span>
+          <div id="create-step4-error-text"></div>
         </div>
 
         <div class="wizard-actions">
@@ -227,6 +232,29 @@
       </div>
     </footer>
   </main>
+
+  <dialog id="create-success-dialog" class="modal-dialog" aria-labelledby="create-success-title">
+    <div class="modal-head">
+      <h2 id="create-success-title">实盘实例创建成功</h2>
+    </div>
+    <div class="modal-body">
+      <p id="create-success-summary" style="margin-top:0;"></p>
+      <div class="callout" style="margin:12px 0 0;">
+        <span class="callout-icon">i</span>
+        <div>
+          <strong>每日自动扫描与交易建议获取说明</strong>
+          <ul style="margin:6px 0 0;padding-left:18px;line-height:1.6;">
+            <li><strong>自动扫描时机：</strong>未归档实例已纳入系统计划任务，将在<strong>每个交易日 07:30</strong>（开盘前）自动执行扫描并生成当日交易建议。</li>
+            <li><strong>站内查看途径：</strong>扫描完成后，可前往<strong>「今日工作台」</strong>或<strong>「扫描与持仓」</strong>查看最新买卖建议与持仓明细。</li>
+            <li><strong>邮件接收途径：</strong>若您在<strong>「账户与安全」</strong>开启了每日建议邮件通知，系统将在盘前扫描完成后同步发送每日建议摘要至您的注册邮箱。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="button button-primary" id="btn-goto-home-after-create">进入今日工作台</button>
+    </div>
+  </dialog>
 
   <script src="assets/prototype.js"></script>
   <script src="assets/strategy-evidence.js"></script>
@@ -643,8 +671,28 @@
       // 最终提交创建
       document.getElementById("create-instance-form").addEventListener("submit", (e) => {
         e.preventDefault();
+        const errBox = document.getElementById("create-step4-error");
+        const errText = document.getElementById("create-step4-error-text");
+        const showErr = (msg) => {
+          errText.textContent = msg;
+          errBox.hidden = false;
+        };
+        errBox.hidden = true;
+
+        if (!document.getElementById("confirm-contract-checkbox").checked) {
+          showErr("请先勾选知悉：策略方案、参数设定与计划预算将在创建后永久固定。");
+          return;
+        }
         const name = document.getElementById("inst-name-input").value.trim();
         const budget = Number(document.getElementById("inst-budget-input").value);
+        if (!name) {
+          showErr("实例显示别名不能为空。");
+          return;
+        }
+        if (!budget || budget < 1000) {
+          showErr("计划预算必须为不低于 1,000 元的有效金额。");
+          return;
+        }
 
         // 别名规则校验：不能为纯十六进制
         if (/^[0-9a-fA-F]+$/.test(name)) {
@@ -694,8 +742,14 @@
         state.activeInstanceId = newId;
         writeState(state);
 
-        alert(`实例「${name} (${selectedStrategyCode}${diffs.length > 0 ? ` · 微调${diffs.length}项` : ''})」创建成功！将直接进入今日工作台。`);
-        location.href = `home.html?style=${style}&instance=${newId}`;
+        const dlg = document.getElementById("create-success-dialog");
+        const sum = document.getElementById("create-success-summary");
+        sum.textContent = `实例「${name} (${selectedStrategyCode}${diffs.length > 0 ? ` · 微调${diffs.length}项` : ''})」已创建并启用。`;
+        document.getElementById("btn-goto-home-after-create").onclick = () => {
+          dlg.close();
+          location.href = `home.html?style=${style}&instance=${newId}`;
+        };
+        dlg.showModal();
       });
     });
   </script>

@@ -269,9 +269,9 @@
         const jobs = state.scheduledJobs || [];
         const batchJob = jobs.find(j => j.id === "job-preset-batch-scan") || jobs.find(j => j.taskKind === "batch_live_scan");
         const dataJob = jobs.find(j => j.id === "job-preset-data-loop") || jobs.find(j => j.taskKind === "market_data_update");
-        const batchText = batchJob ? `07:30（Cron: ${batchJob.cronExpr}）` : "07:30";
-        const dataText = dataJob ? `17:30 – 次日 06:30（Cron: ${dataJob.cronExpr}）` : "17:30 – 次日 06:30";
-        schedHint.textContent = `系统盘前自动扫描：每个交易日 ${batchText}（未归档实例自动纳入；停止每日扫描请归档实例） · 盘后数据更新窗口：${dataText}`;
+        const batchText = batchJob ? "07:30" : "07:30";
+        const dataText = "17:30 / 21:30 / 次日 06:30";
+        schedHint.textContent = `系统盘前自动扫描：每个交易日 ${batchText}（未归档实例自动纳入；可在「今日工作台」/「扫描与持仓」查看交易建议，开启邮件通知后同步发送至注册邮箱） · 盘后数据更新：${dataText}`;
       }
 
       // 渲染实例头部
