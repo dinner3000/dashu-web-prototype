@@ -41,11 +41,12 @@
       </div>
     </div>
 
-    <!-- 三大管理子页签 -->
+    <!-- 四大管理子页签 -->
     <div class="view-tabs" role="tablist">
       <button type="button" class="active" id="tab-btn-inst-list" role="tab" aria-selected="true" aria-controls="tab-pane-inst-list">我的实盘实例 (<span id="count-instances">2</span>)</button>
       <button type="button" id="tab-btn-strategies" role="tab" aria-selected="false" aria-controls="tab-pane-strategies">Top 5 预置策略与实证对照</button>
       <button type="button" id="tab-btn-accounts" role="tab" aria-selected="false" aria-controls="tab-pane-accounts">资金账号 (<span id="count-accounts">3</span>)</button>
+      <button type="button" id="tab-btn-parsers" role="tab" aria-selected="false" aria-controls="parsers">我的券商格式 (<span id="count-parsers">2</span>)</button>
     </div>
 
     <!-- 子页签 1：我的实盘实例 -->
@@ -136,6 +137,203 @@
       </div>
       <div id="accounts-mobile-list" class="mobile-card-list"></div>
     </section>
+
+    <!-- 子页签 4：我的券商格式配置（零代码声明式解析器） -->
+    <section id="parsers" class="card-panel" role="tabpanel" aria-labelledby="tab-btn-parsers" hidden>
+      <div class="card-panel-header">
+        <div>
+          <h2>我的券商格式配置（私有声明式解析器）</h2>
+          <p>上传由 AI 根据《声明式解析器接入标准 v1》生成的 YAML/JSON 配置与交割单样本，在线试解析通过后即可在上传页直接读取该券商原件。配置仅当前账号可见。</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="button button-secondary" id="btn-open-onboarding-kit">下载/复制《AI 接入指引包》</button>
+          <button type="button" class="button button-primary" id="btn-open-new-parser">＋ 新增券商格式</button>
+        </div>
+      </div>
+
+      <div class="callout" style="margin-bottom:14px;">
+        <span class="callout-icon">i</span>
+        <div>
+          <strong>安全与能力分级说明：</strong>配置为纯声明式规则（无代码执行风险），支持 <code>L1 纯流水</code>、<code>L2 含逐笔余额流水</code>、<code>L3 多区块综合对账单</code> 三级能力。新增或更新配置必须附带 1 份样本通过 4 项在线验证后才可启用。
+        </div>
+      </div>
+
+      <div id="parsers-feedback" class="callout" hidden style="margin-bottom:12px;">
+        <span class="callout-icon">i</span>
+        <div id="parsers-feedback-text"></div>
+      </div>
+
+      <div class="table-wrap desktop-only-table">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">格式名称</th>
+              <th scope="col">能力等级</th>
+              <th scope="col">配置格式</th>
+              <th scope="col">状态</th>
+              <th scope="col">最近验证时间</th>
+              <th scope="col">操作</th>
+            </tr>
+          </thead>
+          <tbody id="parsers-tbody"></tbody>
+        </table>
+      </div>
+      <div id="parsers-mobile-list" class="mobile-card-list"></div>
+    </section>
+
+    <!-- 弹窗：AI 解析器接入指引包 -->
+    <dialog class="modal-sheet modal-wide" id="onboarding-kit-dialog" aria-labelledby="onboarding-kit-title">
+      <div class="modal-header-row">
+        <div>
+          <h2 id="onboarding-kit-title">《声明式解析器标准 v1》与 AI 接入指引包</h2>
+          <p>将下方指引连同脱敏后的交割单样本（20~50 行，覆盖买卖/分红/转账等业务）发给任意 AI 即可生成配置文件。</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="close-onboarding-kit-btn" aria-label="关闭指引包">✕</button>
+      </div>
+      <div class="callout" style="margin-bottom:10px;">
+        <span class="callout-icon">!</span>
+        <div>
+          <strong>脱敏提示：</strong>请将资金账号、股东账号替换为等长假号，删除姓名，但<strong>切勿修改日期格式、列结构以及资金余额的数学加减关系</strong>。
+        </div>
+      </div>
+      <pre id="onboarding-kit-text" style="margin:0;padding:12px;border:1px solid var(--line);border-radius:8px;background:#f8fafc;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.5;max-height:300px;overflow:auto;white-space:pre-wrap;"># BrokerAccount 声明式解析器规范 v1 (broker-account.declarative-parser.v1)
+# 两步式 AI 协作 Prompt：
+# 第 1 步：请先分析我提供的脱敏交割单样本，输出【文件格式/编码/表头行/列映射/业务标志白名单】核对表。
+# 第 2 步：在我确认后，生成符合以下结构的 YAML 配置：
+schema: broker-account.declarative-parser.v1
+meta:
+  parser_id: custom.broker_slug.v1
+  display_name: "券商名称-格式"
+  broker: "broker_slug"
+  capability_level: L1_LEDGER_ONLY # 可选 L1_LEDGER_ONLY / L2_LEDGER_WITH_BALANCE / L3_COMPREHENSIVE_STATEMENT
+file_format:
+  container: auto # csv / tsv / xlsx / html_table / auto
+  encodings: ["utf-8-sig", "gb18030"]
+probe:
+  required_headers: ["成交日期", "证券代码", "业务标志", "发生数量", "收付金额"]
+transactions:
+  row_order: auto_by_date # asc / desc_reverse / auto_by_date
+  columns:
+    trade_date: "成交日期"
+    security_code: "证券代码"
+    raw_business: "业务标志"
+    share_change: "发生数量"
+    cash_change: "收付金额"
+    fee: "手续费"
+  business_mapping:
+    # 严禁 else 忽略未知业务标志；未命中白名单一律自动归类为 UNKNOWN_SHARE_EVENT
+    "证券买入": { event_type: SHARE_CHANGE, share_sign: "+" }
+    "证券卖出": { event_type: SHARE_CHANGE, share_sign: "-" }
+    "股息入账": { event_type: NON_SHARE_EVENT }</pre>
+      <div id="onboarding-kit-feedback" style="font-size:12px;color:var(--green);margin-top:8px;" hidden>✓ 已复制到剪贴板</div>
+      <div class="modal-actions" style="margin-top:14px;">
+        <button type="button" class="button button-secondary" id="btn-download-onboarding-kit">下载指引包 (.md)</button>
+        <button type="button" class="button button-primary" id="btn-copy-onboarding-kit">一键复制全部指引</button>
+      </div>
+    </dialog>
+
+    <!-- 弹窗：新增/更新券商格式 · 在线试解析验证 -->
+    <dialog class="modal-sheet modal-wide" id="parser-verify-dialog" aria-labelledby="parser-verify-title">
+      <div class="modal-header-row">
+        <div>
+          <h2 id="parser-verify-title">新增券商格式 · 在线试解析与账务自检</h2>
+          <p id="parser-verify-subtitle">必须上传配置与 1 份交割单样本并通过 4 项验证后，才可保存并启用。</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="close-parser-verify-btn" aria-label="关闭配置验证弹窗">✕</button>
+      </div>
+
+      <div class="form-grid-2" style="margin-bottom:10px;">
+        <div class="form-group">
+          <label for="parser-name-input">格式显示名称</label>
+          <input id="parser-name-input" type="text" placeholder="例如：华泰证券-纯流水" value="华泰证券-纯流水">
+        </div>
+        <div class="form-group">
+          <label for="parser-format-select">配置格式</label>
+          <select id="parser-format-select">
+            <option value="yaml">YAML (.yaml / .yml)</option>
+            <option value="json">JSON (.json)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid-2" style="margin-bottom:10px;">
+        <div class="form-group">
+          <label for="parser-config-file">1. 上传声明式配置文件</label>
+          <input id="parser-config-file" type="file" accept=".yaml,.yml,.json">
+        </div>
+        <div class="form-group">
+          <label for="parser-sample-file">2. 上传交割单样本（必填）</label>
+          <input id="parser-sample-file" type="file" accept=".csv,.xls,.xlsx,.tsv,.txt">
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+        <button type="button" class="button button-primary" id="btn-run-parser-verify">校验并试解析</button>
+        <button type="button" class="button button-sm button-secondary button-demo" id="btn-demo-verify-pass">演示：模拟校验通过</button>
+        <button type="button" class="button button-sm button-secondary button-demo" id="btn-demo-verify-fail">演示：模拟账务倒序/余额异常</button>
+      </div>
+
+      <div id="parser-verify-results" hidden>
+        <div class="preview-summary-grid" style="margin-bottom:10px;">
+          <div class="preview-summary-card">
+            <small>① 语法与 Schema 检查</small>
+            <strong id="pv-schema-status" style="color:var(--green);">PASSED</strong>
+          </div>
+          <div class="preview-summary-card">
+            <small>② 识别能力等级</small>
+            <strong id="pv-capability-badge">L2 含逐笔余额流水</strong>
+          </div>
+          <div class="preview-summary-card">
+            <small>③ 账务守恒自检</small>
+            <strong id="pv-accounting-status" style="color:var(--green);">PASSED（余额链条 0 误差）</strong>
+          </div>
+          <div class="preview-summary-card">
+            <small>④ 业务标志覆盖</small>
+            <strong id="pv-business-status">4 类已映射 / 0 未知</strong>
+          </div>
+        </div>
+
+        <div id="pv-error-diag-box" class="callout callout-danger" hidden style="margin-bottom:10px;">
+          <span class="callout-icon">✕</span>
+          <div style="width:100%;">
+            <strong>试解析或账务自检未通过（已禁止保存）</strong>
+            <div id="pv-error-diag-msg" style="margin-top:3px;font-size:12px;"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center;">
+              <button type="button" class="button button-sm button-primary" id="btn-copy-pv-diag">一键复制错误诊断给 AI</button>
+              <span id="pv-diag-copied" style="font-size:11.5px;color:var(--green);" hidden>✓ 已复制诊断文本，请贴回给 AI 修复后重新上传校验。</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="font-weight:600;font-size:12.5px;margin-bottom:4px;">样本标准流水预览（前 3 笔）</div>
+        <div class="table-wrap desktop-only-table" style="margin-bottom:10px;">
+          <table>
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>代码</th>
+                <th>原始业务</th>
+                <th>标准类型</th>
+                <th>股数变动</th>
+                <th>资金变动</th>
+                <th>费用</th>
+                <th>资金余额</th>
+              </tr>
+            </thead>
+            <tbody id="pv-sample-rows-tbody"></tbody>
+          </table>
+        </div>
+        <div id="pv-sample-rows-mobile" class="mobile-card-list" style="margin-bottom:10px;"></div>
+
+        <div style="font-weight:600;font-size:12.5px;margin-bottom:4px;">业务标志覆盖清单</div>
+        <div id="pv-business-coverage-list" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;"></div>
+      </div>
+
+      <div class="modal-actions" style="margin-top:12px;">
+        <button type="button" class="button button-secondary" id="btn-cancel-parser-verify">取消</button>
+        <button type="button" class="button button-primary" id="btn-save-parser-config" disabled>保存并启用</button>
+      </div>
+    </dialog>
 
     <!-- 弹窗 0：底层资金账号流水与账户明细 -->
     <dialog class="modal-sheet modal-wide" id="account-ledger-dialog" aria-labelledby="acc-ledger-title">
@@ -324,14 +522,16 @@
       const tabListBtn = document.getElementById("tab-btn-inst-list");
       const tabStratBtn = document.getElementById("tab-btn-strategies");
       const tabAccBtn = document.getElementById("tab-btn-accounts");
+      const tabParsersBtn = document.getElementById("tab-btn-parsers");
 
       const paneList = document.getElementById("tab-pane-inst-list");
       const paneStrat = document.getElementById("tab-pane-strategies");
       const paneAcc = document.getElementById("accounts");
+      const paneParsers = document.getElementById("parsers");
 
       function setTab(name, updateHash = false) {
-        [tabListBtn, tabStratBtn, tabAccBtn].forEach(b => b.classList.remove("active"));
-        [paneList, paneStrat, paneAcc].forEach(p => p.hidden = true);
+        [tabListBtn, tabStratBtn, tabAccBtn, tabParsersBtn].forEach(b => b.classList.remove("active"));
+        [paneList, paneStrat, paneAcc, paneParsers].forEach(p => p.hidden = true);
 
         let nextHash = "";
         if (name === "strategies") {
@@ -342,6 +542,10 @@
           tabAccBtn.classList.add("active");
           paneAcc.hidden = false;
           nextHash = "#accounts";
+        } else if (name === "parsers") {
+          tabParsersBtn.classList.add("active");
+          paneParsers.hidden = false;
+          nextHash = "#parsers";
         } else {
           tabListBtn.classList.add("active");
           paneList.hidden = false;
@@ -354,11 +558,13 @@
       tabListBtn.addEventListener("click", () => setTab("list", true));
       tabStratBtn.addEventListener("click", () => setTab("strategies", true));
       tabAccBtn.addEventListener("click", () => setTab("accounts", true));
+      tabParsersBtn.addEventListener("click", () => setTab("parsers", true));
 
       function syncTabFromHash(event) {
         const targetHash = event?.detail?.hash ?? location.hash;
         if (targetHash === "#strategies") setTab("strategies");
         else if (targetHash === "#accounts") setTab("accounts");
+        else if (targetHash === "#parsers") setTab("parsers");
         else setTab("list");
       }
       syncTabFromHash();
@@ -865,6 +1071,251 @@
       });
 
       renderAccounts();
+
+      // 4. 我的券商格式配置管理与在线试解析验证
+      const userParsers = [
+        {
+          id: "parser-huatai-l1",
+          name: "华泰证券-纯流水",
+          level: "L1_LEDGER_ONLY",
+          levelLabel: "L1 纯流水",
+          format: "YAML",
+          active: true,
+          verifiedAt: "2026-12-10 14:20",
+          referenced: true
+        },
+        {
+          id: "parser-cmb-l2",
+          name: "招商证券-交割单",
+          level: "L2_LEDGER_WITH_BALANCE",
+          levelLabel: "L2 含余额",
+          format: "YAML",
+          active: true,
+          verifiedAt: "2026-12-11 09:15",
+          referenced: false
+        }
+      ];
+
+      const parsersTbody = document.getElementById("parsers-tbody");
+      const parsersMobList = document.getElementById("parsers-mobile-list");
+      const parsersCountEl = document.getElementById("count-parsers");
+      const parsersFeedback = document.getElementById("parsers-feedback");
+      const parsersFeedbackText = document.getElementById("parsers-feedback-text");
+
+      function showParsersFeedback(msg) {
+        if (!parsersFeedback || !parsersFeedbackText) return;
+        parsersFeedbackText.textContent = msg;
+        parsersFeedback.hidden = false;
+      }
+
+      function renderParsers() {
+        if (parsersCountEl) parsersCountEl.textContent = String(userParsers.length);
+        if (parsersTbody) {
+          parsersTbody.innerHTML = userParsers.map(p => `
+            <tr>
+              <td><strong>${p.name}</strong>${p.referenced ? ' <small style="color:var(--muted);">(已有导入引用)</small>' : ''}</td>
+              <td><span class="badge badge-strat">${p.levelLabel}</span></td>
+              <td><code>${p.format}</code></td>
+              <td><span class="badge ${p.active ? 'badge-ready' : 'badge-gray'}">${p.active ? '已启用' : '已停用'}</span></td>
+              <td>${p.verifiedAt}</td>
+              <td>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="button button-sm button-secondary" data-parser-action="download" data-parser-id="${p.id}">下载配置</button>
+                  <button type="button" class="button button-sm button-secondary" data-parser-action="update" data-parser-id="${p.id}">更新</button>
+                  <button type="button" class="button button-sm button-secondary" data-parser-action="toggle" data-parser-id="${p.id}">${p.active ? '停用' : '启用'}</button>
+                  ${p.referenced ? '' : `<button type="button" class="button button-sm button-secondary" data-parser-action="delete" data-parser-id="${p.id}">删除</button>`}
+                </div>
+              </td>
+            </tr>
+          `).join("");
+        }
+        if (parsersMobList) {
+          parsersMobList.innerHTML = userParsers.map(p => `
+            <article class="m-card">
+              <div class="m-card-head">
+                <div class="m-card-title">
+                  <span>${p.name}</span>
+                  <span class="badge badge-strat">${p.levelLabel}</span>
+                </div>
+                <span class="badge ${p.active ? 'badge-ready' : 'badge-gray'}">${p.active ? '已启用' : '已停用'}</span>
+              </div>
+              <div class="m-card-metrics">
+                <div class="m-card-metric"><small>格式</small><strong>${p.format}</strong></div>
+                <div class="m-card-metric"><small>最近验证</small><strong>${p.verifiedAt}</strong></div>
+              </div>
+              <div class="m-card-actions">
+                <button type="button" class="button button-sm button-secondary" data-parser-action="update" data-parser-id="${p.id}">更新配置</button>
+                <button type="button" class="button button-sm button-secondary" data-parser-action="toggle" data-parser-id="${p.id}">${p.active ? '停用' : '启用'}</button>
+              </div>
+            </article>
+          `).join("");
+        }
+      }
+
+      document.getElementById("parsers")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-parser-action]");
+        if (!btn) return;
+        const action = btn.dataset.parserAction;
+        const idx = userParsers.findIndex(x => x.id === btn.dataset.parserId);
+        if (idx === -1) return;
+        const item = userParsers[idx];
+        if (action === "toggle") {
+          item.active = !item.active;
+          renderParsers();
+          showParsersFeedback(`已${item.active ? "启用" : "停用"}自定义格式「${item.name}」。`);
+        } else if (action === "delete") {
+          if (item.referenced) {
+            showParsersFeedback(`「${item.name}」已被历史导入记录引用，禁止删除，请改用停用。`);
+            return;
+          }
+          userParsers.splice(idx, 1);
+          renderParsers();
+          showParsersFeedback(`已删除自定义格式「${item.name}」。`);
+        } else if (action === "download") {
+          showParsersFeedback(`已导出「${item.name}」原配置文件，可用于交由 AI 补充新业务标志。`);
+        } else if (action === "update") {
+          openParserVerifyModal(item);
+        }
+      });
+
+      // 指引包弹窗
+      const kitDialog = document.getElementById("onboarding-kit-dialog");
+      document.getElementById("btn-open-onboarding-kit")?.addEventListener("click", () => {
+        document.getElementById("onboarding-kit-feedback").hidden = true;
+        kitDialog?.showModal();
+      });
+      document.getElementById("close-onboarding-kit-btn")?.addEventListener("click", () => kitDialog?.close());
+      document.getElementById("btn-copy-onboarding-kit")?.addEventListener("click", () => {
+        const txt = document.getElementById("onboarding-kit-text")?.textContent || "";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).catch(() => {});
+        }
+        document.getElementById("onboarding-kit-feedback").hidden = false;
+      });
+
+      // 试解析验证弹窗
+      const pvDialog = document.getElementById("parser-verify-dialog");
+      const pvResults = document.getElementById("parser-verify-results");
+      const pvSaveBtn = document.getElementById("btn-save-parser-config");
+      const pvNameInput = document.getElementById("parser-name-input");
+      let editingParserItem = null;
+      let lastVerifyPassed = false;
+
+      function openParserVerifyModal(item = null) {
+        editingParserItem = item;
+        lastVerifyPassed = false;
+        pvSaveBtn.disabled = true;
+        pvResults.hidden = true;
+        document.getElementById("pv-diag-copied").hidden = true;
+        pvNameInput.value = item ? item.name : "华泰证券-纯流水";
+        document.getElementById("parser-verify-title").textContent = item ? `更新券商格式：${item.name}` : "新增券商格式 · 在线试解析与账务自检";
+        pvDialog?.showModal();
+      }
+
+      function renderVerifyOutcome(passed) {
+        lastVerifyPassed = passed;
+        pvResults.hidden = false;
+        pvSaveBtn.disabled = !passed;
+        document.getElementById("pv-diag-copied").hidden = true;
+
+        const schemaEl = document.getElementById("pv-schema-status");
+        const accEl = document.getElementById("pv-accounting-status");
+        const bizEl = document.getElementById("pv-business-status");
+        const errBox = document.getElementById("pv-error-diag-box");
+        const errMsg = document.getElementById("pv-error-diag-msg");
+
+        if (passed) {
+          schemaEl.textContent = "PASSED";
+          schemaEl.style.color = "var(--green)";
+          accEl.textContent = "PASSED（余额链条 0 误差）";
+          accEl.style.color = "var(--green)";
+          bizEl.textContent = "4 类已映射 / 0 未知";
+          errBox.hidden = true;
+        } else {
+          schemaEl.textContent = "PASSED";
+          schemaEl.style.color = "var(--green)";
+          accEl.textContent = "FAILED（第 2 行余额链条不守恒）";
+          accEl.style.color = "var(--red)";
+          bizEl.textContent = "3 类已映射 / 1 未知 (红利税补扣)";
+          errBox.hidden = false;
+          errMsg.textContent = "检测到流水可能为倒序（2026-11-28 排在 2026-11-27 之前）或收付金额符号反转，且存在未映射业务标志「红利税补扣」。";
+        }
+
+        const sampleRows = [
+          { date: "2026-11-27", code: "600519", raw: "证券买入", type: "SHARE_CHANGE", qty: "+100", cash: "-152,045.60", fee: "45.60", bal: "147,954.40" },
+          { date: "2026-11-28", code: "000858", raw: "证券卖出", type: "SHARE_CHANGE", qty: "-200", cash: "+29,067.90", fee: "32.10", bal: "177,022.30" },
+          { date: "2026-11-28", code: "—", raw: passed ? "股息入账" : "红利税补扣", type: passed ? "NON_SHARE_EVENT" : "UNKNOWN_SHARE_EVENT", qty: "0", cash: passed ? "+320.00" : "-64.00", fee: "0.00", bal: passed ? "177,342.30" : "176,958.30" }
+        ];
+
+        document.getElementById("pv-sample-rows-tbody").innerHTML = sampleRows.map(r => `
+          <tr>
+            <td>${r.date}</td>
+            <td><code>${r.code}</code></td>
+            <td>${r.raw}</td>
+            <td><span class="badge ${r.type === 'UNKNOWN_SHARE_EVENT' ? 'badge-sell' : 'badge-ready'}">${r.type}</span></td>
+            <td>${r.qty}</td>
+            <td>${r.cash}</td>
+            <td>${r.fee}</td>
+            <td>${r.bal}</td>
+          </tr>
+        `).join("");
+
+        document.getElementById("pv-sample-rows-mobile").innerHTML = sampleRows.map(r => `
+          <article class="m-card">
+            <div class="m-card-head">
+              <div class="m-card-title"><span>${r.raw}</span><code>${r.code}</code></div>
+              <span class="badge ${r.type === 'UNKNOWN_SHARE_EVENT' ? 'badge-sell' : 'badge-ready'}">${r.type}</span>
+            </div>
+            <div class="m-card-metrics">
+              <div class="m-card-metric"><small>日期 / 股数</small><strong>${r.date} / ${r.qty}</strong></div>
+              <div class="m-card-metric"><small>资金变动 / 余额</small><strong>${r.cash} / ${r.bal}</strong></div>
+            </div>
+          </article>
+        `).join("");
+
+        document.getElementById("pv-business-coverage-list").innerHTML = passed
+          ? `<span class="badge badge-ready">证券买入 → SHARE_CHANGE (+)</span><span class="badge badge-ready">证券卖出 → SHARE_CHANGE (-)</span><span class="badge badge-ready">股息入账 → NON_SHARE_EVENT</span>`
+          : `<span class="badge badge-ready">证券买入 → SHARE_CHANGE (+)</span><span class="badge badge-ready">证券卖出 → SHARE_CHANGE (-)</span><span class="badge badge-sell">红利税补扣 → UNKNOWN_SHARE_EVENT</span>`;
+      }
+
+      document.getElementById("btn-open-new-parser")?.addEventListener("click", () => openParserVerifyModal(null));
+      document.getElementById("close-parser-verify-btn")?.addEventListener("click", () => pvDialog?.close());
+      document.getElementById("btn-cancel-parser-verify")?.addEventListener("click", () => pvDialog?.close());
+      document.getElementById("btn-run-parser-verify")?.addEventListener("click", () => renderVerifyOutcome(true));
+      document.getElementById("btn-demo-verify-pass")?.addEventListener("click", () => renderVerifyOutcome(true));
+      document.getElementById("btn-demo-verify-fail")?.addEventListener("click", () => renderVerifyOutcome(false));
+      document.getElementById("btn-copy-pv-diag")?.addEventListener("click", () => {
+        const txt = document.getElementById("pv-error-diag-msg")?.textContent || "";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).catch(() => {});
+        }
+        document.getElementById("pv-diag-copied").hidden = false;
+      });
+      pvSaveBtn?.addEventListener("click", () => {
+        if (!lastVerifyPassed) return;
+        const name = pvNameInput.value.trim() || "自定义券商格式";
+        if (editingParserItem) {
+          editingParserItem.name = name;
+          editingParserItem.verifiedAt = "刚刚（已重新验证）";
+          showParsersFeedback(`已更新并启用「${name}」。`);
+        } else {
+          userParsers.unshift({
+            id: "parser-" + Date.now(),
+            name,
+            level: "L2_LEDGER_WITH_BALANCE",
+            levelLabel: "L2 含余额",
+            format: document.getElementById("parser-format-select")?.value.toUpperCase() || "YAML",
+            active: true,
+            verifiedAt: "刚刚（试解析通过）",
+            referenced: false
+          });
+          showParsersFeedback(`已保存并启用新格式「${name}」，可在账单上传页直接选用。`);
+        }
+        renderParsers();
+        pvDialog?.close();
+      });
+
+      renderParsers();
     });
   </script>
 </body>

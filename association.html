@@ -24,6 +24,23 @@
     .assoc-cal-day.is-scanned:hover { background: #e2e8f0; }
     .assoc-cal-day.is-active { background: var(--accent); color: #fff; border-color: var(--accent); }
     .assoc-cal-day.is-active:hover { background: var(--accent); }
+    .intake-mode-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 10px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+    .intake-mode-tab {
+      border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+      border-radius: 7px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .intake-mode-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .prompt-code-box {
+      margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+      background: #f8fafc; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px; line-height: 1.55; white-space: pre-wrap; max-height: 180px; overflow: auto;
+    }
+    .csv-paste-area {
+      width: 100%; min-height: 104px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px;
+      resize: vertical; box-sizing: border-box; background: #fff; color: var(--ink);
+    }
+    .parser-mode-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; font-size: 12px; }
   </style>
 </head>
 <body>
@@ -67,11 +84,12 @@
       <div class="card-panel-header">
         <div>
           <h2 id="upload-heading">1. 交割单同步与对账</h2>
-          <p>上传最新券商交割单（.csv / .xls / .xlsx），系统自动识别流水并核对账户资金。</p>
+          <p>支持直接上传内置/自定义券商交割单原件，或复制提示词用任意 AI 转换为标准 CSV 后粘贴/上传。</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="button button-sm button-secondary button-demo" id="demo-preview-statement-btn">演示：加载示例交割单</button>
           <button type="button" class="button button-sm button-secondary button-demo" id="toggle-blocked-demo-btn">模拟测试：差额核对异常态</button>
+          <button type="button" class="button button-sm button-secondary button-demo" id="demo-unknown-event-btn">模拟测试：未识别业务标志</button>
         </div>
       </div>
 
@@ -88,18 +106,76 @@
       <div id="cash-diff-normal-box" class="callout">
         <span class="callout-icon">i</span>
         <div>
-          <strong>账单对账正常</strong> · 流水覆盖至 2026-11-27
+          <strong>账单对账正常</strong> · 流水覆盖至 2026-11-27（纯流水账单支持自动重叠去重）
         </div>
       </div>
 
-      <form id="upload-statement-form" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px;">
-        <label for="statement-file-input" class="button button-secondary" style="margin:0;">
-          <span>选择交割单文件 (支持多选)</span>
-          <input type="file" id="statement-file-input" accept=".csv,.xls,.xlsx" multiple style="display:none;">
-        </label>
-        <span id="file-chosen-text" style="font-size:11px;color:var(--muted);">未选择新文件</span>
-        <button type="submit" class="button button-primary" id="submit-upload-btn" disabled>解析并预览</button>
-      </form>
+      <!-- 导入通道切换 -->
+      <div class="intake-mode-tabs" role="tablist" aria-label="交割单导入方式">
+        <button type="button" class="intake-mode-tab active" id="intake-tab-original" role="tab" aria-selected="true" aria-controls="intake-pane-original">通道 1：上传券商原件（内置 / 自定义格式）</button>
+        <button type="button" class="intake-mode-tab" id="intake-tab-aicsv" role="tab" aria-selected="false" aria-controls="intake-pane-aicsv">通道 2：AI 转换为标准 CSV（粘贴 / 上传）</button>
+      </div>
+
+      <!-- 通道 1：上传券商交割单原件 -->
+      <div id="intake-pane-original" role="tabpanel" aria-labelledby="intake-tab-original">
+        <form id="upload-statement-form" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;">
+          <label for="statement-parser-select" style="font-size:12px;font-weight:600;color:var(--muted);margin:0;">解析格式</label>
+          <select id="statement-parser-select" style="height:34px;padding:0 10px;border:1px solid var(--line);border-radius:7px;font-size:12px;background:#fff;color:var(--ink);">
+            <option value="auto">自动识别（内置 + 我的已启用配置）</option>
+            <option value="builtin:guojin">国金证券 · 综合对账单（内置 L3）</option>
+            <option value="custom:huatai-l1">华泰证券-纯流水（我的自定义 · L1 纯流水）</option>
+            <option value="custom:cmb-l2">招商证券-交割单（我的自定义 · L2 含余额）</option>
+          </select>
+          <a class="button button-sm button-secondary" href="instances.html#parsers" id="manage-parsers-link">管理/新增自定义格式 ↗</a>
+          <label for="statement-file-input" class="button button-secondary" style="margin:0;">
+            <span>选择交割单文件 (支持多选)</span>
+            <input type="file" id="statement-file-input" accept=".csv,.xls,.xlsx,.tsv,.txt" multiple style="display:none;">
+          </label>
+          <span id="file-chosen-text" style="font-size:11px;color:var(--muted);">未选择新文件</span>
+          <button type="submit" class="button button-primary" id="submit-upload-btn" disabled>解析并预览</button>
+        </form>
+      </div>
+
+      <!-- 通道 2：AI 转换为标准 CSV（粘贴或上传） -->
+      <div id="intake-pane-aicsv" role="tabpanel" aria-labelledby="intake-tab-aicsv" hidden>
+        <div class="callout" style="margin-bottom:10px;">
+          <span class="callout-icon">AI</span>
+          <div style="width:100%;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <strong>不限券商 · 复制提示词让任意 AI 转换为标准 CSV（支持纯流水，不依赖期初期末金额）</strong>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="button button-sm button-primary" id="copy-neutral-csv-prompt-btn">一键复制 AI 转换提示词</button>
+                <button type="button" class="button button-sm button-secondary" id="toggle-neutral-csv-prompt-btn" aria-expanded="false">展开查看提示词</button>
+              </div>
+            </div>
+            <div id="copy-prompt-feedback" style="font-size:11.5px;color:var(--green);margin-top:4px;" hidden>✓ 已复制自包含 AI 转换提示词，请连同脱敏后的交割单一起发送给你的 AI。</div>
+            <pre id="neutral-csv-prompt-preview" class="prompt-code-box" hidden>请将我提供的券商交割单/对账单转换为 BrokerAccount 中性 CSV v1 格式（UTF-8）。
+1. 首行必须严格使用以下 16 个英文列名：
+row_type,trade_date,currency,broker_account,shareholder_account,security_code,security_name,event_type,quantity,price,fees,cash_change,cash_balance,market_value,declared_period_start,declared_period_end
+2. row_type 仅允许 transaction（流水）、holding（可选期末持仓）、cash（可选期末现金）；若原件为纯流水交割单，仅输出 transaction 行即可，无需伪造持仓或现金余额。
+3. 严禁猜测或用 0 填补缺失值，缺失字段一律留空；日期格式 YYYY-MM-DD；金额/价格/费用用十进制数字。
+4. 仅输出纯 CSV 文本，不要包含 Markdown 代码围栏或额外解释。</pre>
+          </div>
+        </div>
+
+        <form id="paste-csv-form">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <label for="ai-csv-textarea" style="font-size:12px;font-weight:600;margin:0;">粘贴 AI 生成的标准 CSV 文本（或上传 .csv 文件）</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="button button-sm button-secondary button-demo" id="demo-fill-csv-btn">演示：填入示例纯流水 CSV</button>
+              <label for="ai-csv-file-input" class="button button-sm button-secondary" style="margin:0;">
+                <span>上传标准 .csv</span>
+                <input type="file" id="ai-csv-file-input" accept=".csv,.txt" style="display:none;">
+              </label>
+            </div>
+          </div>
+          <textarea id="ai-csv-textarea" class="csv-paste-area" placeholder="row_type,trade_date,currency,broker_account,shareholder_account,security_code,security_name,event_type,quantity,price,fees,cash_change,cash_balance,market_value,declared_period_start,declared_period_end&#10;transaction,2026-11-28,CNY,HT-8891,A880123456,600519,贵州茅台,证券买入,100,1520.00,45.60,-152045.60,,,2026-11-28,2026-11-28"></textarea>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;">
+            <span id="ai-csv-status-text" style="font-size:11.5px;color:var(--muted);">支持纯流水（自动按事件去重重叠区间）</span>
+            <button type="submit" class="button button-primary" id="submit-ai-csv-btn" disabled>解析粘贴内容并预览</button>
+          </div>
+        </form>
+      </div>
     </section>
 
     <!-- 交割单解析结果预览与确认写入弹窗 -->
@@ -110,6 +186,11 @@
           <p id="preview-file-subtitle">文件：20261128_国金证券交割单.xlsx · 识别券商：国金证券</p>
         </div>
         <button type="button" class="modal-close-btn" id="close-preview-dialog-btn" aria-label="关闭预览">✕</button>
+      </div>
+
+      <div class="parser-mode-bar" id="preview-parser-meta-bar">
+        <span class="badge badge-strat" id="preview-parser-source-badge">解析器：内置 · 国金综合对账单 (L3)</span>
+        <span class="badge badge-ready" id="preview-replay-mode-badge">推进模式：综合对账 (RECONCILED)</span>
       </div>
 
       <div class="preview-summary-grid">
@@ -146,6 +227,20 @@
         <div>
           <strong>账户资金核对异常（检测到 ¥1,250.00 现金缺口）</strong>
           <div>交割单期初现金与系统账本存在非预期差额，写入已阻断。请补充上传中间日期交割单消除缺口后再写入。</div>
+        </div>
+      </div>
+
+      <!-- 未识别业务标志 Fail-safe 阻断告警 -->
+      <div id="preview-unknown-event-alert" class="callout callout-danger" hidden style="margin-bottom:12px;">
+        <span class="callout-icon">!</span>
+        <div style="width:100%;">
+          <strong>检测到未识别的业务标志（Fail-safe 已阻断写入）</strong>
+          <div style="margin-top:3px;">当前配置未覆盖以下原始业务文案，系统禁止静默忽略或按 0 股处理：<code>国债逆回购到期</code>（第 18 行，发生额 +¥50,004.12）。</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center;">
+            <button type="button" class="button button-sm button-primary" id="copy-unknown-diag-btn">一键复制诊断片段给 AI</button>
+            <a class="button button-sm button-secondary" href="instances.html#parsers">去更新对应解析配置 ↗</a>
+            <span id="copy-unknown-diag-feedback" style="font-size:11.5px;color:var(--green);" hidden>✓ 已复制诊断片段，请连同原配置发给 AI 补充白名单映射。</span>
+          </div>
         </div>
       </div>
 
@@ -339,11 +434,108 @@
       const fileInput = document.getElementById("statement-file-input");
       const fileText = document.getElementById("file-chosen-text");
       const submitUploadBtn = document.getElementById("submit-upload-btn");
+      const parserSelect = document.getElementById("statement-parser-select");
       const demoPreviewBtn = document.getElementById("demo-preview-statement-btn");
+      const demoUnknownEventBtn = document.getElementById("demo-unknown-event-btn");
       const previewDialog = document.getElementById("statement-preview-dialog");
       const confirmWriteBtn = document.getElementById("confirm-write-statement-btn");
       const cancelPreviewBtn = document.getElementById("cancel-preview-statement-btn");
       const closePreviewBtn = document.getElementById("close-preview-dialog-btn");
+
+      // 导入通道切换（通道 1 原件上传 vs 通道 2 AI 转换标准 CSV）
+      const intakeTabOriginal = document.getElementById("intake-tab-original");
+      const intakeTabAiCsv = document.getElementById("intake-tab-aicsv");
+      const intakePaneOriginal = document.getElementById("intake-pane-original");
+      const intakePaneAiCsv = document.getElementById("intake-pane-aicsv");
+
+      function switchIntakeMode(mode) {
+        const isCsv = mode === "aicsv";
+        intakeTabOriginal.classList.toggle("active", !isCsv);
+        intakeTabOriginal.setAttribute("aria-selected", String(!isCsv));
+        intakePaneOriginal.hidden = isCsv;
+        intakeTabAiCsv.classList.toggle("active", isCsv);
+        intakeTabAiCsv.setAttribute("aria-selected", String(isCsv));
+        intakePaneAiCsv.hidden = !isCsv;
+      }
+      intakeTabOriginal?.addEventListener("click", () => switchIntakeMode("original"));
+      intakeTabAiCsv?.addEventListener("click", () => switchIntakeMode("aicsv"));
+
+      // 通道 2：提示词复制/展开与粘贴 CSV 预览
+      const copyPromptBtn = document.getElementById("copy-neutral-csv-prompt-btn");
+      const togglePromptBtn = document.getElementById("toggle-neutral-csv-prompt-btn");
+      const promptPreviewBox = document.getElementById("neutral-csv-prompt-preview");
+      const copyPromptFeedback = document.getElementById("copy-prompt-feedback");
+      const csvTextarea = document.getElementById("ai-csv-textarea");
+      const csvFileInput = document.getElementById("ai-csv-file-input");
+      const csvStatusText = document.getElementById("ai-csv-status-text");
+      const submitAiCsvBtn = document.getElementById("submit-ai-csv-btn");
+      const demoFillCsvBtn = document.getElementById("demo-fill-csv-btn");
+
+      togglePromptBtn?.addEventListener("click", () => {
+        const willShow = promptPreviewBox.hidden;
+        promptPreviewBox.hidden = !willShow;
+        togglePromptBtn.setAttribute("aria-expanded", String(willShow));
+        togglePromptBtn.textContent = willShow ? "收起提示词" : "展开查看提示词";
+      });
+
+      copyPromptBtn?.addEventListener("click", () => {
+        const text = promptPreviewBox?.textContent || "";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        }
+        copyPromptFeedback.hidden = false;
+      });
+
+      function syncCsvSubmitState() {
+        const hasText = !!(csvTextarea && csvTextarea.value.trim().length > 0);
+        if (submitAiCsvBtn) submitAiCsvBtn.disabled = !hasText;
+      }
+      csvTextarea?.addEventListener("input", syncCsvSubmitState);
+
+      demoFillCsvBtn?.addEventListener("click", () => {
+        csvTextarea.value = [
+          "row_type,trade_date,currency,broker_account,shareholder_account,security_code,security_name,event_type,quantity,price,fees,cash_change,cash_balance,market_value,declared_period_start,declared_period_end",
+          "transaction,2026-11-28,CNY,HT-8891,A880123456,600519,贵州茅台,证券买入,100,1520.00,45.60,-152045.60,,,2026-11-27,2026-11-28",
+          "transaction,2026-11-28,CNY,HT-8891,A880123456,000858,五粮液,证券卖出,-200,145.50,32.10,29067.90,,,2026-11-27,2026-11-28"
+        ].join("\n");
+        csvStatusText.textContent = "已载入示例纯流水 CSV（2 笔新增，含重叠区间自动去重）";
+        syncCsvSubmitState();
+      });
+
+      csvFileInput?.addEventListener("change", () => {
+        const f = csvFileInput.files && csvFileInput.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          csvTextarea.value = String(reader.result || "");
+          csvStatusText.textContent = `已加载文件：${f.name}`;
+          syncCsvSubmitState();
+        };
+        reader.readAsText(f);
+      });
+
+      document.getElementById("paste-csv-form")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        openStatementPreview({
+          ...window.DashuApp.SAMPLE_PARSED_STATEMENT,
+          fileName: "pasted_statement.csv",
+          broker: "标准中性 CSV (AI 转换)",
+          accountExternalId: "HT-8891",
+          parserSourceLabel: "解析器：标准中性 CSV v1（通道 2 粘贴导入）",
+          replayModeLabel: "推进模式：纯流水推导 (REPLAYED_FROM_LEDGER_ONLY)",
+          expectedCashAfter: "现金观察未知（纯流水重放推导）",
+          cashDiffEstimate: "纯流水无异常（重叠 1 笔已去重）"
+        });
+      });
+
+      document.getElementById("copy-unknown-diag-btn")?.addEventListener("click", () => {
+        const diag = "PARSER_UNKNOWN_BUSINESS: raw_business='国债逆回购到期', row=18, cash_change=+50004.12, share_change=null -> 请在 declarative-parser.v1 的 business_mapping 白名单中补充该业务类型映射。";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(diag).catch(() => {});
+        }
+        const fb = document.getElementById("copy-unknown-diag-feedback");
+        if (fb) fb.hidden = false;
+      });
 
       let currentParsedData = null;
 
@@ -360,14 +552,20 @@
       function openStatementPreview(data) {
         currentParsedData = data || window.DashuApp.SAMPLE_PARSED_STATEMENT;
         const isBlocked = !!state.demoBlockedMode;
+        const hasUnknownBusiness = !!currentParsedData.hasUnknownBusiness;
 
         document.getElementById("preview-file-subtitle").textContent = `文件：${currentParsedData.fileName} · 识别券商：${currentParsedData.broker} (${currentParsedData.accountExternalId || 'GK-2048'})`;
+        document.getElementById("preview-parser-source-badge").textContent = currentParsedData.parserSourceLabel || "解析器：内置 · 国金综合对账单 (L3)";
+        document.getElementById("preview-replay-mode-badge").textContent = currentParsedData.replayModeLabel || "推进模式：综合对账 (RECONCILED)";
         document.getElementById("preview-summary-range").textContent = currentParsedData.dateRange;
         document.getElementById("preview-summary-rows").textContent = `共 ${currentParsedData.totalRows} 笔 (新增 ${currentParsedData.newRowsCount} / 重复跳过 ${currentParsedData.dupRowsCount})`;
         document.getElementById("preview-summary-cash").textContent = currentParsedData.expectedCashAfter;
 
         const diffEl = document.getElementById("preview-summary-diff");
         const blockedAlert = document.getElementById("preview-blocked-alert");
+        const unknownAlert = document.getElementById("preview-unknown-event-alert");
+        const unknownFb = document.getElementById("copy-unknown-diag-feedback");
+        if (unknownFb) unknownFb.hidden = true;
         const claimNotice = document.getElementById("preview-claim-notice");
         const claimTarget = document.getElementById("preview-claim-target");
         const linkedAcc = state.accounts.find(a => a.id === currentInstance.accountId);
@@ -379,7 +577,15 @@
           }
         }
 
-        if (isBlocked) {
+        if (unknownAlert) unknownAlert.hidden = !hasUnknownBusiness;
+
+        if (hasUnknownBusiness) {
+          diffEl.textContent = "已阻断 (存在未识别业务标志)";
+          diffEl.style.color = "var(--red)";
+          blockedAlert.hidden = true;
+          confirmWriteBtn.disabled = true;
+          confirmWriteBtn.title = "存在 UNKNOWN_SHARE_EVENT，请先更新解析配置";
+        } else if (isBlocked) {
           diffEl.textContent = "异常 (缺口 ¥1,250.00)";
           diffEl.style.color = "var(--red)";
           blockedAlert.hidden = false;
@@ -433,13 +639,29 @@
         openStatementPreview(window.DashuApp.SAMPLE_PARSED_STATEMENT);
       });
 
+      demoUnknownEventBtn?.addEventListener("click", () => {
+        openStatementPreview({
+          ...window.DashuApp.SAMPLE_PARSED_STATEMENT,
+          fileName: "20261128_华泰交割单.xls",
+          broker: "华泰证券（我的自定义配置）",
+          accountExternalId: "HT-8891",
+          parserSourceLabel: "解析器：我的自定义 · 华泰证券-纯流水 (L1)",
+          replayModeLabel: "推进模式：纯流水推导（已阻断）",
+          hasUnknownBusiness: true
+        });
+      });
+
       document.getElementById("upload-statement-form").addEventListener("submit", (e) => {
         e.preventDefault();
         const files = Array.from(fileInput.files);
         const fileName = files.length > 0 ? files.map(f => f.name).join(", ") : "20261128_国金证券交割单.xlsx";
+        const selectedVal = parserSelect ? parserSelect.value : "auto";
+        const isCustomL1 = selectedVal === "custom:huatai-l1";
         openStatementPreview({
           ...window.DashuApp.SAMPLE_PARSED_STATEMENT,
-          fileName
+          fileName,
+          parserSourceLabel: isCustomL1 ? "解析器：我的自定义 · 华泰证券-纯流水 (L1)" : "解析器：内置 · 国金综合对账单 (L3)",
+          replayModeLabel: isCustomL1 ? "推进模式：纯流水推导 (REPLAYED_FROM_LEDGER_ONLY)" : "推进模式：综合对账 (RECONCILED)"
         });
       });
 

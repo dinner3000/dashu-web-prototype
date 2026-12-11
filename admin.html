@@ -92,12 +92,13 @@
       </div>
     </div>
 
-    <!-- 管理员四大页签 -->
+    <!-- 管理员五大页签 -->
     <div class="view-tabs" role="tablist">
       <button type="button" class="active" id="tab-btn-schedule" role="tab" aria-selected="true" aria-controls="tab-pane-schedule">数据更新与计划调度</button>
       <button type="button" id="tab-btn-tasks" role="tab" aria-selected="false" aria-controls="tab-pane-tasks">任务队列与执行记录 (<span id="admin-tasks-count">3</span>)</button>
       <button type="button" id="tab-btn-users" role="tab" aria-selected="false" aria-controls="tab-pane-users">用户管理 (<span id="admin-users-count">3</span>)</button>
       <button type="button" id="tab-btn-email" role="tab" aria-selected="false" aria-controls="tab-pane-email">邮件与通知</button>
+      <button type="button" id="tab-btn-parsers" role="tab" aria-selected="false" aria-controls="tab-pane-parsers">解析器只读排查 (<span id="admin-parsers-count">2</span>)</button>
     </div>
 
     <!-- 页签 1：数据更新与计划调度 -->
@@ -507,6 +508,60 @@
       </section>
     </section>
 
+    <!-- 页签 5：用户自定义解析器只读排查 -->
+    <section id="tab-pane-parsers" role="tabpanel" aria-labelledby="tab-btn-parsers" hidden>
+      <section class="card-panel" aria-labelledby="admin-parsers-heading">
+        <div class="card-panel-header">
+          <div>
+            <h2 id="admin-parsers-heading">用户自定义解析配置（只读排查）</h2>
+            <p>支持只读查看各用户保存的声明式配置原文与最近一次试解析诊断报告，不含用户原始交割单文件。本地可使用 <code>broker-account verify-parser</code> 100% 同引擎复现。</p>
+          </div>
+        </div>
+
+        <div class="table-wrap desktop-only-table">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">所属用户</th>
+                <th scope="col">配置名称</th>
+                <th scope="col">能力等级</th>
+                <th scope="col">状态</th>
+                <th scope="col">最近验证结论</th>
+                <th scope="col">操作</th>
+              </tr>
+            </thead>
+            <tbody id="admin-parsers-tbody"></tbody>
+          </table>
+        </div>
+        <div id="admin-parsers-mobile" class="mobile-card-list"></div>
+      </section>
+    </section>
+
+    <!-- 弹窗：管理员只读查看用户解析配置与诊断 -->
+    <dialog class="modal-sheet modal-wide" id="admin-parser-detail-dialog" aria-labelledby="admin-parser-detail-title">
+      <div class="modal-header-row">
+        <div>
+          <h2 id="admin-parser-detail-title">解析配置只读详情</h2>
+          <p id="admin-parser-detail-meta">用户：user1@test.com · 能力等级：L1_LEDGER_ONLY</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="close-admin-parser-detail-btn" aria-label="关闭详情">✕</button>
+      </div>
+      <div class="callout" style="margin-bottom:10px;">
+        <span class="callout-icon">i</span>
+        <div>
+          <strong>本地同引擎复现命令：</strong>
+          <code id="admin-parser-cli-cmd">broker-account verify-parser --config user_parser.yaml --sample user_sample.csv</code>
+        </div>
+      </div>
+      <div style="font-weight:600;font-size:12.5px;margin-bottom:4px;">声明式配置原文（只读）</div>
+      <pre id="admin-parser-raw-config" class="task-output-terminal" style="min-height:140px;max-height:220px;margin-bottom:10px;"></pre>
+      <div style="font-weight:600;font-size:12.5px;margin-bottom:4px;">最近一次试解析诊断摘要（JSON）</div>
+      <pre id="admin-parser-diag-json" class="task-output-terminal" style="min-height:110px;max-height:180px;"></pre>
+      <div class="modal-actions" style="margin-top:12px;">
+        <button type="button" class="button button-secondary" id="btn-close-admin-parser-detail">关闭</button>
+      </div>
+    </dialog>
+
     <!-- 弹窗：新建 / 编辑计划任务 -->
     <dialog class="modal-sheet" id="job-editor-dialog" aria-labelledby="job-editor-title">
       <div class="modal-header-row">
@@ -630,7 +685,8 @@
         schedule: { btn: document.getElementById("tab-btn-schedule"), pane: document.getElementById("tab-pane-schedule") },
         tasks: { btn: document.getElementById("tab-btn-tasks"), pane: document.getElementById("tab-pane-tasks") },
         users: { btn: document.getElementById("tab-btn-users"), pane: document.getElementById("tab-pane-users") },
-        email: { btn: document.getElementById("tab-btn-email"), pane: document.getElementById("tab-pane-email") }
+        email: { btn: document.getElementById("tab-btn-email"), pane: document.getElementById("tab-pane-email") },
+        parsers: { btn: document.getElementById("tab-btn-parsers"), pane: document.getElementById("tab-pane-parsers") }
       };
 
       function switchTab(key) {
@@ -1581,6 +1637,84 @@
           previewBody.textContent = item.body + "\n\n---\n发送环境：" + envLabel;
         });
       });
+
+      // 页签 5：用户自定义解析器只读排查
+      const adminParsers = [
+        {
+          id: "ap-1",
+          owner: "user1@test.com",
+          name: "华泰证券-纯流水",
+          level: "L1_LEDGER_ONLY",
+          active: true,
+          verifyStatus: "PASSED",
+          verifySummary: "2026-12-10 14:20 · 3 类已映射 / 0 未知",
+          rawConfig: "schema: broker-account.declarative-parser.v1\nmeta:\n  parser_id: custom.huatai_l1.v1\n  display_name: \"华泰证券-纯流水\"\n  capability_level: L1_LEDGER_ONLY\nfile_format:\n  container: csv\n  encodings: [\"gb18030\", \"utf-8-sig\"]",
+          diagJson: "{\n  \"schema_check\": \"PASSED\",\n  \"determinism_check\": \"PASSED\",\n  \"accounting_check\": \"SKIPPED_L1\",\n  \"unknown_business_count\": 0\n}"
+        },
+        {
+          id: "ap-2",
+          owner: "trader@example.com",
+          name: "招商证券-交割单",
+          level: "L2_LEDGER_WITH_BALANCE",
+          active: false,
+          verifyStatus: "FAILED",
+          verifySummary: "2026-12-11 09:15 · 第 2 行余额链条不守恒",
+          rawConfig: "schema: broker-account.declarative-parser.v1\nmeta:\n  parser_id: custom.cmb_l2.v1\n  display_name: \"招商证券-交割单\"\n  capability_level: L2_LEDGER_WITH_BALANCE",
+          diagJson: "{\n  \"schema_check\": \"PASSED\",\n  \"accounting_check\": \"FAILED\",\n  \"diagnostic\": \"row 2 cash_balance mismatch: expected 177022.30, got 147954.40\",\n  \"unknown_business\": [\"红利税补扣\"]\n}"
+        }
+      ];
+
+      const adminParsersTbody = document.getElementById("admin-parsers-tbody");
+      const adminParsersMob = document.getElementById("admin-parsers-mobile");
+      const adminParsersCount = document.getElementById("admin-parsers-count");
+      if (adminParsersCount) adminParsersCount.textContent = String(adminParsers.length);
+
+      if (adminParsersTbody) {
+        adminParsersTbody.innerHTML = adminParsers.map(p => `
+          <tr>
+            <td><strong>${p.owner}</strong></td>
+            <td>${p.name}</td>
+            <td><span class="badge badge-strat">${p.level}</span></td>
+            <td><span class="badge ${p.active ? 'badge-ready' : 'badge-gray'}">${p.active ? '已启用' : '已停用'}</span></td>
+            <td><span class="badge ${p.verifyStatus === 'PASSED' ? 'badge-ready' : 'badge-sell'}">${p.verifySummary}</span></td>
+            <td><button type="button" class="button button-sm button-secondary" data-admin-parser-id="${p.id}">只读查看</button></td>
+          </tr>
+        `).join("");
+      }
+
+      if (adminParsersMob) {
+        adminParsersMob.innerHTML = adminParsers.map(p => `
+          <article class="m-card">
+            <div class="m-card-head">
+              <div class="m-card-title"><span>${p.name}</span><span class="badge badge-strat">${p.level}</span></div>
+              <span class="badge ${p.verifyStatus === 'PASSED' ? 'badge-ready' : 'badge-sell'}">${p.verifyStatus}</span>
+            </div>
+            <div class="m-card-metrics">
+              <div class="m-card-metric"><small>所属用户</small><strong>${p.owner}</strong></div>
+              <div class="m-card-metric"><small>结论</small><strong>${p.verifySummary}</strong></div>
+            </div>
+            <div class="m-card-actions">
+              <button type="button" class="button button-sm button-secondary" data-admin-parser-id="${p.id}">只读查看配置与诊断</button>
+            </div>
+          </article>
+        `).join("");
+      }
+
+      const apDialog = document.getElementById("admin-parser-detail-dialog");
+      document.getElementById("tab-pane-parsers")?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-admin-parser-id]");
+        if (!btn) return;
+        const item = adminParsers.find(x => x.id === btn.dataset.adminParserId);
+        if (!item) return;
+        document.getElementById("admin-parser-detail-title").textContent = `解析配置只读详情 · ${item.name}`;
+        document.getElementById("admin-parser-detail-meta").textContent = `用户：${item.owner} · 能力等级：${item.level} · 状态：${item.active ? "已启用" : "已停用"}`;
+        document.getElementById("admin-parser-cli-cmd").textContent = `broker-account verify-parser --config ${item.id}.yaml --sample <用户脱敏样本>`;
+        document.getElementById("admin-parser-raw-config").textContent = item.rawConfig;
+        document.getElementById("admin-parser-diag-json").textContent = item.diagJson;
+        apDialog?.showModal();
+      });
+      document.getElementById("close-admin-parser-detail-btn")?.addEventListener("click", () => apDialog?.close());
+      document.getElementById("btn-close-admin-parser-detail")?.addEventListener("click", () => apDialog?.close());
     });
   </script>
 </body>
