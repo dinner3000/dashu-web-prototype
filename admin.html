@@ -204,7 +204,16 @@
       <div class="card-panel-header">
         <div>
           <h2>全站任务队列与执行记录</h2>
-          <p>实时展示全站数据更新、批量扫描与单实例即时扫描任务状态。</p>
+          <p>实时展示全站数据更新、批量扫描与单实例即时扫描任务状态，每页 10 条。</p>
+        </div>
+      </div>
+      <div id="admin-tasks-kind-filters" class="admin-filter-chips" role="group" aria-label="按任务类别筛选"></div>
+      <div class="history-toolbar">
+        <span class="section-note" id="admin-tasks-count-text">共 0 条</span>
+        <div class="form-actions" style="gap:8px;">
+          <button type="button" class="button button-sm button-secondary" id="admin-tasks-prev" disabled>上一页</button>
+          <span class="section-note" id="admin-tasks-page">第 1/1 页</span>
+          <button type="button" class="button button-sm button-secondary" id="admin-tasks-next" disabled>下一页</button>
         </div>
       </div>
       <div class="table-wrap desktop-only-table">
@@ -469,12 +478,12 @@
         <div class="card-panel-header">
           <div>
             <h2 id="admin-email-history-heading">邮件发送记录</h2>
-            <p>记录发送类型、收件人、状态与失败原因；不保存邮件正文或重置令牌。默认展示最近 7 天，每页 10 条。</p>
+            <p>仅保留最近 7 天发送元数据，不保存正文或令牌。</p>
           </div>
-          <span class="badge badge-gray">仅元数据</span>
         </div>
+        <div id="admin-email-kind-filters" class="admin-filter-chips" role="group" aria-label="按邮件类别筛选"></div>
         <div class="history-toolbar">
-          <span class="section-note" id="admin-email-history-count">最近 7 天 · 共 0 条</span>
+          <span class="section-note" id="admin-email-history-count">共 0 条 · 每页 10 条</span>
           <div class="form-actions" style="gap:8px;">
             <button type="button" class="button button-sm button-secondary" id="admin-email-history-prev" disabled>上一页</button>
             <span class="section-note" id="admin-email-history-page">第 1/1 页</span>
@@ -1065,8 +1074,43 @@
         (latest.adminTaskHistory || []).forEach(item => rows.push(item));
         document.getElementById("admin-tasks-count").textContent = String(rows.length);
 
+        const taskKinds = {};
+        rows.forEach(r => { taskKinds[r.kind] = (taskKinds[r.kind] || 0) + 1; });
+        const taskFilterEl = document.getElementById("admin-tasks-kind-filters");
+        if (!window._adminTasksKind) window._adminTasksKind = "ALL";
+        if (!window._adminTasksPage) window._adminTasksPage = 1;
+        if (window._adminTasksKind !== "ALL" && !taskKinds[window._adminTasksKind]) window._adminTasksKind = "ALL";
+        if (taskFilterEl) {
+          const chips = [{ kind: "ALL", label: "全部", count: rows.length }].concat(
+            Object.entries(taskKinds).map(([k, c]) => ({ kind: k, label: k, count: c }))
+          );
+          taskFilterEl.innerHTML = chips.map(ch =>
+            `<button type="button" class="filter-chip ${window._adminTasksKind === ch.kind ? 'is-active' : ''}" data-task-kind="${ch.kind}">${ch.label} (${ch.count})</button>`
+          ).join("");
+          taskFilterEl.querySelectorAll("[data-task-kind]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              window._adminTasksKind = btn.dataset.taskKind;
+              window._adminTasksPage = 1;
+              renderTasks();
+            });
+          });
+        }
+        const filteredRows = window._adminTasksKind === "ALL" ? rows : rows.filter(r => r.kind === window._adminTasksKind);
+        const taskTotal = filteredRows.length;
+        const taskPages = Math.max(1, Math.ceil(taskTotal / 10));
+        window._adminTasksPage = Math.min(Math.max(1, window._adminTasksPage), taskPages);
+        const pagedRows = filteredRows.slice((window._adminTasksPage - 1) * 10, window._adminTasksPage * 10);
+        const taskCountEl = document.getElementById("admin-tasks-count-text");
+        if (taskCountEl) taskCountEl.textContent = window._adminTasksKind === "ALL" ? `共 ${taskTotal} 条 · 每页 10 条` : `当前筛选 ${taskTotal} 条 / 共 ${rows.length} 条 · 每页 10 条`;
+        const taskPageEl = document.getElementById("admin-tasks-page");
+        if (taskPageEl) taskPageEl.textContent = `第 ${window._adminTasksPage}/${taskPages} 页`;
+        const taskPrev = document.getElementById("admin-tasks-prev");
+        const taskNext = document.getElementById("admin-tasks-next");
+        if (taskPrev) { taskPrev.disabled = window._adminTasksPage <= 1; taskPrev.onclick = () => { window._adminTasksPage -= 1; renderTasks(); }; }
+        if (taskNext) { taskNext.disabled = window._adminTasksPage >= taskPages; taskNext.onclick = () => { window._adminTasksPage += 1; renderTasks(); }; }
+
         const tbody = document.getElementById("admin-tasks-tbody");
-        tbody.innerHTML = rows.map(r => `
+        tbody.innerHTML = pagedRows.map(r => `
           <tr class="${taskRowClass(r.status)}">
             <td><strong>${r.kind}</strong></td>
             <td>${r.trigger}</td>
@@ -1089,7 +1133,7 @@
         `).join("");
 
         const mob = document.getElementById("admin-tasks-mobile");
-        mob.innerHTML = rows.map(r => `
+        mob.innerHTML = pagedRows.map(r => `
           <article class="m-card ${taskCardClass(r.status)}">
             <div class="m-card-head">
               <strong>${r.kind}</strong>
@@ -1383,14 +1427,45 @@
         { time: "2026-11-29 07:30", kind: "每日建议摘要", recipients: "user2@test.com", status: "成功", statusClass: "badge-ready", note: "—" }
       ];
       let emailHistoryPage = 1;
+      let emailHistoryKind = "ALL";
 
       function renderEmailHistory() {
+        const kindCounts = {};
+        emailHistory.forEach((item) => {
+          kindCounts[item.kind] = (kindCounts[item.kind] || 0) + 1;
+        });
+        if (emailHistoryKind !== "ALL" && !kindCounts[emailHistoryKind]) {
+          emailHistoryKind = "ALL";
+        }
+        const filterBox = document.getElementById("admin-email-kind-filters");
+        if (filterBox) {
+          const chips = [{ kind: "ALL", count: emailHistory.length }].concat(
+            Object.entries(kindCounts).map(([kind, count]) => ({ kind, count }))
+          );
+          filterBox.innerHTML = chips
+            .map(
+              (c) =>
+                `<button type="button" class="filter-chip ${emailHistoryKind === c.kind ? "is-active" : ""}" data-email-kind="${c.kind}">${c.kind === "ALL" ? "全部" : c.kind} (${c.count})</button>`
+            )
+            .join("");
+          filterBox.querySelectorAll("[data-email-kind]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              emailHistoryKind = btn.dataset.emailKind;
+              emailHistoryPage = 1;
+              renderEmailHistory();
+            });
+          });
+        }
+        const filtered =
+          emailHistoryKind === "ALL"
+            ? emailHistory
+            : emailHistory.filter((item) => item.kind === emailHistoryKind);
         const tbody = document.getElementById("admin-email-history-tbody");
-        const total = emailHistory.length;
+        const total = filtered.length;
         const pages = Math.max(1, Math.ceil(total / EMAIL_HISTORY_PAGE_SIZE));
         emailHistoryPage = Math.min(Math.max(1, emailHistoryPage), pages);
         const start = (emailHistoryPage - 1) * EMAIL_HISTORY_PAGE_SIZE;
-        const items = emailHistory.slice(start, start + EMAIL_HISTORY_PAGE_SIZE);
+        const items = filtered.slice(start, start + EMAIL_HISTORY_PAGE_SIZE);
         tbody.innerHTML = items
           .map(
             (item) => `
@@ -1404,7 +1479,9 @@
           )
           .join("");
         document.getElementById("admin-email-history-count").textContent =
-          `最近 ${EMAIL_HISTORY_DAYS} 天 · 共 ${total} 条`;
+          emailHistoryKind === "ALL"
+            ? `共 ${total} 条 · 每页 ${EMAIL_HISTORY_PAGE_SIZE} 条`
+            : `当前筛选 ${total} 条 / 共 ${emailHistory.length} 条 · 每页 ${EMAIL_HISTORY_PAGE_SIZE} 条`;
         document.getElementById("admin-email-history-page").textContent =
           `第 ${emailHistoryPage}/${pages} 页`;
         document.getElementById("admin-email-history-prev").disabled = emailHistoryPage <= 1;

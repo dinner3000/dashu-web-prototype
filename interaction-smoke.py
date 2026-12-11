@@ -205,7 +205,7 @@ def main():
         assert history_rows.count() == 10
         assert "测试发送" in history_rows.first.inner_text()
         assert "成功" in history_rows.first.inner_text()
-        assert "最近 7 天" in page.locator("#admin-email-history-count").inner_text()
+        assert "共 13 条" in page.locator("#admin-email-history-count").inner_text()
         assert "第 1/2 页" in page.locator("#admin-email-history-page").inner_text()
         page.locator("#admin-email-history-next").click()
         assert page.locator("#admin-email-history-tbody tr").count() == 3
@@ -778,11 +778,25 @@ def main():
         assert page.locator("#admin-jobs-tbody tr").count() == 2
 
         page.locator("#tab-btn-tasks").click()
+        assert page.locator("#admin-tasks-kind-filters .filter-chip").count() >= 2
         assert page.locator("#admin-tasks-tbody tr").count() >= 6
         tasks_text = page.locator("#admin-tasks-tbody").inner_text()
         for expected_label in ("已完成", "带警告", "部分失败", "失败", "已取消", "创建实盘实例"):
             assert expected_label in tasks_text, f"missing {expected_label} in admin tasks"
         assert page.locator("#admin-tasks-tbody tr.task-row-warn").count() >= 2
+        # 验证任务队列按类别筛选与重置回全部
+        page.locator("#admin-tasks-kind-filters [data-task-kind='创建实盘实例']").click()
+        assert page.locator("#admin-tasks-tbody tr").count() >= 1
+        page.locator("#admin-tasks-kind-filters [data-task-kind='ALL']").click()
+
+        # 验证邮件发送记录精简说明、无「仅元数据」徽章及类别统计筛选
+        page.locator("#tab-btn-email").click()
+        assert page.locator("#admin-email-kind-filters .filter-chip").count() >= 2
+        assert "仅元数据" not in page.locator("#tab-pane-email").inner_text()
+        page.locator("#admin-email-kind-filters [data-email-kind='数据更新']").click()
+        assert page.locator("#admin-email-history-tbody tr").count() >= 1
+        page.locator("#admin-email-kind-filters [data-email-kind='ALL']").click()
+        page.locator("#tab-btn-tasks").click()
         assert page.locator("#admin-tasks-tbody tr.task-row-failed").count() >= 1
         assert page.locator("#admin-tasks-tbody tr.task-row-cancelled").count() >= 1
         assert page.locator("#admin-tasks-tbody .task-summary-clamp").count() >= 6
