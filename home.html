@@ -266,12 +266,22 @@
       // 渲染系统只读计划时间提示
       const schedHint = document.getElementById("system-schedule-hint");
       if (schedHint) {
-        const jobs = state.scheduledJobs || [];
-        const batchJob = jobs.find(j => j.id === "job-preset-batch-scan") || jobs.find(j => j.taskKind === "batch_live_scan");
-        const dataJob = jobs.find(j => j.id === "job-preset-data-loop") || jobs.find(j => j.taskKind === "market_data_update");
-        const batchText = batchJob ? "07:30" : "07:30";
-        const dataText = "17:30 / 21:30 / 次日 06:30";
-        schedHint.textContent = `系统盘前自动扫描：每个交易日 ${batchText}（未归档实例自动纳入；可在「扫描与持仓」查看交易建议，开启邮件通知后同步发送至注册邮箱） · 盘后数据更新：${dataText}`;
+        const jobs = (state.scheduledJobs || []).filter(j => j.enabled);
+        const batchJobs = jobs.filter(j => j.taskKind === "batch_live_scan");
+        const dataJobs = jobs.filter(j => j.taskKind === "market_data_update");
+        const formatCron = (cron, cal) => {
+          const p = String(cron || "").trim().split(/\s+/);
+          if (p.length !== 5 || !/^\d+$/.test(p[0])) return "按计划时间执行";
+          const min = p[0].padStart(2, "0");
+          const hrs = p[1].split(",").filter(x => /^\d+$/.test(x)).map(Number);
+          if (!hrs.length) return "按计划时间执行";
+          const prefix = cal === "trading_day" ? "每个交易日" : (cal === "post_close_window" ? "交易日" : "每日");
+          const ordered = cal === "post_close_window" ? [...hrs.filter(h => h >= 12), ...hrs.filter(h => h < 12)] : hrs;
+          return `${prefix} ${ordered.map(h => `${cal === "post_close_window" && h < 12 ? "次日 " : ""}${String(h).padStart(2, "0")}:${min}`).join(" / ")}`;
+        };
+        const batchText = batchJobs.length ? batchJobs.map(j => formatCron(j.cronExpr, j.calendarRule)).join("；") : "每个交易日 07:30";
+        const dataText = dataJobs.length ? dataJobs.map(j => formatCron(j.cronExpr, j.calendarRule)).join("；") : "交易日 17:30 / 21:30 / 次日 06:30";
+        schedHint.textContent = `系统自动扫描：${batchText}（未归档实例自动纳入；可在「扫描与持仓」查看交易建议，开启邮件通知后同步发送至注册邮箱） · 行情数据更新：${dataText}`;
       }
 
       // 渲染实例头部
