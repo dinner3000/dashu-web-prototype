@@ -685,7 +685,7 @@ def main():
         assert page.locator("#create-success-dialog").is_visible()
         dlg_text = page.locator("#create-success-dialog").inner_text()
         assert "07:30" in dlg_text
-        assert "今日工作台" in dlg_text
+        assert "扫描与持仓" in dlg_text
         assert "注册邮箱" in dlg_text
         page.locator("#btn-goto-home-after-create").click()
         page.wait_for_url("**/home.html*")
