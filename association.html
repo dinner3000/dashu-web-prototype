@@ -112,21 +112,27 @@
 
       <!-- 通道 1：上传券商交割单原件 -->
       <div id="intake-pane-original" role="tabpanel" aria-labelledby="intake-tab-original">
-        <form id="upload-statement-form" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;">
-          <label for="statement-parser-select" style="font-size:12px;font-weight:600;color:var(--muted);margin:0;">解析格式</label>
-          <select id="statement-parser-select" style="height:34px;padding:0 10px;border:1px solid var(--line);border-radius:7px;font-size:12px;background:#fff;color:var(--ink);">
-            <option value="auto">自动识别（内置 + 我的已启用配置）</option>
-            <option value="builtin:guojin">国金证券 · 综合对账单（内置 L3）</option>
-            <option value="custom:huatai-l1">华泰证券-纯流水（我的自定义 · L1 纯流水）</option>
-            <option value="custom:cmb-l2">招商证券-交割单（我的自定义 · L2 含余额）</option>
-          </select>
-          <a class="button button-sm button-secondary" href="instances.html#parsers" id="manage-parsers-link">管理/新增自定义格式 ↗</a>
-          <label for="statement-file-input" class="button button-secondary" style="margin:0;">
-            <span>选择交割单文件 (支持多选)</span>
-            <input type="file" id="statement-file-input" accept=".csv,.xls,.xlsx,.tsv,.txt" multiple style="display:none;">
-          </label>
-          <span id="file-chosen-text" style="font-size:11px;color:var(--muted);">未选择新文件</span>
-          <button type="submit" class="button button-primary" id="submit-upload-btn" disabled>解析并预览</button>
+        <form id="upload-statement-form" style="display:flex;flex-direction:column;gap:12px;margin-top:8px;">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <label for="statement-parser-select" style="font-size:12px;font-weight:600;color:var(--muted);margin:0;min-width:56px;">解析格式</label>
+            <select id="statement-parser-select" style="height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;background:#fff;color:var(--ink);min-width:260px;max-width:100%;">
+              <option value="auto">自动识别（内置 + 我的已启用配置）</option>
+              <option value="builtin:guojin">国金证券 · 综合对账单（内置 L3）</option>
+              <option value="custom:huatai-l1">华泰证券-纯流水（我的自定义 · L1 纯流水）</option>
+              <option value="custom:cmb-l2">招商证券-交割单（我的自定义 · L2 含余额）</option>
+            </select>
+            <a href="instances.html#parsers" id="manage-parsers-link" style="font-size:12px;font-weight:600;color:var(--green-deep);text-decoration:none;">管理/新增自定义格式 ↗</a>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:10px;border-top:1px dashed var(--line);">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <label for="statement-file-input" class="button button-secondary" style="margin:0;">
+                <span>选择交割单文件 (支持多选)</span>
+                <input type="file" id="statement-file-input" accept=".csv,.xls,.xlsx,.tsv,.txt" multiple style="display:none;">
+              </label>
+              <span id="file-chosen-text" style="font-size:12px;color:var(--muted);">未选择新文件</span>
+            </div>
+            <button type="submit" class="button button-primary" id="submit-upload-btn" disabled>解析并预览</button>
+          </div>
         </form>
       </div>
 
