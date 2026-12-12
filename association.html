@@ -88,6 +88,9 @@
       font-size: 12px; background: #fff; color: var(--ink); box-sizing: border-box;
     }
     .manual-entry-table input:disabled { background: #f1f5f9; color: var(--muted); }
+    .manual-name-cell { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 112px; display: block; }
+    .manual-name-cell.is-muted { color: var(--muted); font-size: 11px; }
+    .manual-name-cell.is-error { color: var(--red); font-weight: 600; font-size: 11px; }
     .intake-footer-bar {
       display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px;
     }
@@ -262,7 +265,7 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
                     <th style="width:124px;">交易日期</th>
                     <th style="width:104px;">业务类型</th>
                     <th style="width:86px;">证券代码</th>
-                    <th style="width:96px;">证券名称</th>
+                    <th style="width:110px;">证券名称 (自动识别)</th>
                     <th style="width:82px;">数量 (股)</th>
                     <th style="width:84px;">均价 (元)</th>
                     <th style="width:74px;">手续费</th>
@@ -638,9 +641,43 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
       ];
       let selectedAdviceIds = new Set();
 
+      const DEMO_SECURITY_DIRECTORY = {
+        "600519": "贵州茅台",
+        "000858": "五粮液",
+        "601318": "中国平安",
+        "600036": "招商银行",
+        "000333": "美的集团",
+        "600887": "伊利股份",
+        "601088": "中国神华",
+        "300750": "宁德时代",
+        "002594": "比亚迪",
+        "600900": "长江电力",
+        "601899": "紫金矿业",
+        "000001": "平安银行"
+      };
+
       let manualRows = [
-        { id: "m-1", date: "2026-11-28", business: "证券买入", code: "", name: "", qty: "", price: "", fee: "0.00", cashChange: "", manualCashOverride: false }
+        { id: "m-1", date: "2026-11-28", business: "证券买入", code: "", name: "", fromAdvice: false, qty: "", price: "", fee: "0.00", cashChange: "", manualCashOverride: false }
       ];
+
+      function resolveManualSecurity(row) {
+        if (row.business === "银证转入" || row.business === "银证转出") {
+          return { status: "NOT_NEEDED", label: "—" };
+        }
+        if (row.fromAdvice && row.name) {
+          return { status: "VERIFIED", label: row.name };
+        }
+        const code = (row.code || "").trim();
+        if (!code) return { status: "EMPTY", label: "输入6位代码自动识别" };
+        if (!/^\d{6}$/.test(code)) return { status: "INCOMPLETE", label: "请输入完整6位代码" };
+        const found = DEMO_SECURITY_DIRECTORY[code];
+        if (found) {
+          row.name = found;
+          return { status: "VERIFIED", label: found };
+        }
+        row.name = "";
+        return { status: "UNRECOGNIZED", label: "未识别证券代码" };
+      }
 
       function computeManualCashChange(row) {
         if (row.manualCashOverride) return row.cashChange;
@@ -658,11 +695,15 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
 
       function isManualRowValid(row) {
         if (!row.date || !row.business) return false;
+        const sec = resolveManualSecurity(row);
         if (row.business === "证券买入" || row.business === "证券卖出") {
-          return /^\d{5,6}$/.test((row.code || "").trim()) && (parseInt(row.qty, 10) || 0) > 0 && (parseFloat(row.price) || 0) > 0;
+          return sec.status === "VERIFIED" && (parseInt(row.qty, 10) || 0) > 0 && (parseFloat(row.price) || 0) > 0;
         }
         if (row.business === "红股入账") {
-          return /^\d{5,6}$/.test((row.code || "").trim()) && (parseInt(row.qty, 10) || 0) > 0;
+          return sec.status === "VERIFIED" && (parseInt(row.qty, 10) || 0) > 0;
+        }
+        if (row.business === "股息入账") {
+          return sec.status === "VERIFIED" && row.cashChange !== "" && !Number.isNaN(parseFloat(row.cashChange));
         }
         return row.cashChange !== "" && !Number.isNaN(parseFloat(row.cashChange));
       }
@@ -687,6 +728,9 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
           const disableQty = isTransfer || isDividend;
           const disablePrice = isTransfer || isDividend || row.business === "红股入账";
           const cashVal = computeManualCashChange(row);
+          const sec = resolveManualSecurity(row);
+          const nameCls = sec.status === "VERIFIED" ? "manual-name-cell" : sec.status === "UNRECOGNIZED" ? "manual-name-cell is-error" : "manual-name-cell is-muted";
+          const nameText = sec.status === "UNRECOGNIZED" ? `✕ ${sec.label}` : sec.label;
           return `
             <tr data-manual-row-id="${row.id}">
               <td><input type="date" data-field="date" value="${row.date}"></td>
@@ -695,8 +739,8 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
                   ${["证券买入", "证券卖出", "股息入账", "红股入账", "银证转入", "银证转出"].map(opt => `<option value="${opt}" ${row.business === opt ? "selected" : ""}>${opt}</option>`).join("")}
                 </select>
               </td>
-              <td><input type="text" data-field="code" placeholder="${disableCode ? "无需填写" : "如 600519"}" value="${disableCode ? "" : (row.code || "")}" ${disableCode ? "disabled" : ""}></td>
-              <td><input type="text" data-field="name" placeholder="${disableCode ? "—" : "选填/自动带出"}" value="${disableCode ? "" : (row.name || "")}" ${disableCode ? "disabled" : ""}></td>
+              <td><input type="text" data-field="code" maxlength="6" placeholder="${disableCode ? "无需填写" : "6位代码"}" value="${disableCode ? "" : (row.code || "")}" ${disableCode ? "disabled" : ""}></td>
+              <td><span class="${nameCls}" data-role="security-name" title="${nameText}">${nameText}</span></td>
               <td><input type="number" min="0" step="100" data-field="qty" placeholder="${disableQty ? "—" : "正整数"}" value="${disableQty ? "" : (row.qty || "")}" ${disableQty ? "disabled" : ""}></td>
               <td><input type="number" min="0" step="0.01" data-field="price" placeholder="${disablePrice ? "—" : "成交均价"}" value="${disablePrice ? "" : (row.price || "")}" ${disablePrice ? "disabled" : ""}></td>
               <td><input type="number" min="0" step="0.01" data-field="fee" value="${row.fee || "0.00"}"></td>
@@ -716,7 +760,16 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
         const field = e.target.dataset.field;
         if (!field) return;
         row[field] = e.target.value;
-        if (field === "cashChange") {
+        if (field === "code") {
+          row.fromAdvice = false;
+          const sec = resolveManualSecurity(row);
+          const nameEl = tr.querySelector('[data-role="security-name"]');
+          if (nameEl) {
+            nameEl.className = sec.status === "VERIFIED" ? "manual-name-cell" : sec.status === "UNRECOGNIZED" ? "manual-name-cell is-error" : "manual-name-cell is-muted";
+            nameEl.textContent = sec.status === "UNRECOGNIZED" ? `✕ ${sec.label}` : sec.label;
+            nameEl.title = nameEl.textContent;
+          }
+        } else if (field === "cashChange") {
           row.manualCashOverride = e.target.value.trim() !== "";
         } else if (field === "qty" || field === "price" || field === "fee") {
           row.manualCashOverride = false;
@@ -751,6 +804,7 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
           business: "证券买入",
           code: "",
           name: "",
+          fromAdvice: false,
           qty: "",
           price: "",
           fee: "0.00",
@@ -853,6 +907,7 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
           business: adv.business,
           code: adv.symbol,
           name: adv.name,
+          fromAdvice: true,
           qty: String(adv.qty),
           price: adv.price,
           fee: "15.00",
