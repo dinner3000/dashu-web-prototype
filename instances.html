@@ -186,7 +186,7 @@
       <div class="modal-header-row">
         <div>
           <h2 id="onboarding-kit-title">《声明式解析器标准 v1》与 AI 接入指引包</h2>
-          <p>将下方指引连同脱敏后的交割单样本（20~50 行，覆盖买卖/分红/转账等业务）发给任意 AI 即可生成配置文件。</p>
+          <p>将下方统一自动分级指引连同脱敏交割单样本（20~50 行，覆盖买卖/分红/送股等业务）发给任意 AI，AI 将自动判定 L1/L2/L3 级别并单轮直接输出可验证的 YAML 配置。</p>
         </div>
         <button type="button" class="modal-close-btn" id="close-onboarding-kit-btn" aria-label="关闭指引包">✕</button>
       </div>
@@ -196,35 +196,93 @@
           <strong>脱敏提示：</strong>请将资金账号、股东账号替换为等长假号，删除姓名，但<strong>切勿修改日期格式、列结构以及资金余额的数学加减关系</strong>。
         </div>
       </div>
-      <pre id="onboarding-kit-text" style="margin:0;padding:12px;border:1px solid var(--line);border-radius:8px;background:#f8fafc;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.5;max-height:300px;overflow:auto;white-space:pre-wrap;"># BrokerAccount 声明式解析器规范 v1 (broker-account.declarative-parser.v1)
-# 两步式 AI 协作 Prompt：
-# 第 1 步：请先分析我提供的脱敏交割单样本，输出【文件格式/编码/表头行/列映射/业务标志白名单】核对表。
-# 第 2 步：在我确认后，生成符合以下结构的 YAML 配置：
+      <pre id="onboarding-kit-text" style="margin:0;padding:12px;border:1px solid var(--line);border-radius:8px;background:#f8fafc;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.5;max-height:320px;overflow:auto;white-space:pre-wrap;"># BrokerAccount 声明式解析器接入指引与自检 Prompt (v1 · 统一自动分级版)
+# 使用方式：将本指引连同【脱敏后的券商交割单样本（20~50行，覆盖买卖/分红/送股等业务）】一并发送给任意 AI。
+
+你是金融账务数据解析专家。请分析我提供的券商交割单样本，单轮直接输出以下 2 部分内容（无需等待我二次确认）：
+1. 【分级判定与自检结论】：说明按决策树判定的能力等级（L1/L2/L3）及依据、文件格式/编码、列映射、样本全部去重业务标志，以及交卷前自检结果；
+2. 【最终 YAML 配置文件】：严格符合 `broker-account.declarative-parser.v1` 规范的完整纯 YAML 代码块（严禁输出无关级别的空区块）。
+
+## 一、硬性能力分级判定决策树（须严格遵守向下兼容铁律）
+按以下顺序从高到低判定，必须同时满足该级全部条件，缺少任一项一律向下归级：
+1. 同时包含【账单起止日期 + 账号信息 + 逐笔流水明细 + 期末证券持仓明细表 + 期末资金汇总区】→ `L3_COMPREHENSIVE_STATEMENT`。
+2. 否则，单表流水且每笔均含非空【资金余额】列 → `L2_LEDGER_WITH_BALANCE`。
+3. 否则（无余额列或余额列大量为空）→ `L1_LEDGER_ONLY`。
+
+## 二、目标 YAML 规范（Schema v1，按定级选用对应区块）
 schema: broker-account.declarative-parser.v1
 meta:
-  parser_id: custom.broker_slug.v1
-  display_name: "券商名称-格式"
-  broker: "broker_slug"
-  capability_level: L1_LEDGER_ONLY # 可选 L1_LEDGER_ONLY / L2_LEDGER_WITH_BALANCE / L3_COMPREHENSIVE_STATEMENT
+  parser_id: custom.&lt;broker_slug&gt;.v1
+  display_name: "&lt;券商名称&gt;-&lt;格式说明&gt;"
+  broker: "&lt;broker_slug&gt;"
+  capability_level: L1_LEDGER_ONLY # L1_LEDGER_ONLY / L2_LEDGER_WITH_BALANCE / L3_COMPREHENSIVE_STATEMENT
 file_format:
-  container: auto # csv / tsv / xlsx / html_table / auto
-  encodings: ["utf-8-sig", "gb18030"]
+  container: auto # auto / csv / tsv / xlsx / html_table
+  encodings: ["gb18030", "utf-8-sig"]
 probe:
-  required_headers: ["成交日期", "证券代码", "业务标志", "发生数量", "收付金额"]
+  title_contains: "&lt;可选：券商抬头关键字，L3 建议填写&gt;"
+  required_headers: ["成交日期", "证券代码", "业务标志", "发生数量", "收付金额"] # &gt;=4个特征列
+# [仅 L3 必填，L1/L2 省略 metadata]
+metadata:
+  period_pattern: '(\d{8})——(\d{8})' # 注意：正则表达式必须用单引号 '...'，严禁用双引号！
+  account_id_cells: ["B3"]
+  shareholder_cells: ["H4"]
+# [L1/L2/L3 通用必填]
 transactions:
+  section_start_marker: "流水明细" # 仅 L3
+  stop_markers: ["未回业务流水明细", "合计", "总计"]
   row_order: auto_by_date # asc / desc_reverse / auto_by_date
+  code_normalize:
+    strip_excel_quote: true
+    zfill_6: true
+  default_currency: "CNY"
   columns:
     trade_date: "成交日期"
+    trade_time: "成交时间"          # 可选
+    currency: "币种"                # 可选
+    shareholder_account: "股东账号" # L3 必填，L1/L2 可选
     security_code: "证券代码"
     raw_business: "业务标志"
     share_change: "发生数量"
-    cash_change: "收付金额"
-    fee: "手续费"
+    price: "成交均价"
+    fee: ["佣金", "印花税", "过户费"]
+    cash_change:
+      source_column: "收付金额"
+      # 必检规则：看样本【买入行】中该列的数值：
+      # - 若买入行为负数（如 -152045.60，已含正负号与规费）→ mode: "as_is"
+      # - 若买入行为正数（如 成交金额 152000.00，未带负号/未含规费）→ 必须写 mode: "derive_from_amount_and_fee"
+      mode: "as_is"
+    cash_balance: "资金余额"        # 仅 L2/L3 必填；L1 省略
+    broker_transaction_id: "合同编号" # 可选
   business_mapping:
-    # 严禁 else 忽略未知业务标志；未命中白名单一律自动归类为 UNKNOWN_SHARE_EVENT
+    # 白名单制：严禁兜底忽略未知业务；share_sign "+"=强制正(+|数量|)，"-"=强制负(-|数量|)
     "证券买入": { event_type: SHARE_CHANGE, share_sign: "+" }
     "证券卖出": { event_type: SHARE_CHANGE, share_sign: "-" }
-    "股息入账": { event_type: NON_SHARE_EVENT }</pre>
+    "红股入账": { event_type: SHARE_CHANGE, share_sign: "+" }
+    "股息入账": { event_type: NON_SHARE_EVENT }
+# [仅 L3 必填，L1/L2 省略 holdings 与 cash_summary]
+holdings:
+  section_start_marker: "证券明细"
+  stop_markers: ["流水明细", "合计"]
+  columns:
+    shareholder_account: "股东账号"
+    security_code: "证券代码"
+    quantity: "当前数"
+    market_value: "市值"
+cash_summary:
+  section_start_marker: "币种"
+  columns:
+    currency: "币种"
+    cash_balance: "资金余额"
+    asset_total: "资产总值"
+
+## 三、交卷前 6 项强制自检
+1. [表头与编码] 映射列名逐字匹配样本表头；required_headers &gt;= 4 个特征列；识别伪 .xls (tsv / html_table) 与 gb18030。
+2. [买入行现金符号与3行算术推演] 必须检查样本【买入行】的 cash_change.source_column：买入为正数时必须设 mode: "derive_from_amount_and_fee"，买入为负数时设 mode: "as_is"。L2/L3 必须按正序验算 `上行余额 + 本行收付 == 本行余额`，不等则改 row_order: desc_reverse。
+3. [业务标志 100% 覆盖] 样本全部去重业务标志写入 business_mapping；红股/送转归 SHARE_CHANGE。
+4. [代码与空值红线] 检查 ="000001" 与前导 0；空单元格保留 null，严禁伪造为 0。
+5. [L3 多区块隔离] 确认持仓/汇总/未回业务/合计有明确 stop_markers，持仓股数均为整数。
+6. [YAML 语法硬检] 所有正则（如 period_pattern）必须用单引号 '...' 包裹，严禁双引号内写 \d 导致 YAML 转义报错；严禁输出 Python 代码。</pre>
       <div id="onboarding-kit-feedback" style="font-size:12px;color:var(--green);margin-top:8px;" hidden>✓ 已复制到剪贴板</div>
       <div class="modal-actions" style="margin-top:14px;">
         <button type="button" class="button button-secondary" id="btn-download-onboarding-kit">下载指引包 (.md)</button>
