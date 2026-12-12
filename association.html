@@ -61,6 +61,27 @@
     .file-chip-size {
       color: var(--muted); font-size: 11px; flex-shrink: 0;
     }
+    .advice-import-wrap { position: relative; display: inline-flex; }
+    .advice-import-menu {
+      position: absolute; right: 0; top: calc(100% + 6px); z-index: 70; min-width: 280px; max-width: 340px;
+      background: #fff; border: 1px solid var(--line); border-radius: 8px;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14); padding: 6px;
+    }
+    .advice-import-item {
+      width: 100%; text-align: left; border: 0; background: transparent; padding: 7px 9px;
+      border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 12px; color: var(--ink);
+    }
+    .advice-import-item:hover { background: #f1f5f9; }
+    .manual-entry-table-wrap { width: 100%; overflow-x: auto; }
+    .manual-entry-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 680px; }
+    .manual-entry-table th { text-align: left; font-size: 11px; color: var(--muted); font-weight: 600; padding: 4px 6px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    .manual-entry-table td { padding: 6px 4px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    .manual-entry-table input, .manual-entry-table select {
+      width: 100%; height: 30px; padding: 0 7px; border: 1px solid var(--line); border-radius: 6px;
+      font-size: 12px; background: #fff; color: var(--ink); box-sizing: border-box;
+    }
+    .manual-entry-table input:disabled { background: #f1f5f9; color: var(--muted); }
     .intake-footer-bar {
       display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px;
     }
@@ -138,6 +159,7 @@
       <div class="view-tabs" role="tablist" aria-label="交割单导入方式" style="margin:12px 0 12px;">
         <button type="button" class="active" id="intake-tab-original" role="tab" aria-selected="true" aria-controls="intake-pane-original">上传券商导出交易流水</button>
         <button type="button" id="intake-tab-aicsv" role="tab" aria-selected="false" aria-controls="intake-pane-aicsv">上传标准CSV交易流水</button>
+        <button type="button" id="intake-tab-manual" role="tab" aria-selected="false" aria-controls="intake-pane-manual">手动录入交易记录</button>
       </div>
 
       <!-- 通道 1：上传券商交割单原件 -->
@@ -211,6 +233,46 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
           <div class="intake-footer-bar">
             <span id="ai-csv-status-text" style="font-size:11.5px;color:var(--muted);"></span>
             <button type="submit" class="button button-primary" id="submit-ai-csv-btn" disabled>解析并预览</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 通道 3：手动逐笔录入交易记录 -->
+      <div id="intake-pane-manual" role="tabpanel" aria-labelledby="intake-tab-manual" hidden>
+        <div class="intake-helper-bar">
+          <span><strong>适合少量成交快速补录</strong> · 自动继承当前实例账号标识，提交后统一预览核对入库</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <div class="advice-import-wrap">
+              <button type="button" class="button button-sm button-primary" id="btn-import-from-advice" aria-haspopup="menu" aria-expanded="false">从待关联建议带入 ▾</button>
+              <div id="advice-import-menu" class="advice-import-menu" role="menu" hidden></div>
+            </div>
+            <button type="button" class="button button-sm button-secondary" id="btn-add-manual-row">＋ 添加一行</button>
+          </div>
+        </div>
+
+        <form id="manual-entry-form">
+          <div class="intake-input-stage">
+            <div class="manual-entry-table-wrap">
+              <table class="manual-entry-table">
+                <thead>
+                  <tr>
+                    <th style="width:128px;">交易日期</th>
+                    <th style="width:112px;">业务类型</th>
+                    <th style="width:96px;">证券代码</th>
+                    <th style="width:92px;">数量 (股)</th>
+                    <th style="width:92px;">均价 (元)</th>
+                    <th style="width:82px;">手续费</th>
+                    <th style="width:116px;">收付金额 (自动/可调)</th>
+                    <th style="width:48px;">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="manual-entry-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="intake-footer-bar">
+            <span id="manual-entry-summary" style="font-size:11.5px;color:var(--muted);">共录入 0 笔有效记录</span>
+            <button type="submit" class="button button-primary" id="submit-manual-entry-btn" disabled>解析并预览</button>
           </div>
         </form>
       </div>
@@ -481,23 +543,253 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
       const cancelPreviewBtn = document.getElementById("cancel-preview-statement-btn");
       const closePreviewBtn = document.getElementById("close-preview-dialog-btn");
 
-      // 导入通道切换（通道 1 原件上传 vs 通道 2 AI 转换标准 CSV）
+      // 导入通道切换（通道 1 原件上传 vs 通道 2 AI 转换标准 CSV vs 通道 3 手动录入）
       const intakeTabOriginal = document.getElementById("intake-tab-original");
       const intakeTabAiCsv = document.getElementById("intake-tab-aicsv");
+      const intakeTabManual = document.getElementById("intake-tab-manual");
       const intakePaneOriginal = document.getElementById("intake-pane-original");
       const intakePaneAiCsv = document.getElementById("intake-pane-aicsv");
+      const intakePaneManual = document.getElementById("intake-pane-manual");
 
       function switchIntakeMode(mode) {
-        const isCsv = mode === "aicsv";
-        intakeTabOriginal.classList.toggle("active", !isCsv);
-        intakeTabOriginal.setAttribute("aria-selected", String(!isCsv));
-        intakePaneOriginal.hidden = isCsv;
-        intakeTabAiCsv.classList.toggle("active", isCsv);
-        intakeTabAiCsv.setAttribute("aria-selected", String(isCsv));
-        intakePaneAiCsv.hidden = !isCsv;
+        const tabs = [
+          { key: "original", btn: intakeTabOriginal, pane: intakePaneOriginal },
+          { key: "aicsv", btn: intakeTabAiCsv, pane: intakePaneAiCsv },
+          { key: "manual", btn: intakeTabManual, pane: intakePaneManual }
+        ];
+        tabs.forEach(item => {
+          const active = item.key === mode;
+          item.btn?.classList.toggle("active", active);
+          item.btn?.setAttribute("aria-selected", String(active));
+          if (item.pane) item.pane.hidden = !active;
+        });
       }
       intakeTabOriginal?.addEventListener("click", () => switchIntakeMode("original"));
       intakeTabAiCsv?.addEventListener("click", () => switchIntakeMode("aicsv"));
+      intakeTabManual?.addEventListener("click", () => switchIntakeMode("manual"));
+
+      // 通道 3：手动逐笔录入交易记录（含「从待关联建议带入」）
+      const manualTbody = document.getElementById("manual-entry-tbody");
+      const manualSummaryEl = document.getElementById("manual-entry-summary");
+      const submitManualBtn = document.getElementById("submit-manual-entry-btn");
+      const btnImportFromAdvice = document.getElementById("btn-import-from-advice");
+      const adviceImportMenu = document.getElementById("advice-import-menu");
+
+      const DEMO_PENDING_ADVICES = [
+        { symbol: "600519", name: "贵州茅台", business: "证券买入", qty: 100, price: "1520.00" },
+        { symbol: "000858", name: "五粮液", business: "证券卖出", qty: 200, price: "145.50" },
+        { symbol: "601318", name: "中国平安", business: "证券买入", qty: 500, price: "54.20" }
+      ];
+
+      let manualRows = [
+        { id: "m-1", date: "2026-11-28", business: "证券买入", code: "", name: "", qty: "", price: "", fee: "0.00", cashChange: "", manualCashOverride: false }
+      ];
+
+      function computeManualCashChange(row) {
+        if (row.manualCashOverride) return row.cashChange;
+        const q = parseFloat(row.qty) || 0;
+        const p = parseFloat(row.price) || 0;
+        const f = parseFloat(row.fee) || 0;
+        if (row.business === "证券买入") {
+          return q > 0 && p > 0 ? (-1 * (q * p + f)).toFixed(2) : "";
+        }
+        if (row.business === "证券卖出") {
+          return q > 0 && p > 0 ? (q * p - f).toFixed(2) : "";
+        }
+        return row.cashChange;
+      }
+
+      function isManualRowValid(row) {
+        if (!row.date || !row.business) return false;
+        if (row.business === "证券买入" || row.business === "证券卖出") {
+          return /^\d{5,6}$/.test((row.code || "").trim()) && (parseInt(row.qty, 10) || 0) > 0 && (parseFloat(row.price) || 0) > 0;
+        }
+        if (row.business === "红股入账") {
+          return /^\d{5,6}$/.test((row.code || "").trim()) && (parseInt(row.qty, 10) || 0) > 0;
+        }
+        return row.cashChange !== "" && !Number.isNaN(parseFloat(row.cashChange));
+      }
+
+      function updateManualSummary() {
+        const valid = manualRows.filter(isManualRowValid);
+        const totalCash = valid.reduce((acc, r) => acc + (parseFloat(computeManualCashChange(r)) || 0), 0);
+        if (manualSummaryEl) {
+          manualSummaryEl.textContent = valid.length > 0
+            ? `共录入 ${valid.length} 笔有效记录 · 预计资金变动 ${totalCash >= 0 ? "+" : "-"}¥${Math.abs(totalCash).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+            : "请至少完整填写 1 笔记录（或点击上方「从待关联建议带入」）";
+        }
+        if (submitManualBtn) submitManualBtn.disabled = valid.length === 0;
+      }
+
+      function renderManualRows() {
+        if (!manualTbody) return;
+        manualTbody.innerHTML = manualRows.map((row, idx) => {
+          const isTransfer = row.business === "银证转入" || row.business === "银证转出";
+          const isDividend = row.business === "股息入账";
+          const disableCode = isTransfer;
+          const disableQty = isTransfer || isDividend;
+          const disablePrice = isTransfer || isDividend || row.business === "红股入账";
+          const cashVal = computeManualCashChange(row);
+          return `
+            <tr data-manual-row-id="${row.id}">
+              <td><input type="date" data-field="date" value="${row.date}"></td>
+              <td>
+                <select data-field="business">
+                  ${["证券买入", "证券卖出", "股息入账", "红股入账", "银证转入", "银证转出"].map(opt => `<option value="${opt}" ${row.business === opt ? "selected" : ""}>${opt}</option>`).join("")}
+                </select>
+              </td>
+              <td><input type="text" data-field="code" placeholder="${disableCode ? "无需填写" : "如 600519"}" value="${disableCode ? "" : (row.code || "")}" ${disableCode ? "disabled" : ""}></td>
+              <td><input type="number" min="0" step="100" data-field="qty" placeholder="${disableQty ? "—" : "正整数"}" value="${disableQty ? "" : (row.qty || "")}" ${disableQty ? "disabled" : ""}></td>
+              <td><input type="number" min="0" step="0.01" data-field="price" placeholder="${disablePrice ? "—" : "成交均价"}" value="${disablePrice ? "" : (row.price || "")}" ${disablePrice ? "disabled" : ""}></td>
+              <td><input type="number" min="0" step="0.01" data-field="fee" value="${row.fee || "0.00"}"></td>
+              <td><input type="text" data-field="cashChange" placeholder="自动计算" value="${cashVal}"></td>
+              <td><button type="button" class="button button-sm button-secondary" data-remove-manual-idx="${idx}" aria-label="删除行" ${manualRows.length <= 1 ? "disabled" : ""}>删</button></td>
+            </tr>
+          `;
+        }).join("");
+        updateManualSummary();
+      }
+
+      manualTbody?.addEventListener("input", (e) => {
+        const tr = e.target.closest("tr[data-manual-row-id]");
+        if (!tr) return;
+        const row = manualRows.find(r => r.id === tr.dataset.manualRowId);
+        if (!row) return;
+        const field = e.target.dataset.field;
+        if (!field) return;
+        row[field] = e.target.value;
+        if (field === "cashChange") {
+          row.manualCashOverride = e.target.value.trim() !== "";
+        } else if (field === "qty" || field === "price" || field === "fee") {
+          row.manualCashOverride = false;
+          const cashInput = tr.querySelector('input[data-field="cashChange"]');
+          if (cashInput) cashInput.value = computeManualCashChange(row);
+        }
+        updateManualSummary();
+      });
+
+      manualTbody?.addEventListener("change", (e) => {
+        if (e.target.dataset.field !== "business") return;
+        const tr = e.target.closest("tr[data-manual-row-id]");
+        if (!tr) return;
+        const row = manualRows.find(r => r.id === tr.dataset.manualRowId);
+        if (!row) return;
+        row.business = e.target.value;
+        row.manualCashOverride = false;
+        renderManualRows();
+      });
+
+      manualTbody?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-remove-manual-idx]");
+        if (!btn || manualRows.length <= 1) return;
+        manualRows.splice(Number(btn.dataset.removeManualIdx), 1);
+        renderManualRows();
+      });
+
+      document.getElementById("btn-add-manual-row")?.addEventListener("click", () => {
+        manualRows.push({
+          id: "m-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+          date: "2026-11-28",
+          business: "证券买入",
+          code: "",
+          name: "",
+          qty: "",
+          price: "",
+          fee: "0.00",
+          cashChange: "",
+          manualCashOverride: false
+        });
+        renderManualRows();
+      });
+
+      if (adviceImportMenu) {
+        adviceImportMenu.innerHTML = DEMO_PENDING_ADVICES.map((adv, idx) => `
+          <button type="button" class="advice-import-item" role="menuitem" data-import-advice-idx="${idx}">
+            <span><span class="badge ${adv.business === "证券买入" ? "badge-buy" : "badge-sell"}">${adv.business === "证券买入" ? "买" : "卖"}</span> <strong>${adv.symbol}</strong> ${adv.name}</span>
+            <small style="color:var(--muted);">建议 ${adv.qty} 股</small>
+          </button>
+        `).join("");
+      }
+
+      btnImportFromAdvice?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = adviceImportMenu.hidden;
+        adviceImportMenu.hidden = !willOpen;
+        btnImportFromAdvice.setAttribute("aria-expanded", String(willOpen));
+      });
+
+      adviceImportMenu?.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-import-advice-idx]");
+        if (!btn) return;
+        const adv = DEMO_PENDING_ADVICES[Number(btn.dataset.importAdviceIdx)];
+        if (!adv) return;
+        const emptyFirst = manualRows.length === 1 && !manualRows[0].code && !manualRows[0].qty;
+        const nextRow = {
+          id: "m-" + Date.now(),
+          date: "2026-11-28",
+          business: adv.business,
+          code: adv.symbol,
+          name: adv.name,
+          qty: String(adv.qty),
+          price: adv.price,
+          fee: "15.00",
+          cashChange: "",
+          manualCashOverride: false
+        };
+        if (emptyFirst) manualRows = [nextRow];
+        else manualRows.push(nextRow);
+        adviceImportMenu.hidden = true;
+        btnImportFromAdvice.setAttribute("aria-expanded", "false");
+        renderManualRows();
+      });
+
+      document.addEventListener("click", (e) => {
+        if (adviceImportMenu && !adviceImportMenu.hidden && !e.target.closest(".advice-import-wrap")) {
+          adviceImportMenu.hidden = true;
+          btnImportFromAdvice?.setAttribute("aria-expanded", "false");
+        }
+      });
+
+      document.getElementById("manual-entry-form")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const valid = manualRows.filter(isManualRowValid);
+        if (!valid.length) return;
+        const dates = valid.map(r => r.date).sort();
+        const previewRows = valid.map((r, i) => {
+          const cashStr = computeManualCashChange(r) || "0.00";
+          const cashNum = parseFloat(cashStr) || 0;
+          const shortType = r.business === "证券买入" ? "买入" : r.business === "证券卖出" ? "卖出" : r.business;
+          return {
+            status: "NEW",
+            statusLabel: "新增",
+            id: `MANUAL-${dates[dates.length - 1].replace(/-/g, "")}-${String(i + 1).padStart(2, "0")}`,
+            type: shortType,
+            symbol: r.code || "—",
+            name: r.name || (r.code ? `标的 ${r.code}` : r.business),
+            qty: r.qty ? (r.business === "证券卖出" ? `-${r.qty}` : `+${r.qty}`) : "—",
+            price: r.price || "—",
+            fee: `¥${(parseFloat(r.fee) || 0).toFixed(2)}`,
+            amount: `${cashNum >= 0 ? "+" : "-"}¥${Math.abs(cashNum).toFixed(2)}`,
+            date: r.date
+          };
+        });
+        openStatementPreview({
+          fileName: `manual_entry_${dates[dates.length - 1].replace(/-/g, "")}.csv`,
+          broker: "手动录入（自动转为标准中性 CSV）",
+          accountExternalId: "沿用当前实例账号标识",
+          dateRange: `${dates[0]} ~ ${dates[dates.length - 1]}`,
+          totalRows: previewRows.length,
+          newRowsCount: previewRows.length,
+          dupRowsCount: 0,
+          expectedCashAfter: "现金观察未知（纯流水重放推导）",
+          cashDiffEstimate: "纯流水无异常（已自动核查疑似重复）",
+          parserSourceLabel: "解析器：手动录入 → 标准中性 CSV v1（MANUAL_ENTRY）",
+          replayModeLabel: "推进模式：纯流水推导 (REPLAYED_FROM_LEDGER_ONLY)",
+          rows: previewRows
+        });
+      });
+
+      renderManualRows();
 
       // 通道 2：提示词复制/展开与粘贴 CSV 预览
       const copyPromptBtn = document.getElementById("copy-neutral-csv-prompt-btn");
