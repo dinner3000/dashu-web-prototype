@@ -80,7 +80,7 @@
     .advice-picker-row:hover { background: #f8fafc; }
     .advice-picker-row.is-imported { opacity: 0.65; background: #fafafa; }
     .manual-entry-table-wrap { width: 100%; overflow-x: auto; }
-    .manual-entry-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 780px; }
+    .manual-entry-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 720px; }
     .manual-entry-table th { text-align: left; font-size: 11px; color: var(--muted); font-weight: 600; padding: 4px 6px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     .manual-entry-table td { padding: 6px 4px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
     .manual-entry-table input, .manual-entry-table select {
@@ -88,9 +88,23 @@
       font-size: 12px; background: #fff; color: var(--ink); box-sizing: border-box;
     }
     .manual-entry-table input:disabled { background: #f1f5f9; color: var(--muted); }
-    .manual-name-cell { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 112px; display: block; }
-    .manual-name-cell.is-muted { color: var(--muted); font-size: 11px; }
-    .manual-name-cell.is-error { color: var(--red); font-weight: 600; font-size: 11px; }
+    .code-tag-box {
+      display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 5px 0 7px;
+      border: 1px solid var(--line); border-radius: 6px; background: #fff; box-sizing: border-box;
+    }
+    .code-tag-box.is-disabled { background: #f1f5f9; }
+    .code-tag-box.is-error { border-color: var(--red); }
+    .code-tag-box input {
+      border: 0; outline: 0; padding: 0; height: 100%; background: transparent;
+      flex: 1; min-width: 54px; font-size: 12px; font-variant-numeric: tabular-nums;
+    }
+    .code-name-tag {
+      display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 4px;
+      font-size: 11px; font-weight: 600; white-space: nowrap; max-width: 78px;
+      overflow: hidden; text-overflow: ellipsis; flex-shrink: 0;
+      background: #eef6f1; color: var(--green-deep);
+    }
+    .code-name-tag.is-error { background: #fef2f2; color: var(--red); }
     .intake-footer-bar {
       display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px;
     }
@@ -264,12 +278,11 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
                   <tr>
                     <th style="width:124px;">交易日期</th>
                     <th style="width:104px;">业务类型</th>
-                    <th style="width:86px;">证券代码</th>
-                    <th style="width:110px;">证券名称 (自动识别)</th>
-                    <th style="width:82px;">数量 (股)</th>
+                    <th style="width:158px;">证券代码</th>
+                    <th style="width:84px;">数量 (股)</th>
                     <th style="width:84px;">均价 (元)</th>
                     <th style="width:74px;">手续费</th>
-                    <th style="width:108px;">收付金额 (自动/可调)</th>
+                    <th style="width:112px;">收付金额 (自动/可调)</th>
                     <th style="width:44px;">操作</th>
                   </tr>
                 </thead>
@@ -729,8 +742,11 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
           const disablePrice = isTransfer || isDividend || row.business === "红股入账";
           const cashVal = computeManualCashChange(row);
           const sec = resolveManualSecurity(row);
-          const nameCls = sec.status === "VERIFIED" ? "manual-name-cell" : sec.status === "UNRECOGNIZED" ? "manual-name-cell is-error" : "manual-name-cell is-muted";
-          const nameText = sec.status === "UNRECOGNIZED" ? `✕ ${sec.label}` : sec.label;
+          const showTag = sec.status === "VERIFIED" || sec.status === "UNRECOGNIZED";
+          const tagCls = sec.status === "UNRECOGNIZED" ? "code-name-tag is-error" : "code-name-tag";
+          const tagText = sec.status === "UNRECOGNIZED" ? "✕ 未识别" : sec.label;
+          const tagTitle = sec.status === "UNRECOGNIZED" ? "未识别证券代码，请检查6位代码是否正确" : sec.label;
+          const boxCls = `code-tag-box${disableCode ? " is-disabled" : ""}${sec.status === "UNRECOGNIZED" ? " is-error" : ""}`;
           return `
             <tr data-manual-row-id="${row.id}">
               <td><input type="date" data-field="date" value="${row.date}"></td>
@@ -739,8 +755,12 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
                   ${["证券买入", "证券卖出", "股息入账", "红股入账", "银证转入", "银证转出"].map(opt => `<option value="${opt}" ${row.business === opt ? "selected" : ""}>${opt}</option>`).join("")}
                 </select>
               </td>
-              <td><input type="text" data-field="code" maxlength="6" placeholder="${disableCode ? "无需填写" : "6位代码"}" value="${disableCode ? "" : (row.code || "")}" ${disableCode ? "disabled" : ""}></td>
-              <td><span class="${nameCls}" data-role="security-name" title="${nameText}">${nameText}</span></td>
+              <td>
+                <div class="${boxCls}" data-role="code-box">
+                  <input type="text" data-field="code" maxlength="6" placeholder="${disableCode ? "无需填写" : "6位代码"}" value="${disableCode ? "" : (row.code || "")}" ${disableCode ? "disabled" : ""}>
+                  <span class="${tagCls}" data-role="security-name" title="${tagTitle}" ${showTag ? "" : "hidden"}>${tagText}</span>
+                </div>
+              </td>
               <td><input type="number" min="0" step="100" data-field="qty" placeholder="${disableQty ? "—" : "正整数"}" value="${disableQty ? "" : (row.qty || "")}" ${disableQty ? "disabled" : ""}></td>
               <td><input type="number" min="0" step="0.01" data-field="price" placeholder="${disablePrice ? "—" : "成交均价"}" value="${disablePrice ? "" : (row.price || "")}" ${disablePrice ? "disabled" : ""}></td>
               <td><input type="number" min="0" step="0.01" data-field="fee" value="${row.fee || "0.00"}"></td>
@@ -763,11 +783,17 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
         if (field === "code") {
           row.fromAdvice = false;
           const sec = resolveManualSecurity(row);
+          const boxEl = tr.querySelector('[data-role="code-box"]');
           const nameEl = tr.querySelector('[data-role="security-name"]');
+          const showTag = sec.status === "VERIFIED" || sec.status === "UNRECOGNIZED";
+          if (boxEl) {
+            boxEl.classList.toggle("is-error", sec.status === "UNRECOGNIZED");
+          }
           if (nameEl) {
-            nameEl.className = sec.status === "VERIFIED" ? "manual-name-cell" : sec.status === "UNRECOGNIZED" ? "manual-name-cell is-error" : "manual-name-cell is-muted";
-            nameEl.textContent = sec.status === "UNRECOGNIZED" ? `✕ ${sec.label}` : sec.label;
-            nameEl.title = nameEl.textContent;
+            nameEl.hidden = !showTag;
+            nameEl.className = sec.status === "UNRECOGNIZED" ? "code-name-tag is-error" : "code-name-tag";
+            nameEl.textContent = sec.status === "UNRECOGNIZED" ? "✕ 未识别" : sec.label;
+            nameEl.title = sec.status === "UNRECOGNIZED" ? "未识别证券代码，请检查6位代码是否正确" : sec.label;
           }
         } else if (field === "cashChange") {
           row.manualCashOverride = e.target.value.trim() !== "";
