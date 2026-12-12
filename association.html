@@ -234,11 +234,30 @@
         </div>
         <div id="copy-prompt-feedback" style="font-size:11.5px;color:var(--green);margin:-4px 0 8px;" hidden>✓ 已复制自包含 AI 转换提示词，请连同脱敏后的交割单一起发送给你的 AI。</div>
         <pre id="neutral-csv-prompt-preview" class="prompt-code-box" style="margin-bottom:10px;" hidden>请将我提供的券商交割单/对账单转换为 BrokerAccount 中性 CSV v1 格式（UTF-8）。
-1. 首行必须严格使用以下 16 个英文列名：
+
+【强制规则】
+1. 首行必须输出以下 16 个英文列名，且之后每一行都必须精确包含 15 个英文逗号（共 16 列）：
 row_type,trade_date,currency,broker_account,shareholder_account,security_code,security_name,event_type,quantity,price,fees,cash_change,cash_balance,market_value,declared_period_start,declared_period_end
-2. row_type 仅允许 transaction（流水）、holding（可选期末持仓）、cash（可选期末现金）；若原件为纯流水交割单，仅输出 transaction 行即可，无需伪造持仓或现金余额。
-3. 严禁猜测或用 0 填补缺失值，缺失字段一律留空；日期格式 YYYY-MM-DD；金额/价格/费用用十进制数字。
-4. 仅输出纯 CSV 文本，不要包含 Markdown 代码围栏或额外解释。</pre>
+2. row_type 仅允许 3 种：
+   - transaction（流水）：必须按时间正序排列（原件倒序请翻转），剔除表尾“合计/总计”行与“未回业务”区。
+   - holding（仅原件含期末持仓表时输出）：填 trade_date,currency,broker_account,shareholder_account,security_code,security_name,quantity,market_value；cash_balance 留空。
+   - cash（仅原件含期末资金汇总时单独输出）：填 trade_date,currency,broker_account,cash_balance；证券列留空。
+   （若原件为纯流水交割单，仅输出 transaction 行，切勿伪造 holding/cash 行。）
+3. 字段标准化：
+   - 日期统一 YYYY-MM-DD；币种人民币写 CNY（未标明币种的 A 股默认 CNY）。
+   - declared_period_start / declared_period_end：原件有统计区间就填统计区间，无统计区间则填本样本最早与最晚交易日（不要留空，避免行尾漏逗号）。
+   - security_code：去掉 ="000001" 引号，A 股纯数字代码补 0 至 6 位（如 1 → 000001）；非证券行留空。
+   - event_type 对齐标准中文：买入/买进→证券买入，卖出→证券卖出，红利发放/分红/派息→股息入账，送股/转增→红股入账，利息归本→利息归本，银证转入/转出→银证转入/银证转出；其他未知业务保留原文。
+   - quantity 填正整数（无股数变动留空）；fees 填各项费用之和。
+   - cash_change：买入为负、卖出/分红/利息为正。重要：若原件已有“发生金额/收付金额/清算金额”列，直接原样使用该列数值，切勿再次加减 fees！仅当原件只有正数“成交金额”（不含费用）时，才按 买入=-(成交金额+fees)、卖出=+(成交金额-fees) 计算。
+   - 其他缺失字段一律留空，严禁用 0 伪造未知值。
+4. 完整格式范例（含表头，每行恰好 15 个逗号）：
+row_type,trade_date,currency,broker_account,shareholder_account,security_code,security_name,event_type,quantity,price,fees,cash_change,cash_balance,market_value,declared_period_start,declared_period_end
+transaction,2026-11-27,CNY,ACC1,SH1,600519,贵州茅台,证券买入,100,1520.00,45.60,-152045.60,147634.40,,2026-11-01,2026-11-28
+transaction,2026-11-28,CNY,ACC1,,,,利息归本,,,0.00,12.35,177034.65,,2026-11-01,2026-11-28
+holding,2026-11-28,CNY,ACC1,SH1,600519,贵州茅台,,100,,,,,152000.00,2026-11-01,2026-11-28
+cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
+5. 输出前自检：必须包含首行表头、每行恰好 15 个逗号、日期正序、原件有发生/收付金额时未重复扣费、代码已补 6 位。仅输出纯 CSV 文本，不要包含 Markdown 代码围栏或解释文字。</pre>
 
         <form id="paste-csv-form">
           <div class="intake-input-stage">
