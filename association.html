@@ -80,7 +80,7 @@
     .advice-picker-row:hover { background: #f8fafc; }
     .advice-picker-row.is-imported { opacity: 0.65; background: #fafafa; }
     .manual-entry-table-wrap { width: 100%; overflow-x: auto; }
-    .manual-entry-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 680px; }
+    .manual-entry-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 780px; }
     .manual-entry-table th { text-align: left; font-size: 11px; color: var(--muted); font-weight: 600; padding: 4px 6px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     .manual-entry-table td { padding: 6px 4px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
     .manual-entry-table input, .manual-entry-table select {
@@ -259,14 +259,15 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
               <table class="manual-entry-table">
                 <thead>
                   <tr>
-                    <th style="width:128px;">交易日期</th>
-                    <th style="width:112px;">业务类型</th>
-                    <th style="width:96px;">证券代码</th>
-                    <th style="width:92px;">数量 (股)</th>
-                    <th style="width:92px;">均价 (元)</th>
-                    <th style="width:82px;">手续费</th>
-                    <th style="width:116px;">收付金额 (自动/可调)</th>
-                    <th style="width:48px;">操作</th>
+                    <th style="width:124px;">交易日期</th>
+                    <th style="width:104px;">业务类型</th>
+                    <th style="width:86px;">证券代码</th>
+                    <th style="width:96px;">证券名称</th>
+                    <th style="width:82px;">数量 (股)</th>
+                    <th style="width:84px;">均价 (元)</th>
+                    <th style="width:74px;">手续费</th>
+                    <th style="width:108px;">收付金额 (自动/可调)</th>
+                    <th style="width:44px;">操作</th>
                   </tr>
                 </thead>
                 <tbody id="manual-entry-tbody"></tbody>
@@ -695,6 +696,7 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
                 </select>
               </td>
               <td><input type="text" data-field="code" placeholder="${disableCode ? "无需填写" : "如 600519"}" value="${disableCode ? "" : (row.code || "")}" ${disableCode ? "disabled" : ""}></td>
+              <td><input type="text" data-field="name" placeholder="${disableCode ? "—" : "选填/自动带出"}" value="${disableCode ? "" : (row.name || "")}" ${disableCode ? "disabled" : ""}></td>
               <td><input type="number" min="0" step="100" data-field="qty" placeholder="${disableQty ? "—" : "正整数"}" value="${disableQty ? "" : (row.qty || "")}" ${disableQty ? "disabled" : ""}></td>
               <td><input type="number" min="0" step="0.01" data-field="price" placeholder="${disablePrice ? "—" : "成交均价"}" value="${disablePrice ? "" : (row.price || "")}" ${disablePrice ? "disabled" : ""}></td>
               <td><input type="number" min="0" step="0.01" data-field="fee" value="${row.fee || "0.00"}"></td>
