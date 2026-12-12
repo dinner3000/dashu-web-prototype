@@ -61,18 +61,24 @@
     .file-chip-size {
       color: var(--muted); font-size: 11px; flex-shrink: 0;
     }
-    .advice-import-wrap { position: relative; display: inline-flex; }
-    .advice-import-menu {
-      position: absolute; right: 0; top: calc(100% + 6px); z-index: 70; min-width: 280px; max-width: 340px;
-      background: #fff; border: 1px solid var(--line); border-radius: 8px;
-      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14); padding: 6px;
+    .advice-picker-filters {
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px;
     }
-    .advice-import-item {
-      width: 100%; text-align: left; border: 0; background: transparent; padding: 7px 9px;
-      border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      font-size: 12px; color: var(--ink);
+    .advice-picker-filters select, .advice-picker-filters input {
+      height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px;
+      font-size: 12px; background: #fff; color: var(--ink);
     }
-    .advice-import-item:hover { background: #f1f5f9; }
+    .advice-picker-list {
+      max-height: 320px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px;
+      background: #fff;
+    }
+    .advice-picker-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 12px; border-bottom: 1px solid #f1f5f9; font-size: 12px; cursor: pointer;
+    }
+    .advice-picker-row:last-child { border-bottom: 0; }
+    .advice-picker-row:hover { background: #f8fafc; }
+    .advice-picker-row.is-imported { opacity: 0.65; background: #fafafa; }
     .manual-entry-table-wrap { width: 100%; overflow-x: auto; }
     .manual-entry-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 680px; }
     .manual-entry-table th { text-align: left; font-size: 11px; color: var(--muted); font-weight: 600; padding: 4px 6px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -242,10 +248,7 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
         <div class="intake-helper-bar">
           <span><strong>适合少量成交快速补录</strong> · 自动继承当前实例账号标识，提交后统一预览核对入库</span>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-            <div class="advice-import-wrap">
-              <button type="button" class="button button-sm button-primary" id="btn-import-from-advice" aria-haspopup="menu" aria-expanded="false">从待关联建议带入 ▾</button>
-              <div id="advice-import-menu" class="advice-import-menu" role="menu" hidden></div>
-            </div>
+            <button type="button" class="button button-sm button-primary" id="btn-import-from-advice">从待关联建议带入…</button>
             <button type="button" class="button button-sm button-secondary" id="btn-add-manual-row">＋ 添加一行</button>
           </div>
         </div>
@@ -277,6 +280,47 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
         </form>
       </div>
     </section>
+
+    <!-- 选择待关联交易建议（批量带入手动录入）弹窗 -->
+    <dialog class="modal-sheet modal-wide" id="advice-import-dialog" aria-labelledby="advice-import-dialog-title">
+      <div class="modal-header-row">
+        <div>
+          <h2 id="advice-import-dialog-title">选择待关联交易建议（批量带入）</h2>
+          <p>按扫描交易日、方向或代码筛选，勾选需要补录成交的建议后一键批量填入录入表。</p>
+        </div>
+        <button type="button" class="modal-close-btn" id="close-advice-import-dialog-btn" aria-label="关闭弹窗">✕</button>
+      </div>
+
+      <div class="advice-picker-filters">
+        <label for="advice-picker-date" style="font-size:12px;font-weight:600;color:var(--muted);margin:0;">扫描交易日</label>
+        <select id="advice-picker-date">
+          <option value="2026-11-27">2026-11-27（最近扫描日）</option>
+          <option value="2026-11-26">2026-11-26</option>
+          <option value="2026-11-25">2026-11-25</option>
+          <option value="ALL">全部待关联扫描日</option>
+        </select>
+        <select id="advice-picker-side" aria-label="买卖方向筛选">
+          <option value="ALL">全部方向</option>
+          <option value="证券买入">仅买入建议</option>
+          <option value="证券卖出">仅卖出建议</option>
+        </select>
+        <input type="search" id="advice-picker-search" placeholder="搜索代码或名称（如 600519 / 茅台）" style="flex:1;min-width:180px;">
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);cursor:pointer;margin:0;">
+          <input type="checkbox" id="advice-picker-select-all">
+          <span>全选当前</span>
+        </label>
+      </div>
+
+      <div id="advice-picker-list" class="advice-picker-list" role="group" aria-label="待关联交易建议列表"></div>
+
+      <div class="modal-actions" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span id="advice-picker-count-text" style="font-size:12px;color:var(--muted);">已勾选 0 笔建议</span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="button button-secondary" id="cancel-advice-import-btn">取消</button>
+          <button type="button" class="button button-primary" id="confirm-advice-import-btn" disabled>批量带入所选 (0 笔)</button>
+        </div>
+      </div>
+    </dialog>
 
     <!-- 交割单解析结果预览与确认写入弹窗 -->
     <dialog class="modal-sheet modal-wide" id="statement-preview-dialog" aria-labelledby="preview-modal-title">
@@ -568,18 +612,30 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
       intakeTabAiCsv?.addEventListener("click", () => switchIntakeMode("aicsv"));
       intakeTabManual?.addEventListener("click", () => switchIntakeMode("manual"));
 
-      // 通道 3：手动逐笔录入交易记录（含「从待关联建议带入」）
+      // 通道 3：手动逐笔录入交易记录（含「从待关联建议带入」弹窗：按扫描日筛选 + 搜索 + 批量多选）
       const manualTbody = document.getElementById("manual-entry-tbody");
       const manualSummaryEl = document.getElementById("manual-entry-summary");
       const submitManualBtn = document.getElementById("submit-manual-entry-btn");
       const btnImportFromAdvice = document.getElementById("btn-import-from-advice");
-      const adviceImportMenu = document.getElementById("advice-import-menu");
+      const adviceImportDialog = document.getElementById("advice-import-dialog");
+      const advicePickerDate = document.getElementById("advice-picker-date");
+      const advicePickerSide = document.getElementById("advice-picker-side");
+      const advicePickerSearch = document.getElementById("advice-picker-search");
+      const advicePickerSelectAll = document.getElementById("advice-picker-select-all");
+      const advicePickerList = document.getElementById("advice-picker-list");
+      const advicePickerCountText = document.getElementById("advice-picker-count-text");
+      const confirmAdviceImportBtn = document.getElementById("confirm-advice-import-btn");
 
       const DEMO_PENDING_ADVICES = [
-        { symbol: "600519", name: "贵州茅台", business: "证券买入", qty: 100, price: "1520.00" },
-        { symbol: "000858", name: "五粮液", business: "证券卖出", qty: 200, price: "145.50" },
-        { symbol: "601318", name: "中国平安", business: "证券买入", qty: 500, price: "54.20" }
+        { id: "adv-27-1", scanDate: "2026-11-27", fillDate: "2026-11-28", symbol: "600519", name: "贵州茅台", business: "证券买入", qty: 100, price: "1520.00" },
+        { id: "adv-27-2", scanDate: "2026-11-27", fillDate: "2026-11-28", symbol: "000858", name: "五粮液", business: "证券卖出", qty: 200, price: "145.50" },
+        { id: "adv-27-3", scanDate: "2026-11-27", fillDate: "2026-11-28", symbol: "601318", name: "中国平安", business: "证券买入", qty: 500, price: "54.20" },
+        { id: "adv-27-4", scanDate: "2026-11-27", fillDate: "2026-11-28", symbol: "600036", name: "招商银行", business: "证券买入", qty: 800, price: "37.80" },
+        { id: "adv-26-1", scanDate: "2026-11-26", fillDate: "2026-11-27", symbol: "000333", name: "美的集团", business: "证券买入", qty: 300, price: "72.40" },
+        { id: "adv-26-2", scanDate: "2026-11-26", fillDate: "2026-11-27", symbol: "600887", name: "伊利股份", business: "证券卖出", qty: 1000, price: "28.90" },
+        { id: "adv-25-1", scanDate: "2026-11-25", fillDate: "2026-11-26", symbol: "601088", name: "中国神华", business: "证券买入", qty: 400, price: "41.10" }
       ];
+      let selectedAdviceIds = new Set();
 
       let manualRows = [
         { id: "m-1", date: "2026-11-28", business: "证券买入", code: "", name: "", qty: "", price: "", fee: "0.00", cashChange: "", manualCashOverride: false }
@@ -702,31 +758,96 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
         renderManualRows();
       });
 
-      if (adviceImportMenu) {
-        adviceImportMenu.innerHTML = DEMO_PENDING_ADVICES.map((adv, idx) => `
-          <button type="button" class="advice-import-item" role="menuitem" data-import-advice-idx="${idx}">
-            <span><span class="badge ${adv.business === "证券买入" ? "badge-buy" : "badge-sell"}">${adv.business === "证券买入" ? "买" : "卖"}</span> <strong>${adv.symbol}</strong> ${adv.name}</span>
-            <small style="color:var(--muted);">建议 ${adv.qty} 股</small>
-          </button>
-        `).join("");
+      function getFilteredPendingAdvices() {
+        const dayVal = advicePickerDate?.value || "2026-11-27";
+        const sideVal = advicePickerSide?.value || "ALL";
+        const kw = (advicePickerSearch?.value || "").trim().toLowerCase();
+        return DEMO_PENDING_ADVICES.filter(adv => {
+          if (dayVal !== "ALL" && adv.scanDate !== dayVal) return false;
+          if (sideVal !== "ALL" && adv.business !== sideVal) return false;
+          if (kw && !adv.symbol.toLowerCase().includes(kw) && !adv.name.toLowerCase().includes(kw)) return false;
+          return true;
+        });
       }
 
-      btnImportFromAdvice?.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const willOpen = adviceImportMenu.hidden;
-        adviceImportMenu.hidden = !willOpen;
-        btnImportFromAdvice.setAttribute("aria-expanded", String(willOpen));
+      function syncAdvicePickerActions() {
+        const count = selectedAdviceIds.size;
+        if (advicePickerCountText) advicePickerCountText.textContent = `已勾选 ${count} 笔建议`;
+        if (confirmAdviceImportBtn) {
+          confirmAdviceImportBtn.disabled = count === 0;
+          confirmAdviceImportBtn.textContent = `批量带入所选 (${count} 笔)`;
+        }
+      }
+
+      function renderAdvicePickerList() {
+        if (!advicePickerList) return;
+        const items = getFilteredPendingAdvices();
+        const existingKeys = new Set(manualRows.map(r => `${r.code}:${r.business}`));
+        if (!items.length) {
+          advicePickerList.innerHTML = `<div style="padding:24px;text-align:center;color:var(--muted);font-size:12px;">当前筛选条件下无待关联建议</div>`;
+          if (advicePickerSelectAll) advicePickerSelectAll.checked = false;
+          syncAdvicePickerActions();
+          return;
+        }
+        advicePickerList.innerHTML = items.map(adv => {
+          const imported = existingKeys.has(`${adv.symbol}:${adv.business}`);
+          const checked = selectedAdviceIds.has(adv.id);
+          return `
+            <label class="advice-picker-row ${imported ? "is-imported" : ""}">
+              <span style="display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <input type="checkbox" data-picker-adv-id="${adv.id}" ${checked ? "checked" : ""}>
+                <span class="badge badge-gray">${adv.scanDate}</span>
+                <span class="badge ${adv.business === "证券买入" ? "badge-buy" : "badge-sell"}">${adv.business === "证券买入" ? "买" : "卖"}</span>
+                <code>${adv.symbol}</code>
+                <strong>${adv.name}</strong>
+                ${imported ? `<span class="badge badge-strat">已在录入表中</span>` : ""}
+              </span>
+              <span style="color:var(--muted);white-space:nowrap;">建议 <strong>${adv.qty}</strong> 股 · 参考 ¥${adv.price}</span>
+            </label>
+          `;
+        }).join("");
+        if (advicePickerSelectAll) {
+          advicePickerSelectAll.checked = items.length > 0 && items.every(x => selectedAdviceIds.has(x.id));
+        }
+        syncAdvicePickerActions();
+      }
+
+      btnImportFromAdvice?.addEventListener("click", () => {
+        selectedAdviceIds = new Set();
+        if (advicePickerSearch) advicePickerSearch.value = "";
+        renderAdvicePickerList();
+        adviceImportDialog?.showModal();
       });
 
-      adviceImportMenu?.addEventListener("click", (e) => {
-        const btn = e.target.closest("[data-import-advice-idx]");
-        if (!btn) return;
-        const adv = DEMO_PENDING_ADVICES[Number(btn.dataset.importAdviceIdx)];
-        if (!adv) return;
+      advicePickerDate?.addEventListener("change", renderAdvicePickerList);
+      advicePickerSide?.addEventListener("change", renderAdvicePickerList);
+      advicePickerSearch?.addEventListener("input", renderAdvicePickerList);
+
+      advicePickerList?.addEventListener("change", (e) => {
+        const id = e.target.dataset.pickerAdvId;
+        if (!id) return;
+        if (e.target.checked) selectedAdviceIds.add(id);
+        else selectedAdviceIds.delete(id);
+        renderAdvicePickerList();
+      });
+
+      advicePickerSelectAll?.addEventListener("change", () => {
+        const items = getFilteredPendingAdvices();
+        if (advicePickerSelectAll.checked) {
+          items.forEach(x => selectedAdviceIds.add(x.id));
+        } else {
+          items.forEach(x => selectedAdviceIds.delete(x.id));
+        }
+        renderAdvicePickerList();
+      });
+
+      confirmAdviceImportBtn?.addEventListener("click", () => {
+        const chosen = DEMO_PENDING_ADVICES.filter(x => selectedAdviceIds.has(x.id));
+        if (!chosen.length) return;
         const emptyFirst = manualRows.length === 1 && !manualRows[0].code && !manualRows[0].qty;
-        const nextRow = {
-          id: "m-" + Date.now(),
-          date: "2026-11-28",
+        const newRows = chosen.map((adv, i) => ({
+          id: `m-${Date.now()}-${i}`,
+          date: adv.fillDate,
           business: adv.business,
           code: adv.symbol,
           name: adv.name,
@@ -735,19 +856,16 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
           fee: "15.00",
           cashChange: "",
           manualCashOverride: false
-        };
-        if (emptyFirst) manualRows = [nextRow];
-        else manualRows.push(nextRow);
-        adviceImportMenu.hidden = true;
-        btnImportFromAdvice.setAttribute("aria-expanded", "false");
+        }));
+        manualRows = emptyFirst ? newRows : [...manualRows, ...newRows];
+        adviceImportDialog?.close();
         renderManualRows();
       });
 
-      document.addEventListener("click", (e) => {
-        if (adviceImportMenu && !adviceImportMenu.hidden && !e.target.closest(".advice-import-wrap")) {
-          adviceImportMenu.hidden = true;
-          btnImportFromAdvice?.setAttribute("aria-expanded", "false");
-        }
+      document.getElementById("close-advice-import-dialog-btn")?.addEventListener("click", () => adviceImportDialog?.close());
+      document.getElementById("cancel-advice-import-btn")?.addEventListener("click", () => adviceImportDialog?.close());
+      adviceImportDialog?.addEventListener("click", (e) => {
+        if (e.target === adviceImportDialog) adviceImportDialog.close();
       });
 
       document.getElementById("manual-entry-form")?.addEventListener("submit", (e) => {
