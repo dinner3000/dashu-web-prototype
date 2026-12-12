@@ -88,6 +88,8 @@
       font-size: 12px; background: #fff; color: var(--ink); box-sizing: border-box;
     }
     .manual-entry-table input:disabled { background: #f1f5f9; color: var(--muted); }
+    .manual-entry-table input.is-warn { border-color: #d97706; background: #fffbeb; }
+    .manual-warn-hint { color: #b45309; font-weight: 600; }
     .code-tag-box {
       display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 5px 0 7px;
       border: 1px solid var(--line); border-radius: 6px; background: #fff; box-sizing: border-box;
@@ -721,13 +723,25 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
         return row.cashChange !== "" && !Number.isNaN(parseFloat(row.cashChange));
       }
 
+      function hasOddLotWarning(row) {
+        if (row.business !== "证券买入" && row.business !== "证券卖出") return false;
+        const q = Number(row.qty);
+        return Number.isInteger(q) && q > 0 && q % 100 !== 0;
+      }
+
       function updateManualSummary() {
         const valid = manualRows.filter(isManualRowValid);
+        const oddLots = manualRows.filter(hasOddLotWarning);
         const totalCash = valid.reduce((acc, r) => acc + (parseFloat(computeManualCashChange(r)) || 0), 0);
         if (manualSummaryEl) {
-          manualSummaryEl.textContent = valid.length > 0
-            ? `共录入 ${valid.length} 笔有效记录 · 预计资金变动 ${totalCash >= 0 ? "+" : "-"}¥${Math.abs(totalCash).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-            : "请至少完整填写 1 笔记录（或点击上方「从待关联建议带入」）";
+          if (valid.length > 0) {
+            const baseText = `共录入 ${valid.length} 笔有效记录 · 预计资金变动 ${totalCash >= 0 ? "+" : "-"}¥${Math.abs(totalCash).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            manualSummaryEl.innerHTML = oddLots.length > 0
+              ? `${baseText} <span class="manual-warn-hint">· ⚠ 含 ${oddLots.length} 笔非100股整数倍（零股），请核对无误后仍可提交</span>`
+              : baseText;
+          } else {
+            manualSummaryEl.textContent = "请至少完整填写 1 笔记录（或点击上方「从待关联建议带入」）";
+          }
         }
         if (submitManualBtn) submitManualBtn.disabled = valid.length === 0;
       }
@@ -761,7 +775,7 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
                   <span class="${tagCls}" data-role="security-name" title="${tagTitle}" ${showTag ? "" : "hidden"}>${tagText}</span>
                 </div>
               </td>
-              <td><input type="number" min="0" step="100" data-field="qty" placeholder="${disableQty ? "—" : "正整数"}" value="${disableQty ? "" : (row.qty || "")}" ${disableQty ? "disabled" : ""}></td>
+              <td><input type="number" min="1" step="1" data-field="qty" class="${hasOddLotWarning(row) ? "is-warn" : ""}" title="${hasOddLotWarning(row) ? "非100股整数倍（零股），确认无误可正常提交" : ""}" placeholder="${disableQty ? "—" : "正整数"}" value="${disableQty ? "" : (row.qty || "")}" ${disableQty ? "disabled" : ""}></td>
               <td><input type="number" min="0" step="0.01" data-field="price" placeholder="${disablePrice ? "—" : "成交均价"}" value="${disablePrice ? "" : (row.price || "")}" ${disablePrice ? "disabled" : ""}></td>
               <td><input type="number" min="0" step="0.01" data-field="fee" value="${row.fee || "0.00"}"></td>
               <td><input type="text" data-field="cashChange" placeholder="自动计算" value="${cashVal}"></td>
@@ -799,6 +813,11 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
           row.manualCashOverride = e.target.value.trim() !== "";
         } else if (field === "qty" || field === "price" || field === "fee") {
           row.manualCashOverride = false;
+          if (field === "qty") {
+            const warn = hasOddLotWarning(row);
+            e.target.classList.toggle("is-warn", warn);
+            e.target.title = warn ? "非100股整数倍（零股），确认无误可正常提交" : "";
+          }
           const cashInput = tr.querySelector('input[data-field="cashChange"]');
           if (cashInput) cashInput.value = computeManualCashChange(row);
         }
