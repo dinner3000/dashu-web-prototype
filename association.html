@@ -478,7 +478,7 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <span class="badge badge-gray" id="unlinked-count-badge">2 笔自主交易</span>
-          <button type="button" class="button button-sm button-secondary" id="btn-open-unlinked-manual-dialog">＋ 手动录入自主交易 / 分红转账</button>
+          <button type="button" class="button button-sm button-secondary" id="btn-open-unlinked-manual-dialog">＋ 手动录入自主交易 / 分红送股</button>
         </div>
       </div>
 
@@ -504,12 +504,12 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
       <div id="unlinked-mobile-list" class="mobile-card-list"></div>
     </section>
 
-    <!-- 弹窗：手动录入自主交易 / 分红转账 -->
+    <!-- 弹窗：手动录入自主交易 / 分红送股 -->
     <dialog class="modal-sheet modal-wide" id="unlinked-manual-dialog" aria-labelledby="unlinked-manual-title">
       <div class="modal-header-row">
         <div>
-          <h2 id="unlinked-manual-title">手动录入自主交易 / 分红转账</h2>
-          <p>用于补录不在策略建议中的自主买卖，以及股息入账、红股入账、银证转入/转出。输入 6 位代码将自动识别证券名称。</p>
+          <h2 id="unlinked-manual-title">手动录入自主交易 / 分红送股</h2>
+          <p>用于补录不在策略建议中的自主买卖，以及持仓股票的股息入账（现金分红）与红股入账（送股/转增）。输入 6 位代码将自动识别证券名称。</p>
         </div>
         <button type="button" class="modal-close-btn" id="close-unlinked-manual-btn" aria-label="关闭弹窗">✕</button>
       </div>
@@ -657,9 +657,6 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
       ];
 
       function resolveManualSecurity(row) {
-        if (row.business === "银证转入" || row.business === "银证转出") {
-          return { status: "NOT_NEEDED", label: "—" };
-        }
         if (row.fromAdvice && row.name) {
           return { status: "VERIFIED", label: row.name };
         }
@@ -676,6 +673,8 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
       }
 
       function computeManualCashChange(row) {
+        if (row.business === "红股入账") return "";
+        if (row.business === "股息入账") return row.cashChange;
         if (row.manualCashOverride) return row.cashChange;
         const q = parseFloat(row.qty) || 0;
         const p = parseFloat(row.price) || 0;
@@ -692,16 +691,17 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
       function isManualRowValid(row) {
         if (!row.date || !row.business) return false;
         const sec = resolveManualSecurity(row);
+        if (sec.status !== "VERIFIED") return false;
         if (row.business === "证券买入" || row.business === "证券卖出") {
-          return sec.status === "VERIFIED" && (parseInt(row.qty, 10) || 0) > 0 && (parseFloat(row.price) || 0) > 0;
+          return (parseInt(row.qty, 10) || 0) > 0 && (parseFloat(row.price) || 0) > 0;
         }
         if (row.business === "红股入账") {
-          return sec.status === "VERIFIED" && (parseInt(row.qty, 10) || 0) > 0;
+          return (parseInt(row.qty, 10) || 0) > 0;
         }
         if (row.business === "股息入账") {
-          return sec.status === "VERIFIED" && row.cashChange !== "" && !Number.isNaN(parseFloat(row.cashChange));
+          return row.cashChange !== "" && (parseFloat(row.cashChange) || 0) > 0;
         }
-        return row.cashChange !== "" && !Number.isNaN(parseFloat(row.cashChange));
+        return false;
       }
 
       function hasOddLotWarning(row) {
@@ -730,36 +730,37 @@ row_type,trade_date,currency,broker_account,shareholder_account,security_code,se
       function renderManualRows() {
         if (!manualTbody) return;
         manualTbody.innerHTML = manualRows.map((row, idx) => {
-          const isTransfer = row.business === "银证转入" || row.business === "银证转出";
           const isDividend = row.business === "股息入账";
-          const disableCode = isTransfer;
-          const disableQty = isTransfer || isDividend;
-          const disablePrice = isTransfer || isDividend || row.business === "红股入账";
+          const isBonus = row.business === "红股入账";
+          const disableQty = isDividend;
+          const disablePrice = isDividend || isBonus;
+          const disableFee = isDividend || isBonus;
+          const disableCash = isBonus;
           const cashVal = computeManualCashChange(row);
           const sec = resolveManualSecurity(row);
           const showTag = sec.status === "VERIFIED" || sec.status === "UNRECOGNIZED";
           const tagCls = sec.status === "UNRECOGNIZED" ? "code-name-tag is-error" : "code-name-tag";
           const tagText = sec.status === "UNRECOGNIZED" ? "✕ 未识别" : sec.label;
           const tagTitle = sec.status === "UNRECOGNIZED" ? "未识别证券代码，请检查6位代码是否正确" : sec.label;
-          const boxCls = `code-tag-box${disableCode ? " is-disabled" : ""}${sec.status === "UNRECOGNIZED" ? " is-error" : ""}`;
+          const boxCls = `code-tag-box${sec.status === "UNRECOGNIZED" ? " is-error" : ""}`;
           return `
             <tr data-manual-row-id="${row.id}">
               <td><input type="date" data-field="date" value="${row.date}"></td>
               <td>
                 <select data-field="business">
-                  ${["证券买入", "证券卖出", "股息入账", "红股入账", "银证转入", "银证转出"].map(opt => `<option value="${opt}" ${row.business === opt ? "selected" : ""}>${opt}</option>`).join("")}
+                  ${["证券买入", "证券卖出", "股息入账", "红股入账"].map(opt => `<option value="${opt}" ${row.business === opt ? "selected" : ""}>${opt}</option>`).join("")}
                 </select>
               </td>
               <td>
                 <div class="${boxCls}" data-role="code-box">
-                  <input type="text" data-field="code" maxlength="6" placeholder="${disableCode ? "无需填写" : "6位代码"}" value="${disableCode ? "" : (row.code || "")}" ${disableCode ? "disabled" : ""}>
+                  <input type="text" data-field="code" maxlength="6" placeholder="6位代码" value="${row.code || ""}">
                   <span class="${tagCls}" data-role="security-name" title="${tagTitle}" ${showTag ? "" : "hidden"}>${tagText}</span>
                 </div>
               </td>
-              <td><input type="number" min="1" step="1" data-field="qty" class="${hasOddLotWarning(row) ? "is-warn" : ""}" title="${hasOddLotWarning(row) ? "非100股整数倍（零股），确认无误可正常提交" : ""}" placeholder="${disableQty ? "—" : "正整数"}" value="${disableQty ? "" : (row.qty || "")}" ${disableQty ? "disabled" : ""}></td>
+              <td><input type="number" min="1" step="1" data-field="qty" class="${hasOddLotWarning(row) ? "is-warn" : ""}" title="${hasOddLotWarning(row) ? "非100股整数倍（零股），确认无误可正常提交" : ""}" placeholder="${disableQty ? "—" : (isBonus ? "获送股数" : "正整数")}" value="${disableQty ? "" : (row.qty || "")}" ${disableQty ? "disabled" : ""}></td>
               <td><input type="number" min="0" step="0.01" data-field="price" placeholder="${disablePrice ? "—" : "成交均价"}" value="${disablePrice ? "" : (row.price || "")}" ${disablePrice ? "disabled" : ""}></td>
-              <td><input type="number" min="0" step="0.01" data-field="fee" value="${row.fee || "0.00"}"></td>
-              <td><input type="text" data-field="cashChange" placeholder="自动计算" value="${cashVal}"></td>
+              <td><input type="number" min="0" step="0.01" data-field="fee" placeholder="${disableFee ? "—" : "0.00"}" value="${disableFee ? "" : (row.fee || "0.00")}" ${disableFee ? "disabled" : ""}></td>
+              <td><input type="text" data-field="cashChange" placeholder="${disableCash ? "—" : (isDividend ? "到账金额(+元)" : "自动计算")}" value="${disableCash ? "" : cashVal}" ${disableCash ? "disabled" : ""}></td>
               <td><button type="button" class="button button-sm button-secondary" data-remove-manual-idx="${idx}" aria-label="删除行" ${manualRows.length <= 1 ? "disabled" : ""}>删</button></td>
             </tr>
           `;
